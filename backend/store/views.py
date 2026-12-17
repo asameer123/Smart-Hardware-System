@@ -1,13 +1,18 @@
+import logging
 from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
+from django.contrib.auth.tokens import default_token_generator
+from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import Avg, Count, Prefetch, Q
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.decorators import method_decorator
+from django.utils.encoding import force_bytes, force_str
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework import filters, mixins, status, viewsets
 from rest_framework.decorators import action
@@ -21,13 +26,15 @@ from django_filters.rest_framework import DjangoFilterBackend
 
 from .invoices import render_invoice_html
 from .models import (
-    Brand, Cart, Category, Notification, Order, Payment, Product, ProductReview,
-    ShippingZone, StorefrontSettings, WishlistItem,
+    Brand, Cart, Category, CustomerAddress, Notification, Order, Payment, Product,
+    ProductReview, ShippingZone, StorefrontSettings, User, WishlistItem,
 )
 from .serializers import (
     BrandSerializer, CartSerializer, CategorySerializer, CouponValidateSerializer,
-    LoginSerializer, NotificationSerializer, OrderCreateSerializer,
-    OrderQuoteSerializer, OrderSerializer, PaymentInitiateSerializer,
+    CustomerAddressSerializer, LoginSerializer, NotificationSerializer,
+    OrderCreateSerializer, OrderQuoteSerializer, OrderSerializer,
+    PasswordChangeSerializer, PasswordResetConfirmSerializer,
+    PasswordResetRequestSerializer, PaymentInitiateSerializer,
     PaymentVerifySerializer, ProductDetailSerializer,
     ProductListSerializer, ProductReviewInputSerializer, PublicReviewSerializer,
     PublicStorefrontSerializer, RegisterSerializer, ShippingCalculatorSerializer,
@@ -40,6 +47,10 @@ from .services import payments as payments_service
 from .services.errors import ServiceError
 from .services.pricing import money, resolve_coupon
 from .shipping import calculate_shipping, ensure_default_zones
+from .validators import validate_password_strength
+from django.core.exceptions import ValidationError as DjangoValidationError
+
+logger = logging.getLogger(__name__)
 
 
 def _annotated_active_categories():
@@ -105,6 +116,138 @@ class MeView(APIView):
         return Response(UserProfileSerializer(user).data)
 
 
+class PasswordChangeView(APIView):
+    permission_classes = [IsAuthenticated]
+    throttle_scope = 'auth'
+
+    def post(self, request):
+        serializer = PasswordChangeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        user = request.user
+        if not user.check_password(data['current_password']):
+            raise ServiceError('INVALID_PASSWORD', 'Current password is incorrect.', status_code=400)
+        if data['current_password'] == data['new_password']:
+            raise ServiceError('INVALID_PASSWORD', 'New password must be different from your current password.', status_code=400)
+        try:
+            validate_password_strength(data['new_password'], user=user)
+        except DjangoValidationError as exc:
+            raise ServiceError('VALIDATION_ERROR', list(exc.messages)[0], status_code=400, fields={'new_password': list(exc.messages)})
+        user.set_password(data['new_password'])
+        user.save(update_fields=['password'])
+        return Response({'detail': 'Password updated successfully.'})
+
+
+class PasswordResetRequestView(APIView):
+    permission_classes = [AllowAny]
+    throttle_scope = 'auth'
+
+    def post(self, request):
+        serializer = PasswordResetRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data['email'].strip().lower()
+        user = User.objects.filter(email__iexact=email, is_active=True).first()
+        if user is not None:
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            token = default_token_generator.make_token(user)
+            frontend = str(getattr(settings, 'FRONTEND_URL', '') or '').rstrip('/')
+            reset_url = f'{frontend}/storefront/reset-password.html?uid={uid}&token={token}'
+            message = (
+                'We received a request to reset your Smart Hardware password.\n\n'
+                f'Open this link to choose a new password:\n{reset_url}\n\n'
+                'If you did not request this, you can ignore this email.'
+            )
+            try:
+                send_mail(
+                    'Reset your Smart Hardware password',
+                    message,
+                    getattr(settings, 'DEFAULT_FROM_EMAIL', 'no-reply@smarthardware.com.np'),
+                    [user.email],
+                    fail_silently=True,
+                )
+            except Exception:
+                logger.exception('Failed to send password reset email')
+        # Generic response so the endpoint cannot be used to enumerate accounts.
+        return Response({
+            'detail': 'If an account exists for that email, password reset instructions have been sent.',
+        })
+
+
+class PasswordResetConfirmView(APIView):
+    permission_classes = [AllowAny]
+    throttle_scope = 'auth'
+
+    def post(self, request):
+        serializer = PasswordResetConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        try:
+            user_id = force_str(urlsafe_base64_decode(data['uid']))
+            user = User.objects.get(pk=user_id, is_active=True)
+        except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+            user = None
+        if user is None or not default_token_generator.check_token(user, data['token']):
+            raise ServiceError(
+                'INVALID_TOKEN',
+                'This password reset link is invalid or has expired. Request a new one.',
+                status_code=400,
+            )
+        try:
+            validate_password_strength(data['new_password'], user=user)
+        except DjangoValidationError as exc:
+            raise ServiceError('VALIDATION_ERROR', list(exc.messages)[0], status_code=400, fields={'new_password': list(exc.messages)})
+        user.set_password(data['new_password'])
+        user.save(update_fields=['password'])
+        return Response({'detail': 'Password has been reset. You can now sign in.'})
+
+
+class AddressViewSet(viewsets.ModelViewSet):
+    """Customer-owned saved addresses (server-backed address book)."""
+
+    permission_classes = [IsAuthenticated]
+    serializer_class = CustomerAddressSerializer
+    pagination_class = None
+    MAX_ADDRESSES = 20
+
+    def get_queryset(self):
+        return CustomerAddress.objects.filter(user=self.request.user)
+
+    @transaction.atomic
+    def perform_create(self, serializer):
+        user = self.request.user
+        existing = CustomerAddress.objects.filter(user=user)
+        if existing.count() >= self.MAX_ADDRESSES:
+            raise ServiceError('ADDRESS_LIMIT', f'You can save at most {self.MAX_ADDRESSES} addresses.')
+        make_default = bool(serializer.validated_data.get('is_default')) or not existing.exists()
+        if make_default:
+            existing.filter(is_default=True).update(is_default=False)
+        serializer.save(user=user, is_default=make_default)
+
+    @transaction.atomic
+    def perform_update(self, serializer):
+        instance = serializer.instance
+        user = self.request.user
+        new_default = serializer.validated_data.get('is_default', instance.is_default)
+        if new_default:
+            CustomerAddress.objects.filter(user=user, is_default=True).exclude(pk=instance.pk).update(is_default=False)
+        saved = serializer.save()
+        # Always keep one default address when the customer has any.
+        if not saved.is_default and not CustomerAddress.objects.filter(user=user, is_default=True).exists():
+            saved.is_default = True
+            saved.save(update_fields=['is_default'])
+
+    @transaction.atomic
+    def perform_destroy(self, instance):
+        user = instance.user
+        was_default = instance.is_default
+        instance.delete()
+        if was_default:
+            replacement = CustomerAddress.objects.filter(user=user).order_by('id').first()
+            if replacement is not None:
+                replacement.is_default = True
+                replacement.save(update_fields=['is_default'])
+
+
 # ---------------------------------------------------------------------------
 # Catalog
 # ---------------------------------------------------------------------------
@@ -115,7 +258,6 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     search_fields = ['name', 'sku', 'short_description', 'category__name', 'brand__name']
     filterset_fields = {
-        'brand': ['exact'],
         'is_featured': ['exact'],
         'is_bestseller': ['exact'],
     }
@@ -128,7 +270,7 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
         return ProductListSerializer
 
     def get_queryset(self):
-        qs = Product.objects.filter(is_active=True).select_related('category', 'brand')
+        qs = Product.objects.filter(is_active=True).select_related('category', 'brand', 'card_settings')
         if self.action == 'retrieve':
             qs = qs.prefetch_related('images', 'variants', 'related_products__category', 'related_products__brand')
         params = self.request.query_params
@@ -146,6 +288,16 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
                 qs = qs.filter(Q(category_id=cid) | Q(category__parent_id=cid))
             except (TypeError, ValueError):
                 pass
+        brand_raw = params.get('brand')
+        if brand_raw:
+            brand_ids = []
+            for part in str(brand_raw).split(','):
+                try:
+                    brand_ids.append(int(part.strip()))
+                except (TypeError, ValueError):
+                    continue
+            if brand_ids:
+                qs = qs.filter(brand_id__in=brand_ids)
         if str(params.get('in_stock', '')).lower() in ('1', 'true', 'yes'):
             qs = qs.filter(stock_quantity__gt=0)
         return qs
@@ -365,13 +517,17 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
     serializer_class = OrderSerializer
 
     def get_queryset(self):
-        return (
+        qs = (
             Order.objects.filter(user=self.request.user)
             .select_related('shipping_zone', 'coupon', 'payment')
             .prefetch_related(
                 'items__product__category', 'items__product__brand', 'status_entries',
             )
         )
+        status_filter = self.request.query_params.get('status')
+        if status_filter:
+            qs = qs.filter(status=status_filter)
+        return qs
 
     def create(self, request):
         """Create an order from the cart using server-side pricing and stock."""
@@ -485,6 +641,37 @@ def _payment_callbacks(request):
     }
 
 
+def _wants_browser_redirect(request):
+    """True for top-level browser navigation, false for API/XHR clients."""
+    accept = request.META.get('HTTP_ACCEPT', '') or request.headers.get('Accept', '')
+    return 'text/html' in str(accept).lower()
+
+
+def _frontend_order_confirmation_url(order_id, outcome):
+    base = str(getattr(settings, 'FRONTEND_URL', '') or '').rstrip('/')
+    path = f'/storefront/order-confirmation.html?order_id={order_id}&payment={outcome}'
+    return f'{base}{path}' if base else path
+
+
+def _finalize_callback_attempt(request, attempt, payload):
+    """Verify and finalize an attempt, redirecting browsers back to the storefront."""
+    try:
+        result = payments_service.verify_and_finalize_attempt(attempt, payload=payload)
+    except ServiceError:
+        if _wants_browser_redirect(request):
+            order_id = attempt.payment.order_id
+            return HttpResponseRedirect(_frontend_order_confirmation_url(order_id, 'error'))
+        raise
+    if _wants_browser_redirect(request):
+        return HttpResponseRedirect(
+            _frontend_order_confirmation_url(
+                result.get('order_id') or attempt.payment.order_id,
+                result.get('outcome') or 'pending',
+            )
+        )
+    return Response(result)
+
+
 class PaymentMethodsView(APIView):
     """Public list of payment methods with enable/availability flags (no secrets)."""
     permission_classes = [AllowAny]
@@ -541,7 +728,7 @@ class PaymentKhaltiCallbackView(APIView):
         attempt = payments_service.canonical_attempt(provider='khalti', reference=pidx)
         if attempt is None:
             raise ServiceError('PAYMENT_NOT_FOUND', 'Unknown Khalti payment reference.', status_code=404)
-        return Response(payments_service.verify_and_finalize_attempt(attempt, payload=payload))
+        return _finalize_callback_attempt(request, attempt, payload)
 
     def get(self, request):
         return self._handle(request)
@@ -572,7 +759,7 @@ class PaymentEsewaCallbackView(APIView):
         attempt = payments_service.canonical_attempt(provider='esewa', reference=transaction_uuid)
         if attempt is None:
             raise ServiceError('PAYMENT_NOT_FOUND', 'Unknown eSewa transaction reference.', status_code=404)
-        return Response(payments_service.verify_and_finalize_attempt(attempt, payload={'data': data}))
+        return _finalize_callback_attempt(request, attempt, {'data': data})
 
     def get(self, request):
         return self._handle(request)
@@ -598,7 +785,31 @@ class PaymentTestCallbackView(APIView):
         attempt = payments_service.canonical_attempt(provider='test', reference=reference)
         if attempt is None:
             raise ServiceError('PAYMENT_NOT_FOUND', 'Unknown test payment reference.', status_code=404)
-        return Response(payments_service.verify_and_finalize_attempt(attempt, payload=payload))
+        return _finalize_callback_attempt(request, attempt, payload)
+
+
+class PaymentTestSimulateView(APIView):
+    """Test-mode helper for local demos/tests: drives the signed test webhook
+    path server-side for the caller's own test payment. Disabled unless
+    PAYMENTS_TEST_MODE is on, and never trusted from a browser redirect."""
+
+    permission_classes = [IsAuthenticated]
+    throttle_scope = 'payment'
+
+    def post(self, request):
+        if not payments_service.test_mode_enabled():
+            raise ServiceError('PAYMENT_PROVIDER_UNAVAILABLE', 'Test payment mode is disabled.', status_code=404)
+        states = {'success', 'failed', 'cancelled'}
+        state = str(request.data.get('state') or 'success').strip().lower()
+        if state not in states:
+            raise ServiceError('INVALID_STATE', 'state must be success, failed or cancelled.')
+        try:
+            order_id = int(request.data.get('order_id'))
+        except (TypeError, ValueError):
+            raise ServiceError('VALIDATION_ERROR', 'order_id is required.', fields={'order_id': ['A valid integer is required.']})
+        order = get_object_or_404(Order, pk=order_id, user=request.user)
+        result = payments_service.simulate_test_payment(order, state=state)
+        return Response(result)
 
 
 @method_decorator(csrf_exempt, name='dispatch')

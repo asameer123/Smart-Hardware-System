@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2720%27 fill=%27%23F26A1B%27/%3E%3Ctext x=%2750%27 y=%2768%27 font-size=%2752%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27Arial%27 font-weight=%27bold%27%3ESH%3C/text%3E%3C/svg%3E">
     <title>My Orders — Smart Hardware</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,6 +14,7 @@
     <link rel="stylesheet" href="../assets/css/components.css">
     <link rel="stylesheet" href="../assets/css/layout.css">
     <link rel="stylesheet" href="../assets/css/orders.css">
+    <link rel="stylesheet" href="../assets/css/phase4.css">
 </head>
 <body>
     <div id="site-header"></div>
@@ -20,24 +22,27 @@
     <main class="orders-page">
         <div class="container">
             <div class="orders-header">
-                <h1>My Orders</h1>
-                <p>Track your order status and delivery timeline</p>
+                <div>
+                    <h1>My Orders</h1>
+                    <p id="orders-subtitle">Track your order status and payment progress</p>
+                </div>
+                <span class="products-count" id="orders-count"></span>
             </div>
 
-            <!-- Order Filters -->
-            <div class="orders-filters">
-                <button class="filter-chip active" data-filter="all">All Orders</button>
-                <button class="filter-chip" data-filter="pending">Pending</button>
-                <button class="filter-chip" data-filter="confirmed">Confirmed</button>
-                <button class="filter-chip" data-filter="shipped">Shipped</button>
-                <button class="filter-chip" data-filter="delivered">Delivered</button>
-                <button class="filter-chip" data-filter="cancelled">Cancelled</button>
+            <div class="orders-filters" id="order-filters" role="tablist" aria-label="Filter orders by status">
+                <button type="button" class="filter-chip active" data-filter="all">All Orders</button>
+                <button type="button" class="filter-chip" data-filter="pending">Pending</button>
+                <button type="button" class="filter-chip" data-filter="confirmed">Confirmed</button>
+                <button type="button" class="filter-chip" data-filter="packed">Packed</button>
+                <button type="button" class="filter-chip" data-filter="shipped">Shipped</button>
+                <button type="button" class="filter-chip" data-filter="delivered">Delivered</button>
+                <button type="button" class="filter-chip" data-filter="cancelled">Cancelled</button>
             </div>
 
-            <!-- Orders List -->
             <div class="orders-list" id="orders-list">
-                <!-- Orders loaded via JS -->
+                <div class="card" style="padding:var(--space-6)"><div class="skeleton" style="height:160px"></div></div>
             </div>
+            <div class="pagination" id="orders-pagination"></div>
         </div>
     </main>
 
@@ -45,138 +50,298 @@
 
     <script type="module">
         import { initLayout } from '../assets/js/header.js';
-        import { requireAuthPage } from '../assets/js/auth-guard.js';
         import api from '../assets/js/api.js';
-        import { formatCurrency, formatDate } from '../assets/js/utils.js';
+        import { requireAuthPage } from '../assets/js/auth-guard.js';
+        import {
+            confirmDialog, escapeHtml, formatCurrency, formatDate, formatDateTime,
+            productDisplayName, productImageUrl, productPlaceholderHtml, showToast,
+        } from '../assets/js/utils.js';
+        import {
+            orderStatusBadgeClass, orderStatusLabel, paymentMethodLabel, paymentStatusBadgeClass,
+            paymentStatusLabel,
+        } from '../assets/js/storefront.js';
 
-        // Order history belongs to one customer.
-        if (requireAuthPage('my-orders.html')) {
+        const PAGE_SIZE = 6;
+        const params = new URLSearchParams(window.location.search);
+        const validStatuses = ['pending', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled', 'returned', 'refunded'];
+        const initialStatus = params.get('status');
+        const initialPage = Number.parseInt(params.get('page'), 10);
 
-        initLayout();
-
-        let currentFilter = 'all';
-
-        const statusLabels = {
-            pending: 'Pending',
-            confirmed: 'Confirmed',
-            packed: 'Packed',
-            shipped: 'Shipped',
-            delivered: 'Delivered',
-            cancelled: 'Cancelled'
+        const state = {
+            status: validStatuses.includes(initialStatus) ? initialStatus : 'all',
+            page: Number.isInteger(initialPage) && initialPage > 0 ? initialPage : 1,
+            totalCount: 0,
+            orders: [],
+            loading: false,
         };
 
-        const statusIcons = {
-            pending: 'schedule',
-            confirmed: 'check_circle',
-            packed: 'inventory_2',
-            shipped: 'local_shipping',
-            delivered: 'task_alt',
-            cancelled: 'cancel'
+        const els = {
+            list: document.getElementById('orders-list'),
+            pagination: document.getElementById('orders-pagination'),
+            count: document.getElementById('orders-count'),
+            subtitle: document.getElementById('orders-subtitle'),
+            filters: document.getElementById('order-filters'),
         };
 
-        async function loadOrders() {
-            const container = document.getElementById('orders-list');
+        const STATUS_ICONS = {
+            pending: 'schedule', confirmed: 'check_circle', packed: 'inventory_2',
+            shipped: 'local_shipping', delivered: 'task_alt', cancelled: 'cancel',
+            returned: 'undo', refunded: 'payments',
+        };
 
-            try {
-                const data = await api.getOrders();
-                const orders = currentFilter === 'all'
-                    ? data.results
-                    : data.results.filter(o => o.status === currentFilter);
+        function syncUrl() {
+            const url = new URL(window.location.href);
+            const query = new URLSearchParams();
+            if (state.status !== 'all') query.set('status', state.status);
+            if (state.page > 1) query.set('page', String(state.page));
+            url.search = query.toString();
+            window.history.replaceState({}, '', url);
+        }
 
-                if (orders.length === 0) {
-                    container.innerHTML = `
-                        <div class="empty-state">
-                            <div class="empty-state-icon">
-                                <span class="material-symbols-outlined">receipt_long</span>
-                            </div>
-                            <h3 class="empty-state-title">No orders found</h3>
-                            <p class="empty-state-text">You don't have any orders matching this filter.</p>
-                            <a href="products.html" class="btn btn-primary">Start Shopping</a>
-                        </div>
-                    `;
-                    return;
-                }
+        function renderFilterChips() {
+            els.filters.querySelectorAll('.filter-chip').forEach((button) => {
+                button.classList.toggle('active', button.dataset.filter === state.status);
+                button.setAttribute('aria-selected', String(button.dataset.filter === state.status));
+            });
+        }
 
-                container.innerHTML = orders.map(order => `
-                    <div class="order-card card">
+        function orderStatusHistoryNote(order) {
+            const history = Array.isArray(order.status_history) ? order.status_history : [];
+            if (!history.length) return '';
+            const latest = history[history.length - 1];
+            return `
+                <div class="order-latest-note">
+                    <span class="material-symbols-outlined">history</span>
+                    <span>Latest update: <strong>${escapeHtml(orderStatusLabel(latest.status))}</strong>${latest.note ? ` — ${escapeHtml(latest.note)}` : ''} <span class="text-muted">(${escapeHtml(formatDateTime(latest.timestamp))})</span></span>
+                </div>
+            `;
+        }
+
+        function renderOrders() {
+            if (!state.orders.length) {
+                els.list.innerHTML = `
+                    <div class="state-card">
+                        <span class="material-symbols-outlined">receipt_long</span>
+                        <h3>No orders found</h3>
+                        <p>${state.status === 'all' ? 'You have not placed any orders yet.' : `You have no orders with status “${escapeHtml(orderStatusLabel(state.status))}”.`}</p>
+                        <a href="products.html" class="btn btn-primary">Start shopping</a>
+                    </div>
+                `;
+                return;
+            }
+
+            els.list.innerHTML = state.orders.map((order) => {
+                const items = Array.isArray(order.items) ? order.items : [];
+                const latestNote = orderStatusHistoryNote(order);
+                const payable = order.status === 'pending' && ['pending', 'failed', 'cancelled'].includes(order.payment_status);
+                return `
+                    <article class="order-card card" data-order-id="${escapeHtml(order.id)}">
                         <div class="order-card-header">
                             <div class="order-id-section">
-                                <span class="order-number">Order #${order.order_number}</span>
-                                <span class="order-date">${formatDate(order.created_at)}</span>
+                                <span class="order-number">Order #${escapeHtml(order.order_number)}</span>
+                                <span class="order-date">Placed ${escapeHtml(formatDate(order.created_at))}</span>
                             </div>
-                            <span class="badge badge-${order.status}">${statusLabels[order.status] || order.status}</span>
+                            <div class="order-actions">
+                                <span class="badge ${orderStatusBadgeClass(order.status)}">${escapeHtml(orderStatusLabel(order.status))}</span>
+                                <span class="badge ${paymentStatusBadgeClass(order.payment_status)}">${escapeHtml(paymentStatusLabel(order.payment_status))}</span>
+                            </div>
                         </div>
 
                         <div class="order-items">
-                            ${order.items.map(item => `
-                                <div class="order-item">
-                                    <div class="order-item-image">
-                                        <img src="${item.product.image}" alt="${item.product.name}">
+                            ${items.map((item) => {
+                                const product = item.product || {};
+                                const name = productDisplayName({ ...product, name: item.product_name || product.name });
+                                const image = productImageUrl(product);
+                                return `
+                                    <div class="order-item">
+                                        <div class="order-item-image product-media${image ? ' has-image' : ''}">
+                                            ${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(name)}" loading="lazy">` : ''}
+                                            ${productPlaceholderHtml()}
+                                        </div>
+                                        <div class="order-item-info">
+                                            <span class="product-card-sku">${escapeHtml(item.product_sku || product.sku || '')}</span>
+                                            <span class="order-item-name">${escapeHtml(name)}</span>
+                                            <span class="order-item-qty">Qty: ${item.quantity} × ${escapeHtml(formatCurrency(item.unit_price))}</span>
+                                        </div>
+                                        <span class="order-item-price price">${escapeHtml(formatCurrency(item.line_total))}</span>
                                     </div>
-                                    <div class="order-item-info">
-                                        <span class="product-card-sku">${item.product.sku}</span>
-                                        <span class="order-item-name">${item.product.name}</span>
-                                        <span class="order-item-qty">Qty: ${item.quantity}</span>
-                                    </div>
-                                    <span class="order-item-price">${formatCurrency(item.line_total)}</span>
-                                </div>
-                            `).join('')}
+                                `;
+                            }).join('')}
                         </div>
+
+                        ${latestNote}
 
                         <div class="order-card-footer">
                             <div class="order-total">
-                                <span>Total (incl. VAT)</span>
-                                <strong>${formatCurrency(order.total)}</strong>
+                                <span>Total · ${escapeHtml(paymentMethodLabel(order.payment?.method || order.payment_method))}</span>
+                                <strong class="price">${escapeHtml(formatCurrency(order.total))}</strong>
                             </div>
                             <div class="order-actions">
-                                <button class="btn btn-outline btn-sm" onclick="window.trackOrder(${order.id})">
-                                    <span class="material-symbols-outlined">location_on</span>
-                                    Track Order
+                                <a href="order-confirmation.html?order_id=${encodeURIComponent(order.id)}" class="btn btn-primary btn-sm">
+                                    <span class="material-symbols-outlined">${STATUS_ICONS[order.status] || 'receipt_long'}</span>
+                                    ${payable ? 'Pay / View' : 'View order'}
+                                </a>
+                                <button type="button" class="btn btn-outline btn-sm" data-order-action="invoice" data-order-id="${escapeHtml(order.id)}">
+                                    <span class="material-symbols-outlined">download</span>
+                                    Invoice
                                 </button>
+                                ${order.status === 'pending' ? `
+                                    <button type="button" class="btn btn-ghost btn-sm text-danger" data-order-action="cancel" data-order-id="${escapeHtml(order.id)}">
+                                        <span class="material-symbols-outlined">cancel</span>
+                                        Cancel
+                                    </button>
+                                ` : ''}
                             </div>
                         </div>
+                    </article>
+                `;
+            }).join('');
 
-                        <!-- Status Timeline -->
-                        <div class="order-timeline">
-                            <div class="timeline">
-                                ${['pending', 'confirmed', 'packed', 'shipped', 'delivered'].map((step, i) => {
-                                    const steps = ['pending', 'confirmed', 'packed', 'shipped', 'delivered'];
-                                    const currentIdx = steps.indexOf(order.status);
-                                    const isCompleted = order.status === 'cancelled' ? false : i <= currentIdx;
-                                    const isCurrent = order.status === 'cancelled' ? false : i === currentIdx;
-                                    return `
-                                        <div class="timeline-item ${isCompleted ? 'completed' : ''} ${isCurrent ? 'current' : ''}">
-                                            <div class="timeline-dot"></div>
-                                            <div class="timeline-title">${statusLabels[step]}</div>
-                                            <div class="timeline-date">${isCompleted ? formatDate(order.created_at) : 'Pending'}</div>
-                                        </div>
-                                    `;
-                                }).join('')}
-                            </div>
-                        </div>
-                    </div>
-                `).join('');
-            } catch (err) {
-                container.innerHTML = '<p>Failed to load orders.</p>';
+            els.list.querySelectorAll('[data-order-action]').forEach((button) => {
+                button.addEventListener('click', () => {
+                    const order = state.orders.find((entry) => String(entry.id) === String(button.dataset.orderId));
+                    if (!order) return;
+                    if (button.dataset.orderAction === 'invoice') downloadInvoice(order, button);
+                    if (button.dataset.orderAction === 'cancel') cancelOrder(order, button);
+                });
+            });
+        }
+
+        function renderPagination() {
+            const totalPages = Math.max(1, Math.ceil(state.totalCount / PAGE_SIZE));
+            if (state.totalCount === 0) {
+                els.pagination.innerHTML = '';
+                return;
+            }
+            const pages = [];
+            for (let i = 1; i <= totalPages; i += 1) {
+                if (i === 1 || i === totalPages || Math.abs(i - state.page) <= 1) pages.push(i);
+                else if (pages[pages.length - 1] !== 'ellipsis') pages.push('ellipsis');
+            }
+            els.pagination.innerHTML = `
+                <div class="pagination-info">Page ${state.page} of ${totalPages} · ${state.totalCount} ${state.totalCount === 1 ? 'order' : 'orders'}</div>
+                <button type="button" class="pagination-btn" data-page="${state.page - 1}" ${state.page <= 1 ? 'disabled' : ''} aria-label="Previous page">
+                    <span class="material-symbols-outlined">chevron_left</span>
+                </button>
+                ${pages.map((page) => page === 'ellipsis'
+                    ? '<span class="pagination-ellipsis">…</span>'
+                    : `<button type="button" class="pagination-btn${page === state.page ? ' active' : ''}" data-page="${page}">${page}</button>`).join('')}
+                <button type="button" class="pagination-btn" data-page="${state.page + 1}" ${state.page >= totalPages ? 'disabled' : ''} aria-label="Next page">
+                    <span class="material-symbols-outlined">chevron_right</span>
+                </button>
+            `;
+            els.pagination.querySelectorAll('button[data-page]').forEach((button) => {
+                button.addEventListener('click', () => {
+                    const page = Number(button.dataset.page);
+                    if (!Number.isInteger(page) || page < 1 || page > totalPages || page === state.page) return;
+                    state.page = page;
+                    syncUrl();
+                    loadOrders();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+            });
+        }
+
+        async function downloadInvoice(order, button) {
+            button.disabled = true;
+            try {
+                const html = await api.getInvoice(order.id);
+                const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const opened = window.open(url, '_blank', 'noopener');
+                if (!opened) {
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = `invoice-${order.order_number}.html`;
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                }
+                setTimeout(() => URL.revokeObjectURL(url), 60000);
+            } catch (error) {
+                showToast(error?.message || 'Could not load the invoice.', 'error');
+            } finally {
+                button.disabled = false;
             }
         }
 
-        window.trackOrder = function(orderId) {
-            window.location.href = `order-confirmation.html?order_id=${orderId}`;
-        };
-
-        // Filter chips
-        document.querySelectorAll('.filter-chip').forEach(chip => {
-            chip.addEventListener('click', () => {
-                document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
-                chip.classList.add('active');
-                currentFilter = chip.dataset.filter;
-                loadOrders();
-            });
-        });
-
-        loadOrders();
+        async function cancelOrder(order, button) {
+            const confirmed = await confirmDialog(
+                'Cancel this order?',
+                `Order #${order.order_number} will be cancelled and reserved stock released.`,
+                { confirmText: 'Cancel order' },
+            );
+            if (!confirmed) return;
+            button.disabled = true;
+            try {
+                await api.cancelOrder(order.id);
+                showToast('Order cancelled.', 'success');
+                await loadOrders();
+            } catch (error) {
+                showToast(error?.message || 'Could not cancel the order.', 'error');
+                button.disabled = false;
+            }
         }
+
+        async function loadOrders() {
+            if (state.loading) return;
+            state.loading = true;
+            els.list.innerHTML = '<div class="card" style="padding:var(--space-6)"><div class="skeleton" style="height:160px"></div></div>';
+            els.count.textContent = 'Loading…';
+            try {
+                const query = { page: state.page, page_size: PAGE_SIZE };
+                if (state.status !== 'all') query.status = state.status;
+                const data = await api.getOrders(query);
+                state.orders = Array.isArray(data?.results) ? data.results : [];
+                state.totalCount = Number(data?.count) || state.orders.length;
+                const totalPages = Math.max(1, Math.ceil(state.totalCount / PAGE_SIZE));
+                if (state.page > totalPages) {
+                    state.page = totalPages;
+                    state.loading = false;
+                    syncUrl();
+                    return loadOrders();
+                }
+                state.loading = false;
+                els.count.textContent = `${state.totalCount} ${state.totalCount === 1 ? 'order' : 'orders'}`;
+                renderOrders();
+                renderPagination();
+            } catch (error) {
+                state.loading = false;
+                state.orders = [];
+                state.totalCount = 0;
+                els.count.textContent = '';
+                els.list.innerHTML = `
+                    <div class="state-card error-state">
+                        <span class="material-symbols-outlined">cloud_off</span>
+                        <h3>Could not load your orders</h3>
+                        <p>${escapeHtml(error?.message || 'Please try again.')}</p>
+                        <button type="button" class="btn btn-primary" id="retry-orders">Retry</button>
+                    </div>
+                `;
+                els.list.querySelector('#retry-orders')?.addEventListener('click', loadOrders);
+                els.pagination.innerHTML = '';
+            }
+        }
+
+        async function boot() {
+            await initLayout('orders');
+            if (!requireAuthPage()) return;
+            renderFilterChips();
+            els.filters.querySelectorAll('.filter-chip').forEach((button) => {
+                button.addEventListener('click', () => {
+                    const nextStatus = button.dataset.filter || 'all';
+                    if (nextStatus === state.status) return;
+                    state.status = nextStatus;
+                    state.page = 1;
+                    renderFilterChips();
+                    syncUrl();
+                    loadOrders();
+                });
+            });
+            await loadOrders();
+        }
+
+        boot();
     </script>
 </body>
 </html>

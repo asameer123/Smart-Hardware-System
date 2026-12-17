@@ -1,323 +1,476 @@
 /**
- * Smart Hardware — API Wrapper
- * Single integration point for all backend communication.
- * Flip USE_MOCK to false when backend is ready.
+ * Smart Hardware — API Client (real backend only)
+ *
+ * - Resolves the API origin for local dev (storefront on :8080, API on :8000)
+ *   and production same-origin deployments. Override with
+ *   `window.SMART_HARDWARE_API_BASE`.
+ * - Attaches JWT access tokens, refreshes on 401 once and normalizes the
+ *   backend `{ error: { code, message, fields } }` envelope into ApiError.
  */
 
-import { mockData } from './mock-data.js';
-
-const USE_MOCK = true;
-const API_BASE = '/api/v1';
-
-// Orders created in mock mode must survive page navigation,
-// otherwise the confirmation page can't find the order it just made.
-const ORDERS_KEY = 'sh_orders';
-
-function getStoredOrders() {
-    const stored = localStorage.getItem(ORDERS_KEY);
-    if (stored) {
-        try {
-            const parsed = JSON.parse(stored);
-            if (Array.isArray(parsed)) return parsed;
-        } catch { /* corrupted — fall through to seed data */ }
+export class ApiError extends Error {
+    constructor(message, { code = 'REQUEST_FAILED', status = 0, fields = null, details = null } = {}) {
+        super(message || 'Request failed.');
+        this.name = 'ApiError';
+        this.code = code;
+        this.status = status;
+        this.fields = fields || {};
+        this.details = details;
     }
-    return JSON.parse(JSON.stringify(mockData.orders));
 }
 
-function saveStoredOrders(orders) {
-    localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
-}
-
-// cart.js owns the cart in localStorage under this key — read the same one.
-const CART_KEY = 'sh_cart';
-
-function getStoredCart() {
-    const stored = localStorage.getItem(CART_KEY);
-    if (stored) {
-        try {
-            const parsed = JSON.parse(stored);
-            if (parsed && Array.isArray(parsed.items)) return parsed;
-        } catch { /* corrupted */ }
+function resolveApiBase() {
+    const override = typeof window !== 'undefined' ? window.SMART_HARDWARE_API_BASE : '';
+    if (override) return String(override).replace(/\/+$/, '');
+    if (typeof window !== 'undefined' && window.location) {
+        const { protocol, hostname, port } = window.location;
+        if (protocol === 'http:' || protocol === 'https:') {
+            // Local static server for the storefront (python http.server 8080).
+            if (port === '8080') return `${protocol}//${hostname}:8000/api/v1`;
+        }
     }
-    return { items: [], subtotal: '0.00', item_count: 0 };
+    return '/api/v1';
 }
 
-// Mirror the backend shipping zones so mock totals match production.
-const FREE_SHIPPING_THRESHOLD = 5000;
-const DELIVERY_FEE = 200;
+export const API_BASE = resolveApiBase();
 
-function calculateDelivery(subtotal, city) {
-    if (subtotal >= FREE_SHIPPING_THRESHOLD) {
-        return { fee: 0, zone: 'Kathmandu Valley' };
+const ACCESS_KEY = 'access_token';
+const REFRESH_KEY = 'refresh_token';
+const USER_KEY = 'sh_user';
+const USER_FIELDS = ['user_name', 'user_email', 'user_phone', 'user_role'];
+
+// ---------------------------------------------------------------------------
+// Session storage
+// ---------------------------------------------------------------------------
+
+export function getAccessToken() {
+    return localStorage.getItem(ACCESS_KEY) || '';
+}
+
+export function getRefreshToken() {
+    return localStorage.getItem(REFRESH_KEY) || '';
+}
+
+export function isLoggedIn() {
+    return !!getAccessToken();
+}
+
+export function getStoredUser() {
+    let user = {};
+    try {
+        const parsed = JSON.parse(localStorage.getItem(USER_KEY) || '{}');
+        if (parsed && typeof parsed === 'object') user = parsed;
+    } catch {
+        user = {};
     }
-    const cityLower = String(city || '').toLowerCase();
-    let zone = 'Remote Areas';
-    if (['kathmandu', 'lalitpur', 'bhaktapur', 'kirtipur'].some(k => cityLower.includes(k))) {
-        zone = 'Kathmandu Valley';
-    } else if (['pokhara', 'chitwan', 'birgunj', 'butwal', 'nepalgunj'].some(k => cityLower.includes(k))) {
-        zone = 'Outside Valley';
-    }
-    return { fee: DELIVERY_FEE, zone };
-}
-
-// Token management
-function getToken() {
-    return localStorage.getItem('access_token');
-}
-
-export function setToken(access, refresh) {
-    localStorage.setItem('access_token', access);
-    localStorage.setItem('refresh_token', refresh);
-}
-
-function clearToken() {
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('refresh_token');
-}
-
-// Generic fetch wrapper
-async function apiFetch(endpoint, options = {}) {
-    const url = `${API_BASE}${endpoint}`;
-    const token = getToken();
-
-    const config = {
-        headers: {
-            'Content-Type': 'application/json',
-            ...(token && { 'Authorization': `Bearer ${token}` }),
-            ...options.headers,
-        },
-        ...options,
+    return {
+        ...user,
+        name: user.name || localStorage.getItem('user_name') || '',
+        email: user.email || localStorage.getItem('user_email') || '',
+        phone: user.phone || localStorage.getItem('user_phone') || '',
+        role: user.role || localStorage.getItem('user_role') || 'customer',
     };
+}
 
-    if (config.body && typeof config.body === 'object') {
-        config.body = JSON.stringify(config.body);
+export function setStoredUser(user) {
+    if (!user || typeof user !== 'object') return;
+    const merged = { ...getStoredUser(), ...user };
+    localStorage.setItem(USER_KEY, JSON.stringify(merged));
+    localStorage.setItem('user_name', merged.name || '');
+    localStorage.setItem('user_email', merged.email || '');
+    localStorage.setItem('user_phone', merged.phone || '');
+    localStorage.setItem('user_role', merged.role || 'customer');
+}
+
+export function setSessionTokens(access, refresh) {
+    if (access) localStorage.setItem(ACCESS_KEY, access);
+    if (refresh) localStorage.setItem(REFRESH_KEY, refresh);
+}
+
+export function setSession(authResponse) {
+    if (!authResponse) return;
+    if (authResponse.access) localStorage.setItem(ACCESS_KEY, authResponse.access);
+    if (authResponse.refresh) localStorage.setItem(REFRESH_KEY, authResponse.refresh);
+    if (authResponse.user) setStoredUser(authResponse.user);
+}
+
+export function clearSession() {
+    localStorage.removeItem(ACCESS_KEY);
+    localStorage.removeItem(REFRESH_KEY);
+    localStorage.removeItem(USER_KEY);
+    USER_FIELDS.forEach((key) => localStorage.removeItem(key));
+}
+
+export function getUserRole() {
+    return getStoredUser().role || 'customer';
+}
+
+// ---------------------------------------------------------------------------
+// Core request handling
+// ---------------------------------------------------------------------------
+
+const AUTH_SKIP_REFRESH = [
+    '/auth/login/', '/auth/register/', '/auth/refresh/', '/auth/logout/',
+    '/auth/password/change/', '/auth/password/reset/', '/auth/password/reset/confirm/',
+];
+
+function normalizePath(path) {
+    let clean = String(path ?? '').trim();
+    if (!clean.startsWith('/')) clean = `/${clean}`;
+    const [pathname, query] = clean.split('?');
+    const withSlash = pathname.endsWith('/') ? pathname : `${pathname}/`;
+    return query ? `${withSlash}?${query}` : withSlash;
+}
+
+function buildQuery(params = {}) {
+    const search = new URLSearchParams();
+    Object.entries(params || {}).forEach(([key, value]) => {
+        if (value === undefined || value === null || value === '') return;
+        if (Array.isArray(value)) {
+            if (!value.length) return;
+            search.set(key, value.join(','));
+        } else {
+            search.set(key, String(value));
+        }
+    });
+    const qs = search.toString();
+    return qs ? `?${qs}` : '';
+}
+
+function redirectToLogin() {
+    if (typeof window === 'undefined' || !window.location) return;
+    const page = window.location.pathname.split('/').pop() || '';
+    if (page === 'login.html' || page === 'reset-password.html') return;
+    const next = encodeURIComponent(`${page}${window.location.search}${window.location.hash}`);
+    window.location.replace(`login.html?next=${next}`);
+}
+
+async function parseErrorResponse(response) {
+    let data = null;
+    try {
+        data = await response.json();
+    } catch {
+        data = null;
+    }
+    const envelope = data && data.error ? data.error : null;
+    if (envelope) {
+        return new ApiError(envelope.message || 'Request failed.', {
+            code: envelope.code || 'REQUEST_FAILED',
+            status: response.status,
+            fields: envelope.fields || {},
+            details: envelope,
+        });
+    }
+    // Fallback for non-envelope errors.
+    let message = 'Request failed.';
+    if (data && typeof data.detail === 'string') message = data.detail;
+    else if (data && typeof data.message === 'string') message = data.message;
+    return new ApiError(message, {
+        code: response.status === 429 ? 'THROTTLED' : 'REQUEST_FAILED',
+        status: response.status,
+        details: data,
+    });
+}
+
+let refreshInFlight = null;
+
+async function refreshAccessToken() {
+    const refresh = getRefreshToken();
+    if (!refresh) throw new ApiError('Your session has expired. Please sign in again.', { code: 'UNAUTHENTICATED', status: 401 });
+    if (!refreshInFlight) {
+        refreshInFlight = (async () => {
+            let response;
+            try {
+                response = await fetch(`${API_BASE}/auth/refresh/`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                    body: JSON.stringify({ refresh }),
+                });
+            } catch {
+                throw new ApiError('Cannot reach the server. Check your connection and try again.', { code: 'NETWORK_ERROR', status: 0 });
+            }
+            if (!response.ok) {
+                throw await parseErrorResponse(response);
+            }
+            const data = await response.json();
+            setSessionTokens(data.access, data.refresh || refresh);
+            return data.access;
+        })().finally(() => { refreshInFlight = null; });
+    }
+    return refreshInFlight;
+}
+
+/**
+ * Perform an authenticated JSON request.
+ * @param {string} path e.g. "/cart/" or "/orders/1/?x=y"
+ * @param {object} options
+ */
+export async function apiFetch(path, options = {}) {
+    const {
+        method = 'GET',
+        body,
+        auth = true,
+        retryOnAuth = true,
+        raw = false,
+        responseType = '',
+        headers: extraHeaders = {},
+        signal,
+    } = options;
+
+    const url = `${API_BASE}${normalizePath(path)}`;
+    const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
+    const headers = { Accept: raw ? '*/*' : 'application/json', ...extraHeaders };
+    if (body !== undefined && body !== null && !isFormData) {
+        headers['Content-Type'] = 'application/json';
+    }
+    if (auth) {
+        const token = getAccessToken();
+        if (token) headers.Authorization = `Bearer ${token}`;
     }
 
-    const response = await fetch(url, config);
+    const requestInit = { method, headers, signal };
+    if (body !== undefined && body !== null) {
+        requestInit.body = isFormData || typeof body === 'string' ? body : JSON.stringify(body);
+    }
 
-    if (response.status === 401) {
-        clearToken();
-        window.location.href = 'login.html';
-        throw new Error('Unauthorized');
+    let response;
+    try {
+        response = await fetch(url, requestInit);
+    } catch (error) {
+        if (error && error.name === 'AbortError') throw error;
+        throw new ApiError('Cannot reach the server. Check your connection and try again.', {
+            code: 'NETWORK_ERROR', status: 0,
+        });
+    }
+
+    if (response.status === 401 && auth && retryOnAuth && !AUTH_SKIP_REFRESH.some((p) => path.startsWith(p))) {
+        const hadSession = !!getAccessToken() || !!getRefreshToken();
+        try {
+            await refreshAccessToken();
+            return apiFetch(path, { ...options, retryOnAuth: false });
+        } catch (refreshError) {
+            if (hadSession) {
+                clearSession();
+                redirectToLogin();
+            }
+            if (refreshError instanceof ApiError) throw refreshError;
+            throw new ApiError('Your session has expired. Please sign in again.', {
+                code: 'UNAUTHENTICATED', status: 401,
+            });
+        }
     }
 
     if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(error.error?.message || 'Request failed');
+        const error = await parseErrorResponse(response);
+        if (response.status === 401 && auth && !AUTH_SKIP_REFRESH.some((p) => path.startsWith(p))) {
+            const hadSession = !!getAccessToken();
+            if (hadSession) {
+                clearSession();
+                redirectToLogin();
+            }
+        }
+        throw error;
     }
 
     if (response.status === 204) return null;
-    return response.json();
+    if (raw) return response.text();
+    if (responseType === 'text') return response.text();
+    if (responseType === 'blob') return response.blob();
+    const text = await response.text();
+    if (!text) return null;
+    try {
+        return JSON.parse(text);
+    } catch {
+        return text;
+    }
 }
 
-// Public API methods
-export const api = {
+// ---------------------------------------------------------------------------
+// Auth / account
+// ---------------------------------------------------------------------------
+
+const api = {
     // Auth
-    register: (data) => apiFetch('/auth/register', { method: 'POST', body: data }),
-    login: (data) => apiFetch('/auth/login', { method: 'POST', body: data }),
-    refresh: (data) => apiFetch('/auth/refresh', { method: 'POST', body: data }),
-    me: () => apiFetch('/auth/me'),
-
-    // Catalog
-    getProducts: (params) => {
-        const query = new URLSearchParams(params).toString();
-        return apiFetch(`/products?${query}`);
+    async login(email, password) {
+        const data = await apiFetch('/auth/login/', {
+            method: 'POST', auth: false, body: { email, password },
+        });
+        setSession(data);
+        return data;
     },
-    getProduct: (id) => apiFetch(`/products/${id}`),
-    getCategories: () => apiFetch('/categories'),
-
-    // Cart
-    getCart: () => apiFetch('/cart'),
-    addToCart: (data) => apiFetch('/cart/items', { method: 'POST', body: data }),
-    updateCartItem: (id, data) => apiFetch(`/cart/items/${id}`, { method: 'PATCH', body: data }),
-    removeCartItem: (id) => apiFetch(`/cart/items/${id}`, { method: 'DELETE' }),
-
-    // Orders
-    checkout: (data) => apiFetch('/orders', { method: 'POST', body: data }),
-    getOrders: (params) => {
-        const query = new URLSearchParams(params).toString();
-        return apiFetch(`/orders?${query}`);
+    async register(payload) {
+        const data = await apiFetch('/auth/register/', {
+            method: 'POST', auth: false, body: payload,
+        });
+        setSession(data);
+        return data;
     },
-    getOrder: (id) => apiFetch(`/orders/${id}`),
+    async logout() {
+        const refresh = getRefreshToken();
+        if (!refresh) return null;
+        return apiFetch('/auth/logout/', {
+            method: 'POST', body: { refresh }, retryOnAuth: false,
+        });
+    },
+    async me() {
+        const user = await apiFetch('/auth/me/');
+        setStoredUser(user);
+        return user;
+    },
+    async updateMe(payload) {
+        const user = await apiFetch('/auth/me/', { method: 'PATCH', body: payload });
+        setStoredUser(user);
+        return user;
+    },
+    async changePassword(payload) {
+        return apiFetch('/auth/password/change/', { method: 'POST', body: payload });
+    },
+    async requestPasswordReset(email) {
+        return apiFetch('/auth/password/reset/', { method: 'POST', auth: false, body: { email } });
+    },
+    async confirmPasswordReset(payload) {
+        return apiFetch('/auth/password/reset/confirm/', { method: 'POST', auth: false, body: payload });
+    },
+
+    // Storefront CMS + catalogue
+    getStorefront() {
+        return apiFetch('/storefront/', { auth: false });
+    },
+    getCategories() {
+        return apiFetch('/categories/', { auth: false });
+    },
+    getBrands() {
+        return apiFetch('/brands/', { auth: false, raw: false });
+    },
+    getProducts(params = {}) {
+        const queryParams = { ...params };
+        if (queryParams.sort && !queryParams.ordering) {
+            const orderingMap = {
+                popular: '-rating,-review_count',
+                price_asc: 'price',
+                price_desc: '-price',
+                newest: '-created_at',
+                rating: '-rating',
+                name: 'name',
+            };
+            if (orderingMap[queryParams.sort]) queryParams.ordering = orderingMap[queryParams.sort];
+        }
+        delete queryParams.sort;
+        const query = buildQuery(queryParams);
+        return apiFetch(`/products/${query}`, { auth: false });
+    },
+    getProduct(id) {
+        return apiFetch(`/products/${encodeURIComponent(id)}/`, { auth: false });
+    },
+    getProductReviews(productId) {
+        return apiFetch(`/products/${encodeURIComponent(productId)}/reviews/`, { auth: false });
+    },
+    submitReview(productId, payload) {
+        return apiFetch(`/products/${encodeURIComponent(productId)}/reviews/`, {
+            method: 'POST', body: payload,
+        });
+    },
 
     // Shipping
-    getShippingZones: () => apiFetch('/shipping'),
-    calculateShipping: (data) => apiFetch('/shipping/calculate', { method: 'POST', body: data }),
+    calculateShipping(payload) {
+        return apiFetch('/shipping/calculate/', { method: 'POST', auth: false, body: payload });
+    },
+
+    // Cart
+    getCart() {
+        return apiFetch('/cart/');
+    },
+    addToCart(productId, quantity = 1) {
+        return apiFetch('/cart/items/', {
+            method: 'POST', body: { product_id: Number(productId), quantity: Number(quantity) },
+        });
+    },
+    updateCartItem(productId, quantity) {
+        return apiFetch(`/cart/items/${encodeURIComponent(productId)}/`, {
+            method: 'PATCH', body: { quantity: Number(quantity) },
+        });
+    },
+    removeCartItem(productId) {
+        return apiFetch(`/cart/items/${encodeURIComponent(productId)}/`, { method: 'DELETE' });
+    },
+    clearCart() {
+        return apiFetch('/cart/clear/', { method: 'POST' });
+    },
+
+    // Orders
+    quoteOrder(payload) {
+        return apiFetch('/orders/quote/', { method: 'POST', body: payload });
+    },
+    validateCoupon(code) {
+        return apiFetch('/coupons/validate/', { method: 'POST', body: { code } });
+    },
+    createOrder(payload) {
+        return apiFetch('/orders/', { method: 'POST', body: payload });
+    },
+    getOrders(params = {}) {
+        return apiFetch(`/orders/${buildQuery(params)}`);
+    },
+    getOrder(id) {
+        return apiFetch(`/orders/${encodeURIComponent(id)}/`);
+    },
+    cancelOrder(id) {
+        return apiFetch(`/orders/${encodeURIComponent(id)}/cancel/`, { method: 'POST' });
+    },
+    getInvoice(orderId) {
+        return apiFetch(`/orders/${encodeURIComponent(orderId)}/invoice/`, { raw: true });
+    },
+
+    // Addresses
+    getAddresses() {
+        return apiFetch('/addresses/');
+    },
+    createAddress(payload) {
+        return apiFetch('/addresses/', { method: 'POST', body: payload });
+    },
+    updateAddress(id, payload) {
+        return apiFetch(`/addresses/${encodeURIComponent(id)}/`, { method: 'PATCH', body: payload });
+    },
+    deleteAddress(id) {
+        return apiFetch(`/addresses/${encodeURIComponent(id)}/`, { method: 'DELETE' });
+    },
+
+    // Wishlist
+    getWishlist() {
+        return apiFetch('/wishlist/?page_size=100');
+    },
+    addWishlist(productId) {
+        return apiFetch('/wishlist/', { method: 'POST', body: { product_id: Number(productId) } });
+    },
+    removeWishlist(productId) {
+        return apiFetch(`/wishlist/item/${encodeURIComponent(productId)}/`, { method: 'DELETE' });
+    },
 
     // Notifications
-    getNotifications: () => apiFetch('/notifications'),
-    markNotificationRead: (id) => apiFetch(`/notifications/${id}/read`, { method: 'PATCH' }),
-    markAllNotificationsRead: () => apiFetch('/notifications/mark-all-read', { method: 'POST' }),
-};
-
-// Mock API (used when USE_MOCK = true)
-const mockApi = {
-    async getProducts(params = {}) {
-        let products = [...mockData.products];
-        if (params.search) {
-            const q = params.search.toLowerCase();
-            products = products.filter(p => {
-                const nameMatch = p.name.toLowerCase().includes(q);
-                const skuMatch = p.sku.toLowerCase().includes(q);
-                const catMatch = p.category.name.toLowerCase().includes(q);
-                const descMatch = (p.description || '').toLowerCase().includes(q);
-                return nameMatch || skuMatch || catMatch || descMatch;
-            });
-        }
-        if (params.category) {
-            products = products.filter(p => p.category.id === parseInt(params.category));
-        }
-        if (params.min_price) {
-            products = products.filter(p => parseFloat(p.price) >= parseFloat(params.min_price));
-        }
-        if (params.max_price) {
-            products = products.filter(p => parseFloat(p.price) <= parseFloat(params.max_price));
-        }
-        if (params.in_stock === 'true') {
-            products = products.filter(p => p.stock.quantity > 0);
-        }
-        if (params.sort === 'price_asc') products.sort((a, b) => parseFloat(a.price) - parseFloat(b.price));
-        if (params.sort === 'price_desc') products.sort((a, b) => parseFloat(b.price) - parseFloat(a.price));
-        if (params.sort === 'newest') products.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-
-        const page = parseInt(params.page) || 1;
-        const pageSize = 12;
-        const start = (page - 1) * pageSize;
-        const paginated = products.slice(start, start + pageSize);
-
-        return { count: products.length, next: start + pageSize < products.length ? page + 1 : null, previous: page > 1 ? page - 1 : null, results: paginated };
+    getNotifications(params = { page_size: 20 }) {
+        return apiFetch(`/notifications/${buildQuery(params)}`);
+    },
+    markNotificationRead(id) {
+        return apiFetch(`/notifications/${encodeURIComponent(id)}/read/`, { method: 'PATCH' });
+    },
+    markAllNotificationsRead() {
+        return apiFetch('/notifications/mark-all-read/', { method: 'POST' });
     },
 
-    async getProduct(id) {
-        return mockData.products.find(p => p.id === parseInt(id)) || null;
+    // Payments
+    getPaymentMethods() {
+        return apiFetch('/payments/methods/', { auth: false });
     },
-
-    async getCategories() {
-        return mockData.categories;
+    initiatePayment(orderId) {
+        return apiFetch('/payments/initiate/', { method: 'POST', body: { order_id: Number(orderId) } });
     },
-
-    async getCart() {
-        return mockData.cart;
+    verifyPayment(orderId, payload = {}) {
+        return apiFetch('/payments/verify/', { method: 'POST', body: { order_id: Number(orderId), payload } });
     },
-
-    async addToCart(data) {
-        const product = mockData.products.find(p => p.id === data.product_id);
-        if (!product) throw new Error('Product not found');
-        const existing = mockData.cart.items.find(i => i.product.id === data.product_id);
-        if (existing) {
-            existing.quantity += data.quantity;
-            existing.line_total = (parseFloat(product.price) * existing.quantity).toFixed(2);
-        } else {
-            mockData.cart.items.push({
-                id: mockData.cart.items.length + 1,
-                product: { id: product.id, name: product.name, sku: product.sku, price: product.price, image: product.image },
-                quantity: data.quantity,
-                line_total: (parseFloat(product.price) * data.quantity).toFixed(2),
-            });
-        }
-        mockData.cart.subtotal = mockData.cart.items.reduce((sum, i) => sum + parseFloat(i.line_total), 0).toFixed(2);
-        mockData.cart.item_count = mockData.cart.items.reduce((sum, i) => sum + i.quantity, 0);
-        return mockData.cart;
-    },
-
-    async updateCartItem(id, data) {
-        const item = mockData.cart.items.find(i => i.id === parseInt(id));
-        if (!item) throw new Error('Item not found');
-        item.quantity = data.quantity;
-        item.line_total = (parseFloat(item.product.price) * item.quantity).toFixed(2);
-        mockData.cart.subtotal = mockData.cart.items.reduce((sum, i) => sum + parseFloat(i.line_total), 0).toFixed(2);
-        mockData.cart.item_count = mockData.cart.items.reduce((sum, i) => sum + i.quantity, 0);
-        return mockData.cart;
-    },
-
-    async removeCartItem(id) {
-        mockData.cart.items = mockData.cart.items.filter(i => i.id !== parseInt(id));
-        mockData.cart.subtotal = mockData.cart.items.reduce((sum, i) => sum + parseFloat(i.line_total), 0).toFixed(2);
-        mockData.cart.item_count = mockData.cart.items.reduce((sum, i) => sum + i.quantity, 0);
-        return mockData.cart;
-    },
-
-    async checkout(data) {
-        // Read the real cart that cart.js persists — mockData.cart is separate memory.
-        const cart = getStoredCart();
-        const orders = getStoredOrders();
-
-        const subtotal = parseFloat(cart.subtotal) || 0;
-        const delivery = calculateDelivery(subtotal, data.shipping_address?.city);
-        const vat = subtotal * 0.13;
-
-        const order = {
-            id: orders.length + 1,
-            order_number: `SH-${10482 + orders.length}`,
-            status: 'pending',
-            items: cart.items,
-            item_count: cart.item_count,
-            subtotal: subtotal.toFixed(2),
-            delivery_fee: delivery.fee.toFixed(2),
-            tax: vat.toFixed(2),
-            total: (subtotal + delivery.fee + vat).toFixed(2),
-            shipping_zone_name: delivery.zone,
-            payment: { method: data.payment_method, status: 'pending' },
-            shipping_address: data.shipping_address,
-            status_history: [{ status: 'pending', timestamp: new Date().toISOString() }],
-            created_at: new Date().toISOString(),
-        };
-
-        orders.push(order);
-        saveStoredOrders(orders);
-        return order;
-    },
-
-    async getOrders() {
-        const orders = getStoredOrders();
-        return { count: orders.length, next: null, previous: null, results: orders };
-    },
-
-    async getOrder(id) {
-        return getStoredOrders().find(o => o.id === parseInt(id)) || null;
-    },
-
-    async getShippingZones() {
-        return [
-            { id: 1, name: 'Kathmandu Valley', description: 'Kathmandu, Lalitpur, Bhaktapur', base_fee: '100.00', per_kg_fee: '20.00', free_above: '5000.00' },
-            { id: 2, name: 'Outside Valley', description: 'Pokhara, Chitwan, Birgunj, etc.', base_fee: '250.00', per_kg_fee: '50.00', free_above: '10000.00' },
-            { id: 3, name: 'Remote Areas', description: 'Mountain and remote districts', base_fee: '500.00', per_kg_fee: '100.00', free_above: '20000.00' },
-        ];
-    },
-
-    async calculateShipping(data) {
-        const { city, subtotal, total_weight_kg } = data;
-        const s = parseFloat(subtotal);
-        const w = parseFloat(total_weight_kg) || 1.0;
-        const cityLower = city.toLowerCase();
-        let zone, baseFee, perKg, freeAbove, days;
-        if (['kathmandu', 'lalitpur', 'bhaktapur', 'kirtipur'].some(k => cityLower.includes(k))) {
-            zone = 'Kathmandu Valley'; baseFee = 100; perKg = 20; freeAbove = 5000; days = 1;
-        } else if (['pokhara', 'chitwan', 'birgunj', 'butwal', 'nepalgunj'].some(k => cityLower.includes(k))) {
-            zone = 'Outside Valley'; baseFee = 250; perKg = 50; freeAbove = 10000; days = 3;
-        } else {
-            zone = 'Remote Areas'; baseFee = 500; perKg = 100; freeAbove = 20000; days = 7;
-        }
-        const isFree = s >= freeAbove;
-        const fee = isFree ? 0 : baseFee + Math.max(0, w - 1) * perKg;
-        return { zone, fee: fee.toFixed(2), is_free: isFree, estimated_days: days, free_above: freeAbove.toFixed(2) };
-    },
-
-    async getNotifications() {
-        return { count: mockData.notifications.length, unread_count: mockData.notifications.filter(n => !n.is_read).length, results: mockData.notifications };
-    },
-
-    async markNotificationRead(id) {
-        const n = mockData.notifications.find(n => n.id === parseInt(id));
-        if (n) n.is_read = true;
-        return n;
-    },
-
-    async markAllNotificationsRead() {
-        mockData.notifications.forEach(n => n.is_read = true);
-        return { marked: mockData.notifications.length };
+    simulateTestPayment(orderId, state = 'success') {
+        return apiFetch('/payments/test/simulate/', {
+            method: 'POST', body: { order_id: Number(orderId), state },
+        });
     },
 };
 
-// Export the active API
-export default USE_MOCK ? mockApi : api;
+export default api;

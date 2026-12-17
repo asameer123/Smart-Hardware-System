@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2720%27 fill=%27%23F26A1B%27/%3E%3Ctext x=%2750%27 y=%2768%27 font-size=%2752%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27Arial%27 font-weight=%27bold%27%3ESH%3C/text%3E%3C/svg%3E">
     <title>Login — Smart Hardware</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,6 +13,7 @@
     <link rel="stylesheet" href="../assets/css/base.css">
     <link rel="stylesheet" href="../assets/css/components.css">
     <link rel="stylesheet" href="../assets/css/auth.css">
+    <link rel="stylesheet" href="../assets/css/phase4.css">
 </head>
 <body>
     <main class="auth-page">
@@ -20,308 +22,367 @@
             Back to store
         </a>
         <div class="auth-container">
-            <!-- Left Panel: Brand & Benefits -->
             <div class="auth-panel">
                 <div class="auth-brand">
                     <div class="auth-logo">
-                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
                         </svg>
                     </div>
                     <div class="auth-brand-text">
-                        <h2>Smart Hardware</h2>
-                        <span>Industrial & Builder Supply</span>
+                        <h2 id="auth-brand-name">Smart Hardware</h2>
+                        <span>Hardware &amp; Building Supply</span>
                     </div>
                 </div>
                 <ul class="auth-benefits">
                     <li>
-                        <span class="benefit-icon">
-                            <span class="material-symbols-outlined">track_changes</span>
-                        </span>
-                        <span>Track your orders in real-time</span>
+                        <span class="benefit-icon"><span class="material-symbols-outlined">receipt_long</span></span>
+                        <span>Track your orders and payment status</span>
                     </li>
                     <li>
-                        <span class="benefit-icon">
-                            <span class="material-symbols-outlined">shopping_bag</span>
-                        </span>
-                        <span>Faster checkout with saved addresses</span>
+                        <span class="benefit-icon"><span class="material-symbols-outlined">location_on</span></span>
+                        <span>Save delivery addresses for faster checkout</span>
                     </li>
                     <li>
-                        <span class="benefit-icon">
-                            <span class="material-symbols-outlined">person</span>
-                        </span>
-                        <span>Access to exclusive deals</span>
+                        <span class="benefit-icon"><span class="material-symbols-outlined">favorite</span></span>
+                        <span>Keep a wishlist synced across your devices</span>
                     </li>
                 </ul>
             </div>
 
-            <!-- Right Panel: Forms -->
             <div class="auth-forms">
                 <p id="auth-notice" class="input-hint hidden" style="margin-bottom: var(--space-4);"></p>
-                <div class="auth-tabs">
-                    <button class="auth-tab active" data-tab="login">Login</button>
-                    <button class="auth-tab" data-tab="register">Register</button>
+                <div class="auth-tabs" role="tablist" aria-label="Account access">
+                    <button type="button" class="auth-tab active" data-tab="login" role="tab" aria-selected="true">Login</button>
+                    <button type="button" class="auth-tab" data-tab="register" role="tab" aria-selected="false">Register</button>
                 </div>
 
-                <!-- Login Form -->
-                <form class="auth-form" id="login-form" onsubmit="window.handleLogin(event)">
+                <form class="auth-form" id="login-form" novalidate>
                     <h1>Welcome Back</h1>
                     <p class="auth-subtitle">Sign in to your account</p>
 
                     <div class="input-group">
-                        <label class="input-label">Email</label>
+                        <label class="input-label" for="login-email">Email</label>
                         <input type="email" inputmode="email" autocomplete="email" class="input-field" id="login-email" placeholder="you@gmail.com" required>
-                        <p class="input-hint">Google account only (@gmail.com)</p>
+                        <p class="input-hint">Customer accounts use Google email addresses.</p>
                     </div>
 
                     <div class="input-group">
-                        <label class="input-label">Password</label>
+                        <label class="input-label" for="login-password">Password</label>
                         <div class="password-input">
-                            <input type="password" class="input-field" id="login-password" placeholder="Enter your password" required>
-                            <button type="button" class="password-toggle" onclick="window.togglePassword('login-password')">
+                            <input type="password" class="input-field" id="login-password" placeholder="Enter your password" autocomplete="current-password" required>
+                            <button type="button" class="password-toggle" data-toggle-password="login-password" aria-label="Show password">
                                 <span class="material-symbols-outlined">visibility</span>
                             </button>
                         </div>
                     </div>
 
                     <div class="auth-options">
-                        <label class="checkbox-label">
-                            <input type="checkbox" id="remember-me">
-                            <span>Remember me</span>
-                        </label>
-                        <a href="#" class="forgot-link">Forgot password?</a>
+                        <span></span>
+                        <button type="button" class="forgot-link" id="forgot-password-btn" style="background:none;border:none;padding:0;cursor:pointer;">Forgot password?</button>
                     </div>
 
-                    <button type="submit" class="btn btn-primary btn-lg" style="width:100%">Sign In</button>
-
-                    <p class="auth-error" id="login-error"></p>
+                    <button type="submit" class="btn btn-primary btn-lg" style="width:100%" id="login-submit">Sign In</button>
+                    <div class="form-alert error hidden" id="login-error" role="alert"></div>
+                    <p class="auth-error" id="login-error-short"></p>
                 </form>
 
-                <!-- Register Form -->
-                <form class="auth-form hidden" id="register-form" onsubmit="window.handleRegister(event)">
+                <form class="auth-form hidden" id="register-form" novalidate>
                     <h1>Create Account</h1>
-                    <p class="auth-subtitle">Join Smart Hardware today</p>
+                    <p class="auth-subtitle">Create your customer account</p>
 
                     <div class="input-group">
-                        <label class="input-label">Full Name</label>
-                        <input type="text" class="input-field" id="reg-name" placeholder="Your full name" required>
+                        <label class="input-label" for="reg-name">Full Name</label>
+                        <input type="text" class="input-field" id="reg-name" placeholder="Your full name" autocomplete="name" required>
+                        <span class="field-error" id="reg-name-error"></span>
                     </div>
 
                     <div class="input-group">
-                        <label class="input-label">Email</label>
+                        <label class="input-label" for="reg-email">Email</label>
                         <input type="email" inputmode="email" autocomplete="email" class="input-field" id="reg-email" placeholder="you@gmail.com" required>
                         <p class="input-hint">Google account only (@gmail.com)</p>
+                        <span class="field-error" id="reg-email-error"></span>
                     </div>
 
                     <div class="input-group">
-                        <label class="input-label">Phone</label>
-                        <input type="tel" inputmode="numeric" class="input-field" id="reg-phone"
-                               placeholder="98XXXXXXXX or 01-XXXXXXX" autocomplete="tel-national" required>
+                        <label class="input-label" for="reg-phone">Phone</label>
+                        <input type="tel" inputmode="numeric" class="input-field" id="reg-phone" placeholder="98XXXXXXXX or 01-XXXXXXX" autocomplete="tel-national" required>
                         <p class="input-hint">Nepali mobile (97/98) or landline number</p>
+                        <span class="field-error" id="reg-phone-error"></span>
                     </div>
 
                     <div class="input-group">
-                        <label class="input-label">Password</label>
+                        <label class="input-label" for="reg-password">Password</label>
                         <div class="password-input">
-                            <input type="password" class="input-field" id="reg-password" placeholder="Create a password" required>
-                            <button type="button" class="password-toggle" onclick="window.togglePassword('reg-password')">
+                            <input type="password" class="input-field" id="reg-password" placeholder="Create a password" autocomplete="new-password" required>
+                            <button type="button" class="password-toggle" data-toggle-password="reg-password" aria-label="Show password">
                                 <span class="material-symbols-outlined">visibility</span>
                             </button>
                         </div>
-                        <div class="password-strength" id="password-strength">
-                            <div class="strength-bar"></div>
+                        <div class="password-strength" id="password-strength" aria-hidden="true">
+                            <div class="strength-bar" id="strength-bar"></div>
                         </div>
+                        <p class="input-hint">At least 8 characters with uppercase, lowercase and a number.</p>
+                        <span class="field-error" id="reg-password-error"></span>
                     </div>
 
                     <div class="input-group">
-                        <label class="input-label">Confirm Password</label>
-                        <input type="password" class="input-field" id="reg-confirm" placeholder="Confirm your password" required>
+                        <label class="input-label" for="reg-confirm">Confirm Password</label>
+                        <input type="password" class="input-field" id="reg-confirm" placeholder="Confirm your password" autocomplete="new-password" required>
+                        <span class="field-error" id="reg-confirm-error"></span>
                     </div>
 
                     <label class="checkbox-label" style="margin-bottom:var(--space-4)">
                         <input type="checkbox" id="terms" required>
-                        <span>I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a></span>
+                        <span>I agree to the store terms and privacy policy.</span>
                     </label>
+                    <span class="field-error" id="reg-terms-error"></span>
 
-                    <button type="submit" class="btn btn-primary btn-lg" style="width:100%">Create Account</button>
+                    <button type="submit" class="btn btn-primary btn-lg" style="width:100%" id="register-submit">Create Account</button>
+                    <div class="form-alert error hidden" id="register-error" role="alert"></div>
+                    <p class="auth-error" id="register-error-short"></p>
+                </form>
 
-                    <p class="auth-error" id="register-error"></p>
+                <form class="auth-form hidden" id="reset-form" novalidate>
+                    <h1>Reset Password</h1>
+                    <p class="auth-subtitle">Enter your account email and we’ll send a secure reset link.</p>
+                    <div class="input-group">
+                        <label class="input-label" for="reset-email">Email</label>
+                        <input type="email" class="input-field" id="reset-email" placeholder="you@gmail.com" autocomplete="email" required>
+                        <span class="field-error" id="reset-email-error"></span>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg" style="width:100%" id="reset-submit">Send Reset Link</button>
+                    <div class="form-alert success hidden" id="reset-success" role="status"></div>
+                    <div class="form-alert error hidden" id="reset-error" role="alert"></div>
+                    <p style="margin-top:var(--space-4)"><button type="button" class="forgot-link" id="back-to-login-btn" style="background:none;border:none;padding:0;cursor:pointer;">Back to sign in</button></p>
                 </form>
             </div>
         </div>
     </main>
 
     <script type="module">
-        import { showToast, isValidPhone, isValidEmail, emailErrorMessage, phoneErrorMessage } from '../assets/js/utils.js';
-        import { setToken } from '../assets/js/api.js';
+        import api, { setSession } from '../assets/js/api.js';
         import { redirectIfLoggedIn, getRedirectAfterLogin } from '../assets/js/auth-guard.js';
+        import { loadStorefrontSettings, businessName } from '../assets/js/storefront.js';
+        import {
+            emailErrorMessage, phoneErrorMessage, isValidPhone,
+            isValidPassword, getPasswordStrength,
+        } from '../assets/js/utils.js';
 
-        // Already signed in? No reason to be here.
-        redirectIfLoggedIn();
-
-        // Tell the user why they landed here (e.g. "Sign in to continue").
-        const params = new URLSearchParams(window.location.search);
-        if (params.get('next') && params.get('next') !== 'login.html') {
-            const notice = document.getElementById('auth-notice');
-            if (notice) {
-                notice.textContent = 'Please sign in or create an account to continue.';
-                notice.classList.remove('hidden');
-            }
+        if (redirectIfLoggedIn()) {
+            // Already signed in; redirect started.
         }
 
-        // --- Tab switching ---------------------------------------------------------
-const authTabs = [...document.querySelectorAll('.auth-tab')];
-const loginForm = document.getElementById('login-form');
-const registerForm = document.getElementById('register-form');
+        const params = new URLSearchParams(window.location.search);
+        const notice = document.getElementById('auth-notice');
+        if (params.get('next') && notice) {
+            notice.textContent = 'Please sign in or create an account to continue.';
+            notice.classList.remove('hidden');
+        }
 
-/**
- * Wipe anything the *other* form was complaining about.
- * Without this, a failed login error and a full green strength bar stay on
- * screen when you switch tabs, which reads as a broken form.
- */
-function resetFormState() {
-    document.getElementById('login-error').textContent = '';
-    document.getElementById('register-error').textContent = '';
-    document.querySelectorAll('.field-error').forEach(el => { el.textContent = ''; });
-    document.querySelectorAll('.input-field.invalid, .input-field.error').forEach(el => {
-        el.classList.remove('invalid', 'error');
-    });
-    const bar = document.querySelector('.strength-bar');
-    if (bar) {
-        bar.style.width = '0';
-        bar.style.backgroundColor = '';
-    }
-}
+        // Brand name from CMS settings.
+        loadStorefrontSettings().then((settings) => {
+            const nameNode = document.getElementById('auth-brand-name');
+            if (nameNode) nameNode.textContent = businessName(settings);
+        }).catch(() => {});
 
-function switchTab(which) {
-    const isLogin = which === 'login';
-
-    authTabs.forEach(t => t.classList.toggle('active', t.dataset.tab === which));
-    loginForm.classList.toggle('hidden', !isLogin);
-    registerForm.classList.toggle('hidden', isLogin);
-
-    resetFormState();
-
-    // Keep the tab across a refresh / shared link, without dropping ?next=.
-    window.history.replaceState(null, '', window.location.pathname + window.location.search + '#' + which);
-
-    (isLogin ? loginForm : registerForm).querySelector('input')?.focus();
-}
-
-authTabs.forEach(tab => {
-    tab.addEventListener('click', () => switchTab(tab.dataset.tab));
-});
-
-// Honour #login / #register on load so a refresh keeps the same tab.
-const initialTab = window.location.hash.replace('#', '');
-if (initialTab === 'register' || initialTab === 'login') switchTab(initialTab);
-
-        // Password toggle
-        window.togglePassword = function(inputId) {
-            const input = document.getElementById(inputId);
-            const icon = input.parentElement.querySelector('.material-symbols-outlined');
-            if (input.type === 'password') {
-                input.type = 'text';
-                icon.textContent = 'visibility_off';
-            } else {
-                input.type = 'password';
-                icon.textContent = 'visibility';
-            }
+        const authTabs = [...document.querySelectorAll('.auth-tab')];
+        const forms = {
+            login: document.getElementById('login-form'),
+            register: document.getElementById('register-form'),
+            reset: document.getElementById('reset-form'),
         };
 
-        // Password strength
-        const strengthBar = document.querySelector('.strength-bar');
-        document.getElementById('reg-password')?.addEventListener('input', (e) => {
-            const val = e.target.value;
-            let strength = 0;
-            if (val.length >= 8) strength++;
-            if (/[A-Z]/.test(val)) strength++;
-            if (/[a-z]/.test(val)) strength++;
-            if (/\d/.test(val)) strength++;
-            if (!strengthBar) return;
-            strengthBar.style.width = `${strength * 25}%`;
-            strengthBar.style.backgroundColor = strength <= 1 ? 'var(--color-danger)' : strength <= 2 ? 'var(--color-warning)' : 'var(--color-success)';
+        function showForm(name) {
+            Object.entries(forms).forEach(([key, form]) => form.classList.toggle('hidden', key !== name));
+            authTabs.forEach((tab) => {
+                const active = tab.dataset.tab === name;
+                tab.classList.toggle('active', active);
+                tab.setAttribute('aria-selected', String(active));
+            });
+        }
+
+        authTabs.forEach((tab) => {
+            tab.addEventListener('click', () => showForm(tab.dataset.tab));
+        });
+        if (params.get('tab') === 'register') showForm('register');
+
+        document.querySelectorAll('[data-toggle-password]').forEach((button) => {
+            button.addEventListener('click', () => {
+                const input = document.getElementById(button.dataset.togglePassword);
+                if (!input) return;
+                const show = input.type === 'password';
+                input.type = show ? 'text' : 'password';
+                const icon = button.querySelector('.material-symbols-outlined');
+                if (icon) icon.textContent = show ? 'visibility_off' : 'visibility';
+                button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+            });
         });
 
-        // Mock auth (works without backend)
-        function mockAuth(name, email, phone) {
-            const token = 'mock_' + Math.random().toString(36).substring(2);
-            setToken(token, token);
-            localStorage.setItem('user_role', 'customer');
-            localStorage.setItem('user_name', name);
-            localStorage.setItem('user_email', email);
-            localStorage.setItem('user_phone', phone || '');
-            return { access: token, refresh: token, user: { name, email, phone, role: 'customer' } };
+        function setButtonLoading(button, loading, text) {
+            if (!button) return;
+            if (loading) {
+                button.dataset.label = button.textContent;
+                button.disabled = true;
+                button.textContent = text;
+            } else {
+                button.disabled = false;
+                button.textContent = button.dataset.label || button.textContent;
+            }
         }
 
-        // Login handler
-        window.handleLogin = function(e) {
-            e.preventDefault();
-            const errorEl = document.getElementById('login-error');
-            errorEl.textContent = '';
+        function clearAlert(node) {
+            if (!node) return;
+            node.textContent = '';
+            node.classList.add('hidden');
+        }
 
-            const email = document.getElementById('login-email').value.trim();
+        function showAlert(node, message) {
+            if (!node) return;
+            node.textContent = message;
+            node.classList.remove('hidden');
+        }
+
+        function applyApiFields(error, fieldMap) {
+            const fields = error?.fields || {};
+            Object.entries(fieldMap).forEach(([apiField, inputId]) => {
+                const messages = fields[apiField];
+                const errorNode = document.getElementById(`${inputId}-error`);
+                const input = document.getElementById(inputId);
+                if (messages && messages.length) {
+                    if (errorNode) errorNode.textContent = Array.isArray(messages) ? messages[0] : String(messages);
+                    input?.classList.add('input-error');
+                }
+            });
+        }
+
+        // --- Login ---------------------------------------------------------
+        const loginForm = forms.login;
+        const loginError = document.getElementById('login-error');
+        const loginErrorShort = document.getElementById('login-error-short');
+        loginForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            clearAlert(loginError);
+            if (loginErrorShort) loginErrorShort.textContent = '';
+            const email = document.getElementById('login-email').value.trim().toLowerCase();
             const password = document.getElementById('login-password').value;
-
-            if (!email || !password) {
-                errorEl.textContent = 'Please enter both email and password';
-                return;
+            const emailProblem = emailErrorMessage(email) && !email ? 'Email is required' : '';
+            if (emailProblem) { showAlert(loginError, emailProblem); return; }
+            if (!password) { showAlert(loginError, 'Password is required.'); return; }
+            const submit = document.getElementById('login-submit');
+            setButtonLoading(submit, true, 'Signing in…');
+            try {
+                await api.login(email, password);
+                window.location.replace(getRedirectAfterLogin());
+            } catch (error) {
+                showAlert(loginError, error?.message || 'Could not sign in. Please try again.');
+            } finally {
+                setButtonLoading(submit, false);
             }
+        });
 
-            if (!isValidEmail(email)) {
-                errorEl.textContent = emailErrorMessage(email);
-                return;
+        // --- Register ------------------------------------------------------
+        const registerForm = forms.register;
+        const registerError = document.getElementById('register-error');
+        const registerErrorShort = document.getElementById('register-error-short');
+        const regPassword = document.getElementById('reg-password');
+        const strengthBar = document.getElementById('strength-bar');
+        const strengthColors = ['#E5E7EB', '#DC2626', '#F59E0B', '#2563EB', '#16A34A'];
+
+        regPassword.addEventListener('input', () => {
+            const strength = isValidPassword(regPassword.value) ? Math.max(1, getPasswordStrength(regPassword.value)) : 0;
+            if (strengthBar) {
+                strengthBar.style.width = `${strength * 25}%`;
+                strengthBar.style.background = strengthColors[strength];
             }
+        });
 
-            // Mock: accept any valid Google email/password combination
-            const name = email.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-            mockAuth(name, email, null);
-            showToast('Welcome back!', 'success');
-            window.location.href = getRedirectAfterLogin();
-        };
+        function clearRegisterFieldErrors() {
+            ['reg-name', 'reg-email', 'reg-phone', 'reg-password', 'reg-confirm', 'reg-terms'].forEach((id) => {
+                const node = document.getElementById(`${id}-error`);
+                if (node) node.textContent = '';
+                document.getElementById(id)?.classList.remove('input-error');
+            });
+        }
 
-        // Register handler
-        window.handleRegister = function(e) {
-            e.preventDefault();
-            const errorEl = document.getElementById('register-error');
-            errorEl.textContent = '';
+        registerForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            clearAlert(registerError);
+            if (registerErrorShort) registerErrorShort.textContent = '';
+            clearRegisterFieldErrors();
 
             const name = document.getElementById('reg-name').value.trim();
-            const email = document.getElementById('reg-email').value.trim();
+            const email = document.getElementById('reg-email').value.trim().toLowerCase();
             const phone = document.getElementById('reg-phone').value.trim();
-            const password = document.getElementById('reg-password').value;
+            const password = regPassword.value;
             const confirm = document.getElementById('reg-confirm').value;
+            const terms = document.getElementById('terms').checked;
+            let valid = true;
 
-            if (!name || !email || !phone || !password) {
-                errorEl.textContent = 'Please fill in all required fields';
+            if (!name) { document.getElementById('reg-name-error').textContent = 'Full name is required.'; valid = false; }
+            const emailProblem = emailErrorMessage(email);
+            if (emailProblem) { document.getElementById('reg-email-error').textContent = emailProblem; valid = false; }
+            const phoneProblem = phoneErrorMessage(phone);
+            if (phoneProblem) { document.getElementById('reg-phone-error').textContent = phoneProblem; valid = false; }
+            if (!isValidPassword(password)) {
+                document.getElementById('reg-password-error').textContent = 'Use at least 8 characters with uppercase, lowercase and a number.';
+                valid = false;
+            }
+            if (password !== confirm) { document.getElementById('reg-confirm-error').textContent = 'Passwords do not match.'; valid = false; }
+            if (!terms) { document.getElementById('reg-terms-error').textContent = 'Please accept the terms to continue.'; valid = false; }
+            if (!valid) return;
+
+            const submit = document.getElementById('register-submit');
+            setButtonLoading(submit, true, 'Creating account…');
+            try {
+                const data = await api.register({
+                    name, email, phone: isValidPhone(phone) ? phone : phone, password, confirm_password: confirm,
+                });
+                setSession(data);
+                window.location.replace(getRedirectAfterLogin());
+            } catch (error) {
+                applyApiFields(error, {
+                    name: 'reg-name', email: 'reg-email', phone: 'reg-phone',
+                    password: 'reg-password', confirm_password: 'reg-confirm',
+                });
+                showAlert(registerError, error?.message || 'Could not create your account. Please try again.');
+            } finally {
+                setButtonLoading(submit, false);
+            }
+        });
+
+        // --- Forgot/reset request -----------------------------------------
+        const resetForm = forms.reset;
+        const resetError = document.getElementById('reset-error');
+        const resetSuccess = document.getElementById('reset-success');
+        document.getElementById('forgot-password-btn')?.addEventListener('click', () => {
+            showForm('reset');
+            resetForm.querySelector('input')?.focus();
+        });
+        document.getElementById('back-to-login-btn')?.addEventListener('click', () => showForm('login'));
+
+        resetForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            clearAlert(resetError);
+            clearAlert(resetSuccess);
+            const email = document.getElementById('reset-email').value.trim().toLowerCase();
+            const emailProblem = emailErrorMessage(email);
+            if (emailProblem) {
+                document.getElementById('reset-email-error').textContent = emailProblem;
                 return;
             }
-
-            if (!isValidEmail(email)) {
-                errorEl.textContent = emailErrorMessage(email);
-                return;
+            document.getElementById('reset-email-error').textContent = '';
+            const submit = document.getElementById('reset-submit');
+            setButtonLoading(submit, true, 'Sending…');
+            try {
+                const result = await api.requestPasswordReset(email);
+                showAlert(resetSuccess, result?.detail || 'If an account exists for that email, password reset instructions have been sent.');
+            } catch (error) {
+                showAlert(resetError, error?.message || 'Could not request a password reset.');
+            } finally {
+                setButtonLoading(submit, false);
             }
-
-            if (!isValidPhone(phone)) {
-                errorEl.textContent = phoneErrorMessage(phone);
-                return;
-            }
-
-            if (password !== confirm) {
-                errorEl.textContent = 'Passwords do not match';
-                return;
-            }
-
-            if (password.length < 8) {
-                errorEl.textContent = 'Password must be at least 8 characters';
-                return;
-            }
-
-            // Mock: accept registration
-            mockAuth(name, email, phone);
-            showToast('Account created!', 'success');
-            window.location.href = getRedirectAfterLogin();
-        };
+        });
     </script>
 </body>
 </html>

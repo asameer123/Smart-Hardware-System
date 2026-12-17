@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2720%27 fill=%27%23F26A1B%27/%3E%3Ctext x=%2750%27 y=%2768%27 font-size=%2752%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27Arial%27 font-weight=%27bold%27%3ESH%3C/text%3E%3C/svg%3E">
     <title>Order Confirmation — Smart Hardware</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,12 +14,17 @@
     <link rel="stylesheet" href="../assets/css/components.css">
     <link rel="stylesheet" href="../assets/css/layout.css">
     <link rel="stylesheet" href="../assets/css/order-confirmation.css">
+    <link rel="stylesheet" href="../assets/css/phase4.css">
 </head>
 <body>
     <div id="site-header"></div>
 
     <main class="confirmation-page" id="confirmation-content">
-        <!-- Content loaded via JS -->
+        <div class="container">
+            <div class="card" style="padding:var(--space-6);margin-top:var(--space-6)">
+                <div class="loading-inline"><span class="material-symbols-outlined spin">progress_activity</span> Loading your order…</div>
+            </div>
+        </div>
     </main>
 
     <div id="site-footer"></div>
@@ -26,165 +32,526 @@
     <script type="module">
         import { initLayout } from '../assets/js/header.js';
         import api from '../assets/js/api.js';
-        import { formatCurrency, formatDate } from '../assets/js/utils.js';
+        import { requireAuthPage } from '../assets/js/auth-guard.js';
+        import { startPayment, simulateTestPayment } from '../assets/js/payments.js';
+        import {
+            confirmDialog, escapeHtml, formatCurrency, formatDateTime, productDisplayName,
+            productImageUrl, productPlaceholderHtml, showToast,
+        } from '../assets/js/utils.js';
+        import {
+            orderStatusBadgeClass, orderStatusLabel, paymentMethodLabel, paymentStatusBadgeClass,
+            paymentStatusLabel,
+        } from '../assets/js/storefront.js';
 
-        initLayout();
+        const container = document.getElementById('confirmation-content');
+        const params = new URLSearchParams(window.location.search);
+        const orderId = Number.parseInt(params.get('order_id'), 10);
+        const queryOutcome = params.get('payment') || '';
 
-        const urlParams = new URLSearchParams(window.location.search);
-        const orderId = urlParams.get('order_id');
+        const state = {
+            order: null,
+            methods: null,
+            busy: false,
+        };
 
-        async function loadConfirmation() {
-            const container = document.getElementById('confirmation-content');
+        const BANK_FIELD_LABELS = {
+            bank_name: 'Bank',
+            account_name: 'Account name',
+            account_number: 'Account number',
+            branch: 'Branch',
+        };
 
-            if (!orderId) {
-                container.innerHTML = '<div class="empty-state"><h3>Order not found</h3></div>';
+        function renderNotFound(message = 'We could not find this order in your account.') {
+            container.innerHTML = `
+                <div class="container">
+                    <div class="state-card error-state" style="margin-top:var(--space-8)">
+                        <span class="material-symbols-outlined">receipt_long</span>
+                        <h3>Order not found</h3>
+                        <p>${escapeHtml(message)}</p>
+                        <div class="hero-actions" style="justify-content:center">
+                            <a href="my-orders.html" class="btn btn-primary">My orders</a>
+                            <a href="products.html" class="btn btn-secondary">Continue shopping</a>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderError(message) {
+            container.innerHTML = `
+                <div class="container">
+                    <div class="state-card error-state" style="margin-top:var(--space-8)">
+                        <span class="material-symbols-outlined">cloud_off</span>
+                        <h3>Could not load your order</h3>
+                        <p>${escapeHtml(message)}</p>
+                        <button type="button" class="btn btn-primary" id="retry-order">Retry</button>
+                    </div>
+                </div>
+            `;
+            container.querySelector('#retry-order')?.addEventListener('click', () => loadOrder());
+        }
+
+        function isPaid(order) {
+            return order.payment_status === 'paid' || ['partially_refunded', 'refunded'].includes(order.payment_status);
+        }
+
+        function isCod(order) {
+            return order.payment_method === 'cod' || order.payment?.method === 'cod';
+        }
+
+        function paymentOutcomeBanner(order) {
+            if (!queryOutcome) return '';
+            if (isPaid(order)) {
+                return `<div class="form-alert success payment-result-banner"><span class="material-symbols-outlined">verified</span><span>Payment confirmed. Your order is paid.</span></div>`;
+            }
+            const messages = {
+                success: ['info', 'We have not received payment confirmation from the provider yet. Refresh this page in a moment — your order status below is the source of truth.'],
+                pending: ['info', 'Your payment is pending confirmation. This page will show the confirmed status once the provider completes verification.'],
+                failed: ['error', 'The payment attempt did not complete. You can retry payment below.'],
+                cancelled: ['warning', 'The payment attempt was cancelled. You can retry payment below.'],
+                bank: ['info', 'Bank transfer instructions are shown below. Your order is confirmed only after the store verifies the transfer.'],
+                error: ['error', 'We could not verify the payment. If money left your account, please avoid paying again and contact the store with your order number.'],
+            };
+            const entry = messages[queryOutcome];
+            if (!entry) return '';
+            const icon = entry[0] === 'error' ? 'error' : (entry[0] === 'warning' ? 'warning' : 'info');
+            return `<div class="form-alert ${entry[0]} payment-result-banner"><span class="material-symbols-outlined">${icon}</span><span>${escapeHtml(entry[1])}</span></div>`;
+        }
+
+        function heroCopy(order) {
+            if (order.status === 'cancelled') {
+                return {
+                    icon: 'cancel', title: 'This order was cancelled',
+                    text: 'No payment is due for this order. If you already paid, contact the store to arrange a refund.',
+                    badge: '<span class="badge badge-cancelled">Cancelled</span>',
+                };
+            }
+            if (order.status === 'refunded') {
+                return {
+                    icon: 'undo', title: 'This order was refunded',
+                    text: 'The payment for this order has been refunded.',
+                    badge: '<span class="badge badge-delivered">Refunded</span>',
+                };
+            }
+            if (isPaid(order)) {
+                return {
+                    icon: 'verified', title: 'Payment received',
+                    text: 'Your payment has been verified by the store and your order is confirmed.',
+                    badge: '<span class="badge badge-in-stock">Paid</span>',
+                };
+            }
+            if (isCod(order)) {
+                return {
+                    icon: 'task_alt', title: 'Order placed',
+                    text: 'Your order is confirmed. Please pay in cash when your order is delivered.',
+                    badge: '<span class="badge badge-confirmed">Cash on Delivery</span>',
+                };
+            }
+            return {
+                icon: 'schedule', title: 'Order placed — payment pending',
+                text: 'Your order is saved and awaiting payment. Complete payment to confirm it — unpaid online orders are released automatically when the payment window expires.',
+                badge: '<span class="badge badge-pending">Payment pending</span>',
+            };
+        }
+
+        function methodFor(order) {
+            return order.payment?.method || order.payment_method;
+        }
+
+        function bankInstructionsMarkup(methods) {
+            const details = methods?.bank_details || methods?.methods?.bank?.instructions || {};
+            const rows = Object.entries(BANK_FIELD_LABELS)
+                .filter(([key]) => String(details[key] ?? '').trim() !== '')
+                .map(([key, label]) => `<div class="order-totals-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(details[key])}</strong></div>`);
+            if (!rows.length) {
+                return '<p class="text-muted">Bank account details have not been published yet. Please contact the store for transfer instructions.</p>';
+            }
+            return `
+                <div class="order-totals-list">${rows.join('')}</div>
+                <p class="input-hint" style="margin-top:var(--space-2)">Use your order number <strong>${escapeHtml(state.order.order_number)}</strong> as the transfer reference. The store will verify the transfer and update your payment status.</p>
+            `;
+        }
+
+        function renderPaymentBox(order) {
+            const box = document.getElementById('payment-action-box');
+            if (!box) return;
+            const payable = order.status === 'pending' && ['pending', 'failed', 'cancelled'].includes(order.payment_status);
+            const method = methodFor(order);
+            const testMode = !!state.methods?.test_mode;
+
+            if (order.payment_status === 'paid') {
+                box.innerHTML = `
+                    <h3>Payment</h3>
+                    <p>Paid with ${escapeHtml(paymentMethodLabel(method))}${order.payment?.paid_at ? ` on ${escapeHtml(formatDateTime(order.payment.paid_at))}` : ''}.</p>
+                `;
+                return;
+            }
+            if (order.payment_status === 'refunded' || order.payment_status === 'partially_refunded') {
+                box.innerHTML = `<h3>Payment</h3><p>${escapeHtml(paymentStatusLabel(order.payment_status))}.</p>`;
+                return;
+            }
+            if (isCod(order)) {
+                box.innerHTML = `<h3>Payment</h3><p>Cash on Delivery — pay ${escapeHtml(formatCurrency(order.total))} when your order is delivered. No online payment is needed.</p>`;
+                return;
+            }
+            if (!payable) {
+                box.innerHTML = `<h3>Payment</h3><p>${escapeHtml(paymentStatusLabel(order.payment_status))}. This order is no longer awaiting payment.</p>`;
                 return;
             }
 
-            try {
-                const order = await api.getOrder(orderId);
-                if (!order) {
-                    container.innerHTML = '<div class="empty-state"><h3>Order not found</h3></div>';
-                    return;
+            if (method === 'bank') {
+                box.innerHTML = `
+                    <h3>Bank transfer instructions</h3>
+                    ${bankInstructionsMarkup(state.methods)}
+                    <p class="input-hint">Payment status: <strong>${escapeHtml(paymentStatusLabel(order.payment_status))}</strong>. Refresh this page after the store verifies your transfer.</p>
+                `;
+                return;
+            }
+
+            const isTest = method === 'test' || (order.payment_method === 'ewallet' && testMode);
+            box.innerHTML = `
+                <h3>${escapeHtml(paymentStatusLabel(order.payment_status))}</h3>
+                <p>${escapeHtml(paymentMethodLabel(method))} — amount due <strong>${escapeHtml(formatCurrency(order.total))}</strong>.</p>
+                <div class="order-actions">
+                    <button type="button" class="btn btn-primary" id="pay-now-btn">
+                        <span class="material-symbols-outlined">payments</span>
+                        <span>${order.payment_status === 'pending' ? 'Pay Now' : 'Retry Payment'}</span>
+                    </button>
+                </div>
+                ${isTest && testMode ? `
+                    <div class="panel-card" style="margin-top:var(--space-4);background:var(--color-surface-low)">
+                        <div class="panel-card-header" style="margin-bottom:var(--space-2)">
+                            <h3 style="font-size:var(--text-base)">Sandbox test controls</h3>
+                            <span class="badge badge-pending">Test mode</span>
+                        </div>
+                        <p class="input-hint" style="margin-bottom:var(--space-3)">Start the test payment first with “Pay Now”, then simulate the provider result. Only signed server-side test webhooks can change payment status.</p>
+                        <div class="order-actions">
+                            <button type="button" class="btn btn-outline btn-sm" data-test-state="success">Simulate success</button>
+                            <button type="button" class="btn btn-outline btn-sm" data-test-state="failed">Simulate failure</button>
+                            <button type="button" class="btn btn-outline btn-sm" data-test-state="cancelled">Simulate cancel</button>
+                        </div>
+                        <div class="form-alert error hidden" id="test-sim-error" role="alert" style="margin-top:var(--space-3)"></div>
+                    </div>
+                ` : ''}
+                <div class="form-alert error hidden" id="pay-error" role="alert" style="margin-top:var(--space-3)"></div>
+            `;
+
+            box.querySelector('#pay-now-btn')?.addEventListener('click', async (event) => {
+                const button = event.currentTarget;
+                const errorBox = box.querySelector('#pay-error');
+                errorBox.classList.add('hidden');
+                button.disabled = true;
+                const original = button.innerHTML;
+                button.innerHTML = '<span class="material-symbols-outlined spin">progress_activity</span><span>Starting payment…</span>';
+                try {
+                    const result = await startPayment(order.id);
+                    if (result.type === 'instructions') {
+                        await loadOrder();
+                    } else if (result.type === 'done') {
+                        await loadOrder();
+                    }
+                    // For redirect/form submissions the browser navigates away.
+                } catch (error) {
+                    errorBox.textContent = error?.message || 'Could not start the payment.';
+                    errorBox.classList.remove('hidden');
+                    button.disabled = false;
+                    button.innerHTML = original;
                 }
+            });
 
-                document.title = `Order #${order.order_number} — Smart Hardware`;
+            box.querySelectorAll('[data-test-state]').forEach((button) => {
+                button.addEventListener('click', async () => {
+                    const testError = box.querySelector('#test-sim-error');
+                    testError.classList.add('hidden');
+                    box.querySelectorAll('[data-test-state]').forEach((item) => { item.disabled = true; });
+                    try {
+                        await simulateTestPayment(order.id, button.dataset.testState);
+                        showToast('Test payment result applied.', 'success');
+                        await loadOrder();
+                    } catch (error) {
+                        testError.textContent = error?.message || 'Could not simulate the test payment. Start the test payment first.';
+                        testError.classList.remove('hidden');
+                        box.querySelectorAll('[data-test-state]').forEach((item) => { item.disabled = false; });
+                    }
+                });
+            });
+        }
 
-                const steps = ['pending', 'confirmed', 'packed', 'shipped', 'delivered'];
-                const currentStepIdx = steps.indexOf(order.status);
+        function renderStepper(order) {
+            const paid = isPaid(order);
+            const cancelled = order.status === 'cancelled';
+            const fulfilled = ['delivered', 'returned', 'refunded'].includes(order.status);
+            const paymentComplete = paid || (isCod(order) && !['pending', 'cancelled'].includes(order.status));
+            const paymentCurrent = !paymentComplete && !cancelled && order.status === 'pending';
+            const paymentClass = paymentComplete ? 'completed' : (paymentCurrent ? 'current' : '');
+            const statusClass = cancelled ? '' : (fulfilled ? 'completed' : 'current');
+            return `
+                <nav class="confirmation-stepper" aria-label="Order progress">
+                    <div class="confirmation-stepper-track"><div class="confirmation-stepper-fill"></div></div>
+                    <div class="confirmation-step completed">
+                        <div class="confirmation-step-circle"><span class="material-symbols-outlined">check_circle</span></div>
+                        <span class="confirmation-step-label">Step 01</span>
+                        <span class="confirmation-step-title">Order placed</span>
+                    </div>
+                    <div class="confirmation-step ${paymentClass}">
+                        <div class="confirmation-step-circle">
+                            <span class="material-symbols-outlined">${paymentComplete ? 'check_circle' : (cancelled ? 'cancel' : 'payments')}</span>
+                        </div>
+                        <span class="confirmation-step-label">Step 02</span>
+                        <span class="confirmation-step-title">${isCod(order) ? 'Pay on delivery' : 'Payment'}</span>
+                    </div>
+                    <div class="confirmation-step ${statusClass}">
+                        <div class="confirmation-step-circle">
+                            <span class="material-symbols-outlined">${fulfilled ? 'check_circle' : (cancelled ? 'cancel' : 'local_shipping')}</span>
+                        </div>
+                        <span class="confirmation-step-label">Step 03</span>
+                        <span class="confirmation-step-title">${escapeHtml(orderStatusLabel(order.status))}</span>
+                    </div>
+                </nav>
+            `;
+        }
 
-                container.innerHTML = `
+        function renderHistory(order) {
+            const history = Array.isArray(order.status_history) ? [...order.status_history] : [];
+            if (!history.length) return '<p class="text-muted">No status updates have been recorded yet.</p>';
+            return `
+                <div class="status-history">
+                    ${history.map((entry) => `
+                        <div class="status-history-item">
+                            <div class="status-history-dot"></div>
+                            <div class="status-history-body">
+                                <div class="status-history-title">
+                                    <span class="badge ${orderStatusBadgeClass(entry.status)}">${escapeHtml(orderStatusLabel(entry.status))}</span>
+                                    <span class="timeline-meta">${escapeHtml(formatDateTime(entry.timestamp || entry.created_at))}</span>
+                                </div>
+                                ${entry.note ? `<p class="status-history-note">${escapeHtml(entry.note)}</p>` : ''}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function renderOrder(order) {
+            document.title = `Order ${order.order_number} — Smart Hardware`;
+            const copy = heroCopy(order);
+            const vatRate = Number.parseFloat(order.tax_rate) || 0;
+            const vatPercent = vatRate * 100;
+            const vatLabel = Number.isFinite(vatPercent) && vatPercent > 0
+                ? `VAT (${Number.isInteger(vatPercent) ? vatPercent : vatPercent.toFixed(2)}%)`
+                : 'VAT';
+            const items = Array.isArray(order.items) ? order.items : [];
+            const itemQty = items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
+
+            container.innerHTML = `
+                <div class="container">
                     <div class="confirmation-layout">
-                        <!-- Step Tracker -->
-                        <nav class="confirmation-stepper" aria-label="Checkout flow">
-                            <div class="confirmation-stepper-track">
-                                <div class="confirmation-stepper-fill"></div>
-                            </div>
-                            <div class="confirmation-step completed">
-                                <div class="confirmation-step-circle">
-                                    <span class="material-symbols-outlined">check_circle</span>
-                                </div>
-                                <span class="confirmation-step-label">Step 01</span>
-                                <span class="confirmation-step-title">Delivery Site</span>
-                            </div>
-                            <div class="confirmation-step completed">
-                                <div class="confirmation-step-circle">
-                                    <span class="material-symbols-outlined">check_circle</span>
-                                </div>
-                                <span class="confirmation-step-label">Step 02</span>
-                                <span class="confirmation-step-title">Payment Verified</span>
-                            </div>
-                            <div class="confirmation-step current">
-                                <div class="confirmation-step-circle">
-                                    <span class="material-symbols-outlined">task_alt</span>
-                                </div>
-                                <span class="confirmation-step-label">Step 03</span>
-                                <span class="confirmation-step-title">Confirmed</span>
-                            </div>
-                        </nav>
-
-                        <!-- Success Hero Card -->
+                        ${renderStepper(order)}
                         <section class="confirmation-hero">
                             <div class="confirmation-hero-glow"></div>
                             <div class="confirmation-hero-content">
                                 <div class="confirmation-icon-wrapper">
-                                    <div class="confirmation-icon">
-                                        <span class="material-symbols-outlined">verified</span>
-                                    </div>
+                                    <div class="confirmation-icon"><span class="material-symbols-outlined">${copy.icon}</span></div>
                                     <div class="confirmation-icon-badge">✓</div>
                                 </div>
                                 <div class="confirmation-hero-text">
                                     <div class="confirmation-badges">
-                                        <span class="badge badge-packed">Immediate Material Release</span>
+                                        ${copy.badge}
                                         <span class="confirmation-order-chip">
-                                            ORDER #${order.order_number}
-                                            <button class="copy-btn" onclick="window.copyOrderNumber('${order.order_number}')" title="Copy Order ID">
+                                            ORDER #${escapeHtml(order.order_number)}
+                                            <button type="button" class="copy-btn" id="copy-order-btn" title="Copy order number" aria-label="Copy order number">
                                                 <span class="material-symbols-outlined">content_copy</span>
                                             </button>
-                                            <span class="copy-tip" id="copy-tip">Copied!</span>
                                         </span>
                                     </div>
-                                    <h1>Thank you! Your order is placed</h1>
-                                    <p class="confirmation-hero-desc">
-                                        An authoritative VAT invoice and secure live site gate-pass OTP have been issued to your registered email and SMS.
-                                    </p>
+                                    <h1>${escapeHtml(copy.title)}</h1>
+                                    <p class="confirmation-hero-desc">${escapeHtml(copy.text)}</p>
+                                    ${paymentOutcomeBanner(order)}
                                 </div>
                             </div>
                             <div class="confirmation-dispatch-badge">
                                 <div class="dispatch-icon">
                                     <span class="material-symbols-outlined">local_shipping</span>
-                                    <span class="dispatch-label">Yard Fleet Dispatch</span>
+                                    <span class="dispatch-label">Order status</span>
                                 </div>
-                                <span class="dispatch-time">Today by 6:00 PM</span>
-                                <span class="dispatch-location">Kathmandu South Depot · Bay 4B</span>
+                                <span class="dispatch-time">${escapeHtml(orderStatusLabel(order.status))}</span>
+                                <span class="dispatch-location">
+                                    ${order.shipping_zone_name ? `Delivery zone: ${escapeHtml(order.shipping_zone_name)}` : 'Delivery details confirmed by the store'}
+                                </span>
                             </div>
                             <div class="confirmation-actions">
-                                <a href="my-orders.html" class="btn btn-primary btn-lg">
+                                <button type="button" class="btn btn-primary btn-lg" id="download-invoice-btn">
+                                    <span class="material-symbols-outlined">receipt_long</span>
+                                    Invoice
+                                </button>
+                                <a href="my-orders.html" class="btn btn-secondary btn-lg">
                                     <span class="material-symbols-outlined">local_shipping</span>
                                     Track Order
                                 </a>
-                                <a href="products.html" class="btn btn-secondary btn-lg">
-                                    Continue Shopping
-                                </a>
+                                <a href="products.html" class="btn btn-ghost btn-lg">Continue Shopping</a>
                             </div>
+                            <div class="confirmation-payment-box" id="payment-action-box"></div>
                         </section>
 
-                        <!-- Order Summary + Timeline -->
                         <div class="confirmation-details">
                             <div class="confirmation-summary card">
                                 <h3>Order Summary</h3>
+                                ${order.discount_amount && Number(order.discount_amount) > 0 ? `<div class="summary-row"><span>Discount${order.coupon_code ? ` (${escapeHtml(order.coupon_code)})` : ''}</span><span class="tabular text-success">− ${escapeHtml(formatCurrency(order.discount_amount))}</span></div>` : ''}
                                 <div class="summary-row">
-                                    <span>Items (${order.items.length})</span>
-                                    <span class="tabular">${formatCurrency(order.subtotal)}</span>
+                                    <span>Items (${items.length} ${items.length === 1 ? 'line' : 'lines'}, ${itemQty} ${itemQty === 1 ? 'unit' : 'units'})</span>
+                                    <span class="tabular">${escapeHtml(formatCurrency(order.subtotal))}</span>
                                 </div>
                                 <div class="summary-row">
                                     <span>Delivery</span>
-                                    <span class="tabular">${formatCurrency(order.delivery_fee)}</span>
+                                    <span class="tabular">${Number(order.delivery_fee) === 0 ? 'Free' : escapeHtml(formatCurrency(order.delivery_fee))}</span>
                                 </div>
                                 <div class="summary-row">
-                                    <span>VAT (13%)</span>
-                                    <span class="tabular">${formatCurrency(parseFloat(order.subtotal) * 0.13)}</span>
+                                    <span>${vatLabel}</span>
+                                    <span class="tabular">${escapeHtml(formatCurrency(order.tax))}</span>
                                 </div>
                                 <div class="summary-row summary-total">
                                     <span>Total</span>
-                                    <span class="tabular">${formatCurrency(order.total)}</span>
+                                    <span class="tabular">${escapeHtml(formatCurrency(order.total))}</span>
+                                </div>
+                                <div class="summary-divider"></div>
+                                <div class="summary-row">
+                                    <span>Payment method</span>
+                                    <span>${escapeHtml(paymentMethodLabel(methodFor(order)))}</span>
                                 </div>
                                 <div class="summary-row">
-                                    <span>Payment</span>
-                                    <span>${order.payment.method === 'cod' ? 'Cash on Delivery' : order.payment.method === 'bank' ? 'Bank Transfer' : 'eSewa / Khalti'}</span>
+                                    <span>Payment status</span>
+                                    <span class="badge ${paymentStatusBadgeClass(order.payment_status)}">${escapeHtml(paymentStatusLabel(order.payment_status))}</span>
+                                </div>
+                                <div class="summary-divider"></div>
+                                <div class="confirm-items">
+                                    ${items.map((item) => {
+                                        const product = item.product || {};
+                                        const name = productDisplayName({ ...product, name: item.product_name || product.name });
+                                        const image = productImageUrl(product);
+                                        return `
+                                            <div class="confirm-item">
+                                                <div class="confirm-item-image product-media${image ? ' has-image' : ''}">
+                                                    ${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(name)}" loading="lazy">` : ''}
+                                                    ${productPlaceholderHtml()}
+                                                </div>
+                                                <div class="confirm-item-body">
+                                                    <a href="product-detail.html?id=${encodeURIComponent(item.product_id)}" class="confirm-item-name">${escapeHtml(name)}</a>
+                                                    <span class="text-muted" style="font-size:12px">${item.product_sku ? `${escapeHtml(item.product_sku)} · ` : ''}Qty ${item.quantity} × ${escapeHtml(formatCurrency(item.unit_price))}</span>
+                                                </div>
+                                                <span class="price">${escapeHtml(formatCurrency(item.line_total))}</span>
+                                            </div>
+                                        `;
+                                    }).join('')}
+                                </div>
+                                <div class="summary-divider"></div>
+                                <h4 style="margin-bottom:var(--space-2)">Delivery address</h4>
+                                <div class="review-address">
+                                    <strong>${escapeHtml(order.shipping_name || '')}</strong><br>
+                                    ${escapeHtml(order.shipping_phone || '')}<br>
+                                    ${escapeHtml(order.shipping_address || '')}<br>
+                                    ${escapeHtml([order.shipping_landmark, order.shipping_city].filter(Boolean).join(', '))}
+                                    ${order.shipping_notes ? `<div style="margin-top:var(--space-2)"><span class="text-muted">Notes:</span> ${escapeHtml(order.shipping_notes)}</div>` : ''}
                                 </div>
                             </div>
 
                             <div class="confirmation-timeline card">
-                                <h3>Order Status</h3>
-                                <div class="timeline">
-                                    ${steps.map((step, i) => `
-                                        <div class="timeline-item ${i <= currentStepIdx ? 'completed' : ''} ${i === currentStepIdx ? 'current' : ''}">
-                                            <div class="timeline-dot"></div>
-                                            <div class="timeline-title">${step.charAt(0).toUpperCase() + step.slice(1)}</div>
-                                            <div class="timeline-date">${i <= currentStepIdx ? formatDate(order.created_at) : 'Pending'}</div>
-                                        </div>
-                                    `).join('')}
+                                <h3>Order Status History</h3>
+                                ${renderHistory(order)}
+                                <div class="status-history-actions">
+                                    ${order.status === 'pending' ? `<button type="button" class="btn btn-outline btn-sm" id="cancel-order-btn"><span class="material-symbols-outlined">cancel</span> Cancel order</button>` : ''}
                                 </div>
                             </div>
                         </div>
                     </div>
-                `;
-            } catch (err) {
-                container.innerHTML = '<div class="empty-state"><h3>Failed to load order</h3></div>';
+                </div>
+            `;
+
+            renderPaymentBox(order);
+
+            container.querySelector('#copy-order-btn')?.addEventListener('click', async () => {
+                try {
+                    await navigator.clipboard.writeText(order.order_number);
+                    showToast('Order number copied.', 'success');
+                } catch {
+                    showToast(`Order number: ${order.order_number}`, 'info');
+                }
+            });
+            container.querySelector('#download-invoice-btn')?.addEventListener('click', downloadInvoice);
+            container.querySelector('#cancel-order-btn')?.addEventListener('click', cancelOrder);
+        }
+
+        async function downloadInvoice(event) {
+            const button = event.currentTarget;
+            if (!state.order) return;
+            button.disabled = true;
+            try {
+                const html = await api.getInvoice(state.order.id);
+                const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const opened = window.open(url, '_blank', 'noopener');
+                if (!opened) {
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = `invoice-${state.order.order_number}.html`;
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                }
+                setTimeout(() => URL.revokeObjectURL(url), 60000);
+            } catch (error) {
+                showToast(error?.message || 'Could not load the invoice.', 'error');
+            } finally {
+                button.disabled = false;
             }
         }
 
-        window.copyOrderNumber = function(orderNumber) {
-            navigator.clipboard.writeText(orderNumber);
-            const tip = document.getElementById('copy-tip');
-            if (tip) {
-                tip.style.opacity = '1';
-                setTimeout(() => tip.style.opacity = '0', 1800);
+        async function cancelOrder(event) {
+            if (!state.order) return;
+            const button = event.currentTarget;
+            const confirmed = await confirmDialog(
+                'Cancel this order?',
+                'Reserved stock will be released and the order cannot be restored.',
+                { confirmText: 'Cancel order' },
+            );
+            if (!confirmed) return;
+            button.disabled = true;
+            try {
+                state.order = await api.cancelOrder(state.order.id);
+                showToast('Order cancelled.', 'success');
+                renderOrder(state.order);
+            } catch (error) {
+                showToast(error?.message || 'Could not cancel the order.', 'error');
+                button.disabled = false;
             }
-        };
+        }
 
-        loadConfirmation();
+        async function loadOrder() {
+            if (!Number.isInteger(orderId) || orderId <= 0) {
+                renderNotFound('The order link is missing a valid order ID.');
+                return;
+            }
+            container.innerHTML = '<div class="container"><div class="card" style="padding:var(--space-6);margin-top:var(--space-6)"><div class="loading-inline"><span class="material-symbols-outlined spin">progress_activity</span> Loading your order…</div></div></div>';
+            try {
+                const [order, methods] = await Promise.all([
+                    api.getOrder(orderId),
+                    api.getPaymentMethods().catch(() => null),
+                ]);
+                state.order = order;
+                state.methods = methods;
+                renderOrder(order);
+            } catch (error) {
+                if (error?.status === 404) renderNotFound();
+                else renderError(error?.message || 'Please try again.');
+            }
+        }
+
+        async function boot() {
+            await initLayout('orders');
+            if (!requireAuthPage()) return;
+            await loadOrder();
+        }
+
+        boot();
     </script>
 </body>
 </html>

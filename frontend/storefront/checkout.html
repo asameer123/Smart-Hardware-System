@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2720%27 fill=%27%23F26A1B%27/%3E%3Ctext x=%2750%27 y=%2768%27 font-size=%2752%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27Arial%27 font-weight=%27bold%27%3ESH%3C/text%3E%3C/svg%3E">
     <title>Checkout — Smart Hardware</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,206 +14,200 @@
     <link rel="stylesheet" href="../assets/css/components.css">
     <link rel="stylesheet" href="../assets/css/layout.css">
     <link rel="stylesheet" href="../assets/css/checkout.css">
+    <link rel="stylesheet" href="../assets/css/phase4.css">
 </head>
 <body>
     <div id="site-header"></div>
 
     <main class="checkout-page">
         <div class="container">
-            <!-- Step Progress Stepper -->
-            <div class="checkout-stepper">
-                <div class="step-item active">
-                    <div class="step-circle">
-                        <span class="material-symbols-outlined">local_shipping</span>
-                    </div>
-                    <div class="step-info">
-                        <span class="step-label">Step 01</span>
-                        <span class="step-title">Delivery Job Site</span>
-                    </div>
-                </div>
-                <div class="step-connector"></div>
-                <div class="step-item upcoming">
-                    <div class="step-circle">
-                        <span class="material-symbols-outlined">payments</span>
-                    </div>
-                    <div class="step-info">
-                        <span class="step-label">Step 02</span>
-                        <span class="step-title">Payment Method</span>
-                    </div>
-                </div>
-                <div class="step-connector pending"></div>
-                <div class="step-item pending">
-                    <div class="step-circle">
-                        <span class="material-symbols-outlined">task_alt</span>
-                    </div>
-                    <div class="step-info">
-                        <span class="step-label">Step 03</span>
-                        <span class="step-title">Order Confirmation</span>
-                    </div>
+            <div id="checkout-loading" class="panel-card" style="margin-bottom:var(--space-6)">
+                <div class="loading-inline"><span class="material-symbols-outlined spin">progress_activity</span> Preparing your checkout…</div>
+            </div>
+
+            <div id="checkout-empty" class="hidden">
+                <div class="state-card">
+                    <span class="material-symbols-outlined">shopping_cart</span>
+                    <h3>Your cart is empty</h3>
+                    <p>Add products to your cart before checking out.</p>
+                    <a href="products.html" class="btn btn-primary">Browse products</a>
                 </div>
             </div>
 
-            <div class="checkout-layout">
-                <!-- Left: Forms -->
-                <div class="checkout-forms">
-                    <!-- Step 1: Address -->
-                    <div class="checkout-step" id="step-address">
-                        <h2>Deliver to Saved Job Site</h2>
-                        <button class="btn btn-ghost btn-sm" style="margin-bottom:var(--space-4)">
-                            <span class="material-symbols-outlined">add_circle</span>
-                            New Job Site
-                        </button>
-
-                        <!-- Saved Addresses -->
-                        <div class="saved-addresses">
-                            <div class="address-card active">
-                                <div class="address-card-header">
-                                    <div class="address-radio">
-                                        <span class="material-symbols-outlined">radio_button_checked</span>
-                                        <span class="address-name">Kathmandu Metro Hub - Yard 4B</span>
-                                    </div>
-                                    <span class="badge" style="background:var(--color-primary);color:#fff">Default</span>
-                                </div>
-                                <div class="address-details">
-                                    <p><span class="material-symbols-outlined">person</span> Anil Sharma (Site Supervisor)</p>
-                                    <p><span class="material-symbols-outlined">call</span> 9841234567</p>
-                                    <p><span class="material-symbols-outlined">location_on</span> House 12, Street 5, New Road, Kathmandu</p>
-                                </div>
-                            </div>
-                            <div class="address-card">
-                                <div class="address-card-header">
-                                    <div class="address-radio">
-                                        <span class="material-symbols-outlined">radio_button_unchecked</span>
-                                        <span class="address-name">Budhanilkantha Warehouse</span>
-                                    </div>
-                                </div>
-                                <div class="address-details">
-                                    <p><span class="material-symbols-outlined">person</span> Bikash Thapa (Store Manager)</p>
-                                    <p><span class="material-symbols-outlined">call</span> 9833456789</p>
-                                    <p><span class="material-symbols-outlined">location_on</span> Plot 45, Budhanilkantha, Kathmandu</p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- New Address Form -->
-                        <div class="address-form">
-                            <h3>Or Enter New Delivery Address</h3>
-                            <div class="form-grid">
-                                <div class="input-group">
-                                    <label class="input-label">Full Name</label>
-                                    <input type="text" class="input-field" id="full-name" placeholder="e.g. Sameer Ahmad">
-                                    <span class="field-error" id="err-full-name"></span>
-                                </div>
-                                <div class="input-group">
-                                    <label class="input-label">Phone Number</label>
-                                    <input type="tel" inputmode="numeric" class="input-field" id="phone"
-                                           placeholder="98XXXXXXXX or 01-XXXXXXX" autocomplete="tel-national">
-                                    <span class="field-hint">Nepali mobile (97/98XXXXXXXX) or landline (01-XXXXXXX).</span>
-                                    <span class="field-error" id="err-phone"></span>
-                                </div>
-                                <div class="input-group" style="grid-column:1/-1">
-                                    <label class="input-label">Address</label>
-                                    <input type="text" class="input-field" id="address" placeholder="House, Street, Area (not the city)">
-                                    <span class="field-error" id="err-address"></span>
-                                </div>
-                                <div class="input-group">
-                                    <label class="input-label">City</label>
-                                    <input type="text" class="input-field" id="city" placeholder="e.g. Kathmandu">
-                                    <span class="field-error" id="err-city"></span>
-                                </div>
-                                <div class="input-group">
-                                    <label class="input-label">Landmark (Optional)</label>
-                                    <input type="text" class="input-field" id="landmark" placeholder="Near...">
-                                </div>
-                                <div class="input-group" style="grid-column:1/-1">
-                                    <label class="input-label">Delivery Notes (Optional)</label>
-                                    <textarea class="input-field" id="notes" placeholder="Any special instructions..."></textarea>
-                                </div>
-                            </div>
-                        </div>
-
-                        <button class="btn btn-primary btn-lg" onclick="window.nextStep('payment')">Continue to Payment</button>
-                    </div>
-
-                    <!-- Step 2: Payment -->
-                    <div class="checkout-step hidden" id="step-payment">
-                        <h2>Payment Method</h2>
-                        <div class="payment-methods">
-                            <label class="payment-method selected">
-                                <input type="radio" name="payment" value="cod" checked>
-                                <div class="payment-icon">
-                                    <span class="material-symbols-outlined">payments</span>
-                                </div>
-                                <div class="payment-info">
-                                    <h4>Cash on Delivery</h4>
-                                    <p>Pay when your order arrives at the job site</p>
-                                </div>
-                            </label>
-                            <label class="payment-method">
-                                <input type="radio" name="payment" value="bank">
-                                <div class="payment-icon">
-                                    <span class="material-symbols-outlined">account_balance</span>
-                                </div>
-                                <div class="payment-info">
-                                    <h4>Bank Transfer</h4>
-                                    <p>Direct deposit to our NIC Asia account</p>
-                                </div>
-                            </label>
-                            <label class="payment-method">
-                                <input type="radio" name="payment" value="ewallet">
-                                <div class="payment-icon">
-                                    <span class="material-symbols-outlined">phone_android</span>
-                                </div>
-                                <div class="payment-info">
-                                    <h4>eSewa / Khalti</h4>
-                                    <p>Pay instantly with your mobile wallet</p>
-                                </div>
-                            </label>
-                        </div>
-                        <div class="step-actions">
-                            <button class="btn btn-secondary" onclick="window.prevStep('address')">Back</button>
-                            <button class="btn btn-primary btn-lg" onclick="window.nextStep('review')">Review Order</button>
+            <div id="checkout-content" class="hidden">
+                <div class="checkout-stepper" id="checkout-stepper">
+                    <div class="step-item active" data-step="address">
+                        <div class="step-circle"><span class="material-symbols-outlined">local_shipping</span></div>
+                        <div class="step-info">
+                            <span class="step-label">Step 01</span>
+                            <span class="step-title">Delivery Address</span>
                         </div>
                     </div>
-
-                    <!-- Step 3: Review -->
-                    <div class="checkout-step hidden" id="step-review">
-                        <h2>Review Your Order</h2>
-                        <div class="review-content" id="review-content">
-                            <!-- Populated by JS -->
+                    <div class="step-connector"></div>
+                    <div class="step-item upcoming" data-step="payment">
+                        <div class="step-circle"><span class="material-symbols-outlined">payments</span></div>
+                        <div class="step-info">
+                            <span class="step-label">Step 02</span>
+                            <span class="step-title">Payment Method</span>
                         </div>
-                        <div class="step-actions">
-                            <button class="btn btn-secondary" onclick="window.prevStep('payment')">Back</button>
-                            <button class="btn btn-primary btn-lg" onclick="window.placeOrder()">Place Order</button>
+                    </div>
+                    <div class="step-connector pending"></div>
+                    <div class="step-item pending" data-step="review">
+                        <div class="step-circle"><span class="material-symbols-outlined">task_alt</span></div>
+                        <div class="step-info">
+                            <span class="step-label">Step 03</span>
+                            <span class="step-title">Order Confirmation</span>
                         </div>
                     </div>
                 </div>
 
-                <!-- Right: Order Summary -->
-                <div class="order-summary card">
-                    <h3>Order Summary</h3>
-                    <div id="summary-items"></div>
-                    <div class="summary-divider"></div>
-                    <div class="summary-row">
-                        <span>Subtotal</span>
-                        <span id="summary-subtotal">NPR 0.00</span>
+                <div class="checkout-layout">
+                    <div class="checkout-forms">
+                        <!-- Step 1: Delivery address -->
+                        <section class="checkout-step" id="step-address" aria-labelledby="address-heading">
+                            <div class="panel-card-header">
+                                <h2 id="address-heading">Delivery address</h2>
+                                <button type="button" class="btn btn-ghost btn-sm" id="new-address-btn">
+                                    <span class="material-symbols-outlined">add_circle</span>
+                                    New address
+                                </button>
+                            </div>
+
+                            <div id="saved-addresses-section">
+                                <p class="input-label" style="margin-bottom:var(--space-2)">Saved addresses</p>
+                                <div class="saved-addresses" id="saved-addresses"></div>
+                            </div>
+
+                            <form id="address-form" class="address-form hidden" novalidate style="margin-top:var(--space-4)">
+                                <h3 id="address-form-title">New delivery address</h3>
+                                <div class="form-grid">
+                                    <div class="input-group">
+                                        <label class="input-label" for="full-name">Full name</label>
+                                        <input type="text" class="input-field" id="full-name" autocomplete="name" required>
+                                        <span class="field-error" id="err-full-name"></span>
+                                    </div>
+                                    <div class="input-group">
+                                        <label class="input-label" for="phone">Phone number</label>
+                                        <input type="tel" inputmode="numeric" class="input-field" id="phone" placeholder="98XXXXXXXX or 01-XXXXXXX" autocomplete="tel-national" required>
+                                        <span class="field-hint">Nepali mobile (97/98) or landline number.</span>
+                                        <span class="field-error" id="err-phone"></span>
+                                    </div>
+                                    <div class="input-group" style="grid-column:1/-1">
+                                        <label class="input-label" for="address">Address</label>
+                                        <input type="text" class="input-field" id="address" placeholder="House, street, area (not the city)" autocomplete="street-address" required>
+                                        <span class="field-error" id="err-address"></span>
+                                    </div>
+                                    <div class="input-group">
+                                        <label class="input-label" for="city">City</label>
+                                        <input type="text" class="input-field" id="city" placeholder="e.g. Kathmandu" autocomplete="address-level2" required>
+                                        <span class="field-hint">Used to calculate delivery fee and estimated days.</span>
+                                        <span class="field-error" id="err-city"></span>
+                                    </div>
+                                    <div class="input-group">
+                                        <label class="input-label" for="landmark">Landmark (optional)</label>
+                                        <input type="text" class="input-field" id="landmark" placeholder="Near…">
+                                    </div>
+                                    <div class="input-group" style="grid-column:1/-1">
+                                        <label class="input-label" for="notes">Delivery notes (optional)</label>
+                                        <textarea class="input-field" id="notes" rows="2" placeholder="Any special instructions for delivery"></textarea>
+                                    </div>
+                                    <div class="input-group" style="grid-column:1/-1">
+                                        <label class="input-label" for="address-label">Address label (optional)</label>
+                                        <input type="text" class="input-field" id="address-label" placeholder="Home, Office, Site…" maxlength="50">
+                                    </div>
+                                    <div style="grid-column:1/-1">
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="save-address" checked>
+                                            <span>Save this address to my account</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </form>
+
+                            <div class="form-alert error hidden" id="address-error" role="alert" style="margin-top:var(--space-4)"></div>
+
+                            <div class="step-actions">
+                                <a href="cart.html" class="btn btn-secondary">Back to Cart</a>
+                                <button type="button" class="btn btn-primary btn-lg" id="to-payment-btn">
+                                    Continue to Payment
+                                    <span class="material-symbols-outlined">arrow_forward</span>
+                                </button>
+                            </div>
+                        </section>
+
+                        <!-- Step 2: Payment method -->
+                        <section class="checkout-step hidden" id="step-payment" aria-labelledby="payment-heading">
+                            <h2 id="payment-heading">Payment method</h2>
+                            <div id="payment-methods-loading" class="loading-inline" style="margin:var(--space-4) 0">
+                                <span class="material-symbols-outlined spin">progress_activity</span> Loading payment options…
+                            </div>
+                            <div class="form-alert error hidden" id="payment-load-error" role="alert"></div>
+                            <div class="payment-methods" id="payment-methods"></div>
+                            <p class="input-hint" style="margin-top:var(--space-3)">Online payment status is confirmed by the store’s backend after the provider verifies the transaction.</p>
+                            <div class="form-alert error hidden" id="payment-error" role="alert" style="margin-top:var(--space-4)"></div>
+                            <div class="step-actions">
+                                <button type="button" class="btn btn-secondary" id="back-address-btn">Back</button>
+                                <button type="button" class="btn btn-primary btn-lg" id="to-review-btn">Review Order</button>
+                            </div>
+                        </section>
+
+                        <!-- Step 3: Review -->
+                        <section class="checkout-step hidden" id="step-review" aria-labelledby="review-heading">
+                            <h2 id="review-heading">Review your order</h2>
+                            <div class="review-content" id="review-content"></div>
+                            <div class="form-alert error hidden" id="order-error" role="alert" style="margin-top:var(--space-4)"></div>
+                            <div class="step-actions">
+                                <button type="button" class="btn btn-secondary" id="back-payment-btn">Back</button>
+                                <button type="button" class="btn btn-primary btn-lg" id="place-order-btn">
+                                    <span class="material-symbols-outlined">lock</span>
+                                    <span id="place-order-label">Place Order</span>
+                                </button>
+                            </div>
+                        </section>
                     </div>
-                    <div class="summary-row">
-                        <span>Delivery Fee</span>
-                        <span id="summary-delivery">NPR 200.00</span>
-                    </div>
-                    <div class="summary-row">
-                        <span>VAT (13%)</span>
-                        <span id="summary-vat">NPR 0.00</span>
-                    </div>
-                    <div class="summary-row summary-total">
-                        <span>Total</span>
-                        <span id="summary-total">NPR 0.00</span>
-                    </div>
-                    <div class="secure-note">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                        <span>Your payment information is secure</span>
-                    </div>
+
+                    <!-- Right: Order summary -->
+                    <aside class="order-summary card" id="order-summary">
+                        <h3>Order Summary</h3>
+                        <div id="summary-items"></div>
+                        <div class="summary-divider"></div>
+                        <div class="summary-row">
+                            <span>Subtotal</span>
+                            <span id="summary-subtotal">NPR 0.00</span>
+                        </div>
+                        <div class="summary-row hidden" id="summary-discount-row">
+                            <span>Discount</span>
+                            <span id="summary-discount" class="text-success">− NPR 0.00</span>
+                        </div>
+                        <div class="summary-row">
+                            <span>Delivery fee</span>
+                            <span id="summary-delivery">Enter city</span>
+                        </div>
+                        <div class="summary-row">
+                            <span id="summary-vat-label">VAT</span>
+                            <span id="summary-vat">Calculated at checkout</span>
+                        </div>
+                        <div class="summary-row summary-total">
+                            <span>Total</span>
+                            <span id="summary-total">Calculated at checkout</span>
+                        </div>
+                        <p class="input-hint hidden" id="summary-shipping-note" style="margin-top:var(--space-2)"></p>
+                        <p class="form-alert error hidden" id="summary-error" role="alert" style="margin-top:var(--space-3)"></p>
+
+                        <div class="coupon-box">
+                            <label class="input-label" for="coupon-input">Coupon code</label>
+                            <div class="coupon-input-row">
+                                <input type="text" class="input-field" id="coupon-input" placeholder="Enter code" maxlength="40" autocomplete="off">
+                                <button type="button" class="btn btn-secondary" id="apply-coupon-btn">Apply</button>
+                            </div>
+                            <div class="coupon-message" id="coupon-message" role="status"></div>
+                        </div>
+
+                        <div class="secure-note">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                            <span>Server-verified checkout and payment status.</span>
+                        </div>
+                    </aside>
                 </div>
             </div>
         </div>
@@ -222,212 +217,760 @@
 
     <script type="module">
         import { initLayout } from '../assets/js/header.js';
-        import { requireAuthPage } from '../assets/js/auth-guard.js';
-        import { getCart, clearCart } from '../assets/js/cart.js';
-        import { formatCurrency, showToast, isValidPhone, phoneErrorMessage } from '../assets/js/utils.js';
         import api from '../assets/js/api.js';
+        import { requireAuthPage } from '../assets/js/auth-guard.js';
+        import { getCart, loadCart, resetCartLocal } from '../assets/js/cart.js';
+        import { startPayment } from '../assets/js/payments.js';
+        import {
+            debounce, escapeHtml, formatCurrency, phoneErrorMessage, productDisplayName,
+            productImageUrl, productPlaceholderHtml, productSku, showToast,
+        } from '../assets/js/utils.js';
+        import { paymentMethodLabel } from '../assets/js/storefront.js';
 
-        // Checkout is the purchase step — no account, no checkout.
-        // (ES imports must stay top-level; gating wraps the executable body.)
-        if (requireAuthPage('checkout.html')) {
+        const els = {
+            loading: document.getElementById('checkout-loading'),
+            empty: document.getElementById('checkout-empty'),
+            content: document.getElementById('checkout-content'),
+            savedSection: document.getElementById('saved-addresses-section'),
+            savedAddresses: document.getElementById('saved-addresses'),
+            newAddressBtn: document.getElementById('new-address-btn'),
+            addressForm: document.getElementById('address-form'),
+            addressError: document.getElementById('address-error'),
+            toPayment: document.getElementById('to-payment-btn'),
+            paymentMethods: document.getElementById('payment-methods'),
+            paymentLoading: document.getElementById('payment-methods-loading'),
+            paymentLoadError: document.getElementById('payment-load-error'),
+            paymentError: document.getElementById('payment-error'),
+            backAddress: document.getElementById('back-address-btn'),
+            toReview: document.getElementById('to-review-btn'),
+            reviewContent: document.getElementById('review-content'),
+            orderError: document.getElementById('order-error'),
+            backPayment: document.getElementById('back-payment-btn'),
+            placeOrder: document.getElementById('place-order-btn'),
+            placeOrderLabel: document.getElementById('place-order-label'),
+            summaryItems: document.getElementById('summary-items'),
+            summarySubtotal: document.getElementById('summary-subtotal'),
+            summaryDiscountRow: document.getElementById('summary-discount-row'),
+            summaryDiscount: document.getElementById('summary-discount'),
+            summaryDelivery: document.getElementById('summary-delivery'),
+            summaryVatLabel: document.getElementById('summary-vat-label'),
+            summaryVat: document.getElementById('summary-vat'),
+            summaryTotal: document.getElementById('summary-total'),
+            summaryShippingNote: document.getElementById('summary-shipping-note'),
+            summaryError: document.getElementById('summary-error'),
+            couponInput: document.getElementById('coupon-input'),
+            applyCoupon: document.getElementById('apply-coupon-btn'),
+            couponMessage: document.getElementById('coupon-message'),
+        };
 
-        initLayout();
+        const FALLBACK_VAT_RATE = '0.13';
 
-        const cart = getCart();
-        // Mirror api.calculateDelivery: free above NPR 5,000, else flat NPR 200.
-        const deliveryFee = parseFloat(cart.subtotal) >= 5000 ? 0 : 200;
+        const state = {
+            settings: null,
+            cart: null,
+            addresses: [],
+            selectedAddressId: null,
+            showAddressForm: false,
+            paymentMethods: null,
+            selectedPayment: '',
+            shipping: null,
+            couponCode: '',
+            quote: null,
+            quoteError: null,
+            quoteLoading: false,
+            quoteSeq: 0,
+            activeStep: 'address',
+            placing: false,
+        };
 
-        // Render order summary
-        function renderSummary() {
-            const itemsContainer = document.getElementById('summary-items');
-            const subtotal = parseFloat(cart.subtotal) || 0;
-            const vat = subtotal * 0.13;
-            const total = subtotal + deliveryFee + vat;
-
-            itemsContainer.innerHTML = cart.items.map(item => `
-                <div class="summary-item">
-                    <div class="summary-item-info">
-                        <p class="summary-item-qty">Qty: ${item.quantity}</p>
-                    </div>
-                    <p class="summary-item-price">${formatCurrency(item.line_total)}</p>
-                </div>
-            `).join('');
-
-            document.getElementById('summary-subtotal').textContent = formatCurrency(cart.subtotal);
-            document.getElementById('summary-delivery').textContent = formatCurrency(deliveryFee);
-            document.getElementById('summary-vat').textContent = formatCurrency(vat);
-            document.getElementById('summary-total').textContent = formatCurrency(total);
+        function showStep(step) {
+            state.activeStep = step;
+            ['address', 'payment', 'review'].forEach((name) => {
+                document.getElementById(`step-${name}`).classList.toggle('hidden', name !== step);
+            });
+            const order = ['address', 'payment', 'review'];
+            const currentIndex = order.indexOf(step);
+            document.querySelectorAll('.checkout-stepper .step-item').forEach((item) => {
+                const index = order.indexOf(item.dataset.step);
+                item.classList.remove('active', 'upcoming', 'pending');
+                item.classList.add(index < currentIndex ? 'active' : (index === currentIndex ? 'active' : 'upcoming'));
+                if (index > currentIndex) item.classList.add('pending');
+            });
+            document.querySelectorAll('.checkout-stepper .step-connector').forEach((line, index) => {
+                line.classList.toggle('completed', index < currentIndex);
+            });
+            if (step === 'payment' && !state.paymentMethods) loadPaymentMethods();
+            if (step === 'review') renderReview();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        // Render review content
-        function renderReview() {
-            const container = document.getElementById('review-content');
-            const fullName = document.getElementById('full-name').value || 'Not provided';
-            const phone = document.getElementById('phone').value || 'Not provided';
-            const address = document.getElementById('address').value || 'Not provided';
-            const city = document.getElementById('city').value || 'Not provided';
+        function formatLineAmount(value, fallback = '—') {
+            if (value === null || value === undefined) return fallback;
+            return escapeHtml(formatCurrency(value));
+        }
 
-            container.innerHTML = `
+        function renderSummaryItems() {
+            const items = state.cart?.items || [];
+            els.summaryItems.innerHTML = items.map((item) => {
+                const product = item.product || {};
+                const name = productDisplayName(product);
+                const image = productImageUrl(product);
+                return `
+                    <div class="summary-item">
+                        <div class="summary-item-thumb product-media${image ? ' has-image' : ''}" style="width:48px;height:48px;flex-shrink:0;border-radius:var(--radius-sm);overflow:hidden;position:relative">
+                            ${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(name)}" style="width:100%;height:100%;object-fit:cover">` : ''}
+                            ${productPlaceholderHtml()}
+                        </div>
+                        <div class="summary-item-info" style="flex:1;min-width:0">
+                            <div class="summary-item-name" style="font-size:var(--text-sm);font-weight:var(--weight-medium);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(name)}</div>
+                            <span class="summary-item-qty">Qty ${item.quantity}</span>
+                        </div>
+                        <span class="summary-item-price price">${escapeHtml(formatCurrency(item.line_total))}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderSummary() {
+            const cart = state.cart || getCart();
+            if (!cart || !(cart.items || []).length) return;
+            const quote = state.quote;
+            const taxRate = quote?.tax_rate ?? state.settings?.tax_rate ?? FALLBACK_VAT_RATE;
+            const taxPercent = Number.parseFloat(taxRate) * 100;
+            const vatLabel = Number.isFinite(taxPercent) ? `VAT (${Number.isInteger(taxPercent) ? taxPercent : taxPercent.toFixed(2)}%)` : 'VAT';
+
+            renderSummaryItems();
+            els.summarySubtotal.textContent = formatCurrency(quote?.subtotal ?? cart.subtotal);
+            els.summaryVatLabel.textContent = vatLabel;
+
+            if (quote) {
+                const discount = Number.parseFloat(quote.discount_amount) || 0;
+                els.summaryDiscountRow.classList.toggle('hidden', discount <= 0);
+                els.summaryDiscount.textContent = `− ${formatCurrency(discount)}`;
+                els.summaryDelivery.textContent = Number(quote.shipping?.fee) === 0 ? 'Free' : formatCurrency(quote.shipping?.fee ?? quote.delivery_fee);
+                els.summaryVat.textContent = formatCurrency(quote.tax);
+                els.summaryTotal.textContent = formatCurrency(quote.total);
+                els.summaryError.classList.add('hidden');
+                const zone = quote.shipping?.zone;
+                const days = quote.shipping?.estimated_days;
+                const parts = [];
+                if (zone) parts.push(`Zone: ${zone}`);
+                if (days) parts.push(`Estimated delivery: ${days} ${Number(days) === 1 ? 'day' : 'days'}`);
+                if (parts.length) {
+                    els.summaryShippingNote.textContent = parts.join(' · ');
+                    els.summaryShippingNote.classList.remove('hidden');
+                } else {
+                    els.summaryShippingNote.classList.add('hidden');
+                }
+            } else {
+                els.summaryDiscountRow.classList.add('hidden');
+                els.summaryDiscount.textContent = '− NPR 0.00';
+                els.summaryDelivery.textContent = state.quoteLoading ? 'Calculating…' : (state.quoteError ? 'Unavailable' : 'Enter delivery city');
+                els.summaryVat.textContent = state.quoteLoading ? 'Calculating…' : (state.quoteError ? 'Unavailable' : 'Calculated at checkout');
+                els.summaryTotal.textContent = state.quoteLoading ? 'Calculating…' : (state.quoteError ? 'Unavailable' : 'Calculated at checkout');
+                els.summaryShippingNote.classList.add('hidden');
+                if (state.quoteError) {
+                    els.summaryError.textContent = state.quoteError;
+                    els.summaryError.classList.remove('hidden');
+                } else {
+                    els.summaryError.classList.add('hidden');
+                }
+            }
+        }
+
+        function setQuoteMessage(message, type = '') {
+            els.couponMessage.textContent = message || '';
+            els.couponMessage.className = `coupon-message${type ? ` ${type}` : ''}`;
+        }
+
+        function setCouponButtonState() {
+            els.applyCoupon.textContent = state.couponCode ? 'Remove' : 'Apply';
+            els.applyCoupon.dataset.mode = state.couponCode ? 'remove' : 'apply';
+            if (state.couponCode) {
+                els.couponInput.value = state.couponCode;
+                els.couponInput.readOnly = true;
+            } else {
+                els.couponInput.readOnly = false;
+            }
+        }
+
+        function selectedAddress() {
+            if (!state.selectedAddressId) return null;
+            return state.addresses.find((address) => String(address.id) === String(state.selectedAddressId)) || null;
+        }
+
+        function currentShipping() {
+            if (state.selectedAddressId && !state.showAddressForm) {
+                const saved = selectedAddress();
+                if (saved) {
+                    return {
+                        full_name: saved.full_name,
+                        phone: saved.phone,
+                        address: saved.address,
+                        city: saved.city,
+                        landmark: saved.landmark || '',
+                        notes: '',
+                    };
+                }
+            }
+            return {
+                full_name: document.getElementById('full-name').value.trim(),
+                phone: document.getElementById('phone').value.trim(),
+                address: document.getElementById('address').value.trim(),
+                city: document.getElementById('city').value.trim(),
+                landmark: document.getElementById('landmark').value.trim(),
+                notes: document.getElementById('notes').value.trim(),
+            };
+        }
+
+        function syncShippingFromUI() {
+            const shipping = currentShipping();
+            state.shipping = shipping;
+            if (shipping.city) scheduleQuote(shipping.city);
+            return shipping;
+        }
+
+        function renderSavedAddresses() {
+            const addresses = state.addresses;
+            if (!addresses.length) {
+                els.savedSection.classList.add('hidden');
+                els.newAddressBtn.classList.add('hidden');
+                state.showAddressForm = true;
+                els.addressForm.classList.remove('hidden');
+                return;
+            }
+            els.savedSection.classList.remove('hidden');
+            els.newAddressBtn.classList.remove('hidden');
+            els.newAddressBtn.innerHTML = `<span class="material-symbols-outlined">add_circle</span> ${state.showAddressForm ? 'Use saved address' : 'New address'}`;
+
+            els.savedAddresses.innerHTML = addresses.map((address) => {
+                const selected = !state.showAddressForm && String(state.selectedAddressId) === String(address.id);
+                return `
+                    <div class="address-card${selected ? ' active' : ''}" role="button" tabindex="0" data-address-id="${escapeHtml(address.id)}" aria-pressed="${selected}">
+                        <div class="address-card-header">
+                            <div class="address-radio">
+                                <span class="material-symbols-outlined">${selected ? 'radio_button_checked' : 'radio_button_unchecked'}</span>
+                                <span class="address-name">${escapeHtml(address.label || 'Address')}${address.is_default ? '<span class="saved-address-badge">Default</span>' : ''}</span>
+                            </div>
+                        </div>
+                        <div class="address-details">
+                            <p><span class="material-symbols-outlined">person</span> ${escapeHtml(address.full_name)}</p>
+                            <p><span class="material-symbols-outlined">call</span> ${escapeHtml(address.phone)}</p>
+                            <p><span class="material-symbols-outlined">location_on</span> ${escapeHtml([address.address, address.landmark, address.city].filter(Boolean).join(', '))}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            els.savedAddresses.querySelectorAll('.address-card').forEach((card) => {
+                const select = () => {
+                    state.selectedAddressId = card.getAttribute('data-address-id');
+                    state.showAddressForm = false;
+                    els.addressForm.classList.add('hidden');
+                    els.addressError.classList.add('hidden');
+                    renderSavedAddresses();
+                    syncShippingFromUI();
+                };
+                card.addEventListener('click', select);
+                card.addEventListener('keydown', (event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        select();
+                    }
+                });
+            });
+        }
+
+        function clearAddressErrors() {
+            ['err-full-name', 'err-phone', 'err-address', 'err-city'].forEach((id) => {
+                const node = document.getElementById(id);
+                if (node) node.textContent = '';
+            });
+            ['full-name', 'phone', 'address', 'city'].forEach((id) => {
+                document.getElementById(id)?.classList.remove('input-error');
+            });
+        }
+
+        function validateAddressForm() {
+            clearAddressErrors();
+            const shipping = currentShipping();
+            let valid = true;
+            const setError = (inputId, errorId, message) => {
+                document.getElementById(errorId).textContent = message;
+                document.getElementById(inputId)?.classList.add('input-error');
+                valid = false;
+            };
+            if (!shipping.full_name) setError('full-name', 'err-full-name', 'Full name is required.');
+            const phoneProblem = phoneErrorMessage(shipping.phone);
+            if (phoneProblem) setError('phone', 'err-phone', phoneProblem);
+            if (!shipping.address) setError('address', 'err-address', 'Address is required.');
+            if (!shipping.city) setError('city', 'err-city', 'City is required.');
+            return valid;
+        }
+
+        let quoteDebounceTimer = null;
+        function scheduleQuote() {
+            clearTimeout(quoteDebounceTimer);
+            quoteDebounceTimer = setTimeout(() => refreshQuote(), 350);
+        }
+
+        async function refreshQuote({ couponCode } = {}) {
+            const shipping = currentShipping();
+            state.shipping = shipping;
+            const city = shipping.city;
+            const coupon = couponCode !== undefined ? couponCode : state.couponCode;
+            if (!city) {
+                state.quote = null;
+                state.quoteError = null;
+                state.quoteLoading = false;
+                renderSummary();
+                return;
+            }
+            const seq = ++state.quoteSeq;
+            state.quoteLoading = true;
+            state.quoteError = null;
+            renderSummary();
+            try {
+                const data = await api.quoteOrder({ city, coupon_code: coupon || undefined });
+                if (seq !== state.quoteSeq) return;
+                state.quote = data;
+                state.quoteError = null;
+                state.quoteLoading = false;
+                if (couponCode !== undefined) {
+                    state.couponCode = couponCode || '';
+                    setCouponButtonState();
+                }
+                renderSummary();
+            } catch (error) {
+                if (seq !== state.quoteSeq) return;
+                state.quote = null;
+                state.quoteError = error?.message || 'Could not calculate delivery and totals.';
+                state.quoteLoading = false;
+                renderSummary();
+                if (couponCode !== undefined) {
+                    setQuoteMessage(error?.message || 'Coupon could not be applied.', 'error');
+                }
+            }
+        }
+
+        function paymentUnavailableNote(key, info, methods) {
+            if (!info.enabled) return 'Currently disabled by the store.';
+            if (key === 'khalti' || key === 'esewa') return 'Online wallet is not configured yet.';
+            if (key === 'bank') return 'Bank account details have not been published yet.';
+            return 'Currently unavailable.';
+        }
+
+        function renderPaymentMethods() {
+            const data = state.paymentMethods;
+            const methods = data?.methods || {};
+            const bankDetails = data?.bank_details || {};
+            const hasBankDetails = Object.values(bankDetails).some((value) => String(value ?? '').trim() !== '');
+            const definitions = [
+                { key: 'cod', value: 'cod', icon: 'payments', description: 'Pay in cash when your order is delivered.' },
+                { key: 'khalti', value: 'khalti', icon: 'account_balance_wallet', description: 'Pay securely with Khalti.' },
+                { key: 'esewa', value: 'esewa', icon: 'phone_android', description: 'Pay securely with eSewa.' },
+                { key: 'bank', value: 'bank', icon: 'account_balance', description: 'Transfer to the store bank account using the instructions shown after placing your order.' },
+                { key: 'test', value: 'ewallet', icon: 'science', description: 'Sandbox wallet for testing payments.' },
+            ];
+            const available = [];
+            els.paymentMethods.innerHTML = definitions
+                .filter((def) => def.key !== 'test' || (methods.test?.enabled && methods.test?.available))
+                .map((def) => {
+                    const info = methods[def.key] || { enabled: false, available: false };
+                    let usable = !!(info.enabled && info.available);
+                    if (def.key === 'bank') usable = usable && hasBankDetails;
+                    const label = def.key === 'test' ? 'Test Wallet (sandbox)' : (info.label || paymentMethodLabel(def.value));
+                    if (usable) available.push(def.value);
+                    return `
+                        <label class="payment-method${usable ? '' : ' disabled'}${state.selectedPayment === def.value ? ' selected' : ''}" data-payment-value="${def.value}">
+                            <input type="radio" name="payment" value="${def.value}" ${usable ? '' : 'disabled'} ${state.selectedPayment === def.value ? 'checked' : ''}>
+                            <div class="payment-icon"><span class="material-symbols-outlined">${def.icon}</span></div>
+                            <div class="payment-info">
+                                <h4>${escapeHtml(label)}</h4>
+                                <p>${escapeHtml(usable ? def.description : paymentUnavailableNote(def.key, info, methods))}</p>
+                            </div>
+                        </label>
+                    `;
+                }).join('');
+
+            if (!available.length) {
+                state.selectedPayment = '';
+                els.paymentError.textContent = 'No payment methods are currently available. Please contact the store.';
+                els.paymentError.classList.remove('hidden');
+            } else {
+                els.paymentError.classList.add('hidden');
+                if (!available.includes(state.selectedPayment)) {
+                    state.selectedPayment = available.includes('cod') ? 'cod' : available[0];
+                }
+                els.paymentMethods.querySelectorAll('input[name="payment"]').forEach((input) => {
+                    input.checked = input.value === state.selectedPayment;
+                    input.addEventListener('change', () => {
+                        state.selectedPayment = input.value;
+                        els.paymentMethods.querySelectorAll('.payment-method').forEach((label) => {
+                            label.classList.toggle('selected', label.dataset.paymentValue === state.selectedPayment);
+                        });
+                    });
+                });
+                els.paymentMethods.querySelectorAll('.payment-method').forEach((label) => {
+                    label.classList.toggle('selected', label.dataset.paymentValue === state.selectedPayment);
+                });
+            }
+            els.toReview.disabled = !state.selectedPayment;
+        }
+
+        async function loadPaymentMethods() {
+            els.paymentLoading.classList.remove('hidden');
+            els.paymentLoadError.classList.add('hidden');
+            els.paymentError.classList.add('hidden');
+            els.paymentMethods.innerHTML = '';
+            els.toReview.disabled = true;
+            try {
+                state.paymentMethods = await api.getPaymentMethods();
+                els.paymentLoading.classList.add('hidden');
+                renderPaymentMethods();
+            } catch (error) {
+                els.paymentLoading.classList.add('hidden');
+                els.paymentLoadError.innerHTML = `
+                    <span class="material-symbols-outlined">error</span>
+                    <span>${escapeHtml(error?.message || 'Could not load payment methods.')} <button type="button" class="btn btn-ghost btn-sm" id="retry-payment-methods">Retry</button></span>
+                `;
+                els.paymentLoadError.classList.remove('hidden');
+                els.paymentLoadError.querySelector('#retry-payment-methods')?.addEventListener('click', loadPaymentMethods);
+            }
+        }
+
+        function renderReview() {
+            const shipping = currentShipping();
+            state.shipping = shipping;
+            const paymentLabel = state.selectedPayment === 'ewallet'
+                ? 'Test Wallet (sandbox)'
+                : paymentMethodLabel(state.selectedPayment);
+            const quote = state.quote;
+            const items = state.cart?.items || [];
+            els.reviewContent.innerHTML = `
                 <div class="review-section">
-                    <h4>Delivery Address</h4>
-                    <p>${fullName}</p>
-                    <p>${phone}</p>
-                    <p>${address}, ${city}</p>
+                    <h4>Delivery address</h4>
+                    <div class="review-address">
+                        <strong>${escapeHtml(shipping.full_name || '—')}</strong><br>
+                        ${escapeHtml(shipping.phone || '')}<br>
+                        ${escapeHtml(shipping.address || '')}<br>
+                        ${escapeHtml([shipping.landmark, shipping.city].filter(Boolean).join(', '))}
+                        ${shipping.notes ? `<div style="margin-top:var(--space-2)"><span class="text-muted">Notes:</span> ${escapeHtml(shipping.notes)}</div>` : ''}
+                    </div>
+                    <p style="margin-top:var(--space-2)"><button type="button" class="btn btn-ghost btn-sm" id="review-change-address">Change address</button></p>
                 </div>
                 <div class="review-section">
-                    <h4>Payment Method</h4>
-                    <p>${document.querySelector('input[name="payment"]:checked')?.value === 'cod' ? 'Cash on Delivery' : document.querySelector('input[name="payment"]:checked')?.value === 'bank' ? 'Bank Transfer' : 'eSewa / Khalti'}</p>
+                    <h4>Payment method</h4>
+                    <p><strong>${escapeHtml(paymentLabel)}</strong>${state.selectedPayment === 'cod' ? ' — pay when your order arrives.' : (state.selectedPayment === 'bank' ? ' — bank transfer instructions will be shown after you place the order.' : ' — you will be redirected to complete payment.')}</p>
+                    <p><button type="button" class="btn btn-ghost btn-sm" id="review-change-payment">Change payment method</button></p>
                 </div>
                 <div class="review-section">
-                    <h4>Items (${cart.item_count})</h4>
-                    ${cart.items.map(item => `
-                        <p>Qty ${item.quantity} — ${formatCurrency(item.line_total)}</p>
-                    `).join('')}
+                    <h4>Items (${items.reduce((sum, item) => sum + item.quantity, 0)})</h4>
+                    <p class="text-muted" style="font-size:var(--text-sm)">${items.length} ${items.length === 1 ? 'line item' : 'line items'}, priced on the server.</p>
+                </div>
+                <div class="review-section">
+                    <h4>Totals</h4>
+                    ${quote ? `
+                        <div class="order-totals-list">
+                            <div class="order-totals-row"><span>Subtotal</span><span>${formatLineAmount(quote.subtotal)}</span></div>
+                            ${Number(quote.discount_amount) > 0 ? `<div class="order-totals-row"><span>Discount${quote.coupon_code ? ` (${escapeHtml(quote.coupon_code)})` : ''}</span><span>− ${formatLineAmount(quote.discount_amount)}</span></div>` : ''}
+                            <div class="order-totals-row"><span>Delivery fee</span><span>${Number(quote.shipping?.fee) === 0 ? 'Free' : formatLineAmount(quote.shipping?.fee ?? quote.delivery_fee)}</span></div>
+                            <div class="order-totals-row"><span>VAT</span><span>${formatLineAmount(quote.tax)}</span></div>
+                            <div class="order-totals-row total"><span>Total</span><span>${formatLineAmount(quote.total)}</span></div>
+                        </div>
+                    ` : `<p class="text-muted">${escapeHtml(state.quoteError || 'Totals are calculated after entering your delivery city.')}</p>`}
                 </div>
             `;
+            els.reviewContent.querySelector('#review-change-address')?.addEventListener('click', () => showStep('address'));
+            els.reviewContent.querySelector('#review-change-payment')?.addEventListener('click', () => showStep('payment'));
+            els.placeOrder.disabled = state.placing || !quote || !state.selectedPayment;
         }
 
-        // --- field validation ---
-        // Phone: Nepali mobile (97/98XXXXXXXX) or Nepali landline only.
-        // Logic lives in utils.js so every form agrees on the rule.
-
-        function setFieldError(id, message) {
-            const field = document.getElementById(id);
-            const err = document.getElementById('err-' + id);
-            if (field) field.classList.toggle('invalid', !!message);
-            if (err) err.textContent = message || '';
+        function setPlacing(placing) {
+            state.placing = placing;
+            els.placeOrder.disabled = placing || !state.quote || !state.selectedPayment;
+            els.placeOrder.classList.toggle('is-loading', placing);
+            els.placeOrderLabel.textContent = placing ? 'Placing order…' : 'Place Order';
         }
 
-        function clearFieldError(id) {
-            setFieldError(id, '');
-        }
-
-        function validateAddress() {
-            const name = document.getElementById('full-name').value.trim();
-            const phone = document.getElementById('phone').value.trim();
-            const address = document.getElementById('address').value.trim();
-            const city = document.getElementById('city').value.trim();
-
-            let firstBad = null;
-
-            if (!name) { setFieldError('full-name', 'Full name is required'); firstBad ??= 'full-name'; }
-            else clearFieldError('full-name');
-
-            if (!phone) { setFieldError('phone', 'Phone number is required'); firstBad ??= 'phone'; }
-            else if (!isValidPhone(phone)) {
-                setFieldError('phone', phoneErrorMessage(phone));
-                firstBad ??= 'phone';
-            } else clearFieldError('phone');
-
-            if (!address) { setFieldError('address', 'Address is required'); firstBad ??= 'address'; }
-            else clearFieldError('address');
-
-            if (!city) { setFieldError('city', 'City is required'); firstBad ??= 'city'; }
-            else clearFieldError('city');
-
-            if (firstBad) {
-                const el = document.getElementById(firstBad);
-                el.focus();
-                el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-                return false;
+        function errorMessageForField(error, field) {
+            const fields = error?.fields || {};
+            const candidates = [
+                fields[field], fields.shipping_address?.[field],
+                fields.shipping_address?.fields?.[field],
+            ];
+            for (const value of candidates) {
+                if (Array.isArray(value) && value.length) return String(value[0]);
+                if (typeof value === 'string' && value) return value;
             }
-            return true;
+            return '';
         }
 
-        // clear a field's error as soon as the user edits it
-        ['full-name', 'phone', 'address', 'city'].forEach(id => {
-            document.getElementById(id)?.addEventListener('input', () => clearFieldError(id));
-        });
-
-        // Step navigation
-        window.nextStep = function(step) {
-            // Catch address problems now instead of at the final step
-            if (step === 'payment' && !validateAddress()) {
-                showToast('Please fix the highlighted fields', 'error');
+        async function placeOrder() {
+            if (state.placing) return;
+            els.orderError.classList.add('hidden');
+            const shipping = currentShipping();
+            state.shipping = shipping;
+            if (!state.selectedAddressId || state.showAddressForm) {
+                const valid = validateAddressForm();
+                if (!valid) {
+                    showStep('address');
+                    return;
+                }
+            } else if (!shipping.city) {
+                showStep('address');
                 return;
             }
-            if (step === 'review') renderReview();
-            document.querySelectorAll('.checkout-step').forEach(s => s.classList.add('hidden'));
-            document.getElementById(`step-${step}`).classList.remove('hidden');
+            if (!state.selectedPayment) {
+                showStep('payment');
+                return;
+            }
+            if (!state.quote) {
+                await refreshQuote();
+                if (!state.quote) {
+                    els.orderError.textContent = state.quoteError || 'Could not confirm delivery for this address. Please check your city and try again.';
+                    els.orderError.classList.remove('hidden');
+                    return;
+                }
+            }
 
-            document.querySelectorAll('.step-item').forEach((el, i) => {
-                const steps = ['address', 'payment', 'review'];
-                const currentIdx = steps.indexOf(step);
-                el.classList.remove('upcoming');
-                el.classList.toggle('active', i <= currentIdx);
-                el.classList.toggle('pending', i > currentIdx);
-            });
-
-            document.querySelectorAll('.step-connector').forEach((el, i) => {
-                const steps = ['address', 'payment', 'review'];
-                const currentIdx = steps.indexOf(step);
-                el.classList.toggle('pending', i >= currentIdx);
-            });
-
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        };
-
-        window.prevStep = function(step) {
-            document.querySelectorAll('.checkout-step').forEach(s => s.classList.add('hidden'));
-            document.getElementById(`step-${step}`).classList.remove('hidden');
-
-            document.querySelectorAll('.step-item').forEach((el, i) => {
-                const steps = ['address', 'payment', 'review'];
-                const currentIdx = steps.indexOf(step);
-                el.classList.remove('upcoming');
-                el.classList.toggle('active', i <= currentIdx);
-                el.classList.toggle('pending', i > currentIdx);
-            });
-
-            document.querySelectorAll('.step-connector').forEach((el, i) => {
-                const steps = ['address', 'payment', 'review'];
-                const currentIdx = steps.indexOf(step);
-                el.classList.toggle('pending', i >= currentIdx);
-            });
-        };
-
-        // Place order
-        window.placeOrder = async function() {
-            if (!validateAddress()) {
-                // send them back to the address step so they can see the errors
-                window.prevStep('address');
-                showToast('Please fix the highlighted fields', 'error');
+            setPlacing(true);
+            let order = null;
+            try {
+                order = await api.createOrder({
+                    shipping_address: {
+                        full_name: shipping.full_name,
+                        phone: shipping.phone,
+                        address: shipping.address,
+                        city: shipping.city,
+                        landmark: shipping.landmark || '',
+                        notes: shipping.notes || '',
+                    },
+                    payment_method: state.selectedPayment,
+                    coupon_code: state.couponCode || undefined,
+                });
+            } catch (error) {
+                setPlacing(false);
+                const fieldMessages = ['full_name', 'phone', 'address', 'city']
+                    .map((field) => errorMessageForField(error, field))
+                    .filter(Boolean);
+                const message = [error?.message || 'Could not place your order.', ...fieldMessages].filter(Boolean).join(' ');
+                els.orderError.textContent = message;
+                els.orderError.classList.remove('hidden');
+                if (error?.code === 'EMPTY_CART' || error?.code === 'INSUFFICIENT_STOCK' || error?.code === 'PRODUCT_UNAVAILABLE') {
+                    els.orderError.insertAdjacentHTML('beforeend', ' <a href="cart.html">Review your cart</a>');
+                }
+                try { await loadCart({ force: true }); state.cart = getCart(); renderSummary(); } catch { /* ignore */ }
                 return;
             }
 
-            const fullName = document.getElementById('full-name').value.trim();
-            const phone = document.getElementById('phone').value.trim();
-            const address = document.getElementById('address').value.trim();
-            const city = document.getElementById('city').value.trim();
+            resetCartLocal();
 
-            const orderData = {
-                shipping_address: {
-                    full_name: fullName,
-                    phone: phone,
-                    address: address,
-                    city: city,
-                    landmark: document.getElementById('landmark').value,
-                    notes: document.getElementById('notes').value,
-                },
-                payment_method: document.querySelector('input[name="payment"]:checked')?.value || 'cod',
-            };
+            // Persist a new address after the order succeeds (best-effort).
+            if ((!state.selectedAddressId || state.showAddressForm) && document.getElementById('save-address').checked) {
+                try {
+                    await api.createAddress({
+                        label: document.getElementById('address-label').value.trim() || 'Home',
+                        full_name: shipping.full_name,
+                        phone: shipping.phone,
+                        address: shipping.address,
+                        city: shipping.city,
+                        landmark: shipping.landmark || '',
+                        is_default: state.addresses.length === 0,
+                    });
+                } catch { /* saving address is optional */ }
+            }
+
+            if (state.selectedPayment === 'cod') {
+                window.location.href = `order-confirmation.html?order_id=${encodeURIComponent(order.id)}`;
+                return;
+            }
+            try {
+                const result = await startPayment(order.id);
+                if (result.type === 'instructions' || result.type === 'done' || result.type === 'pending') {
+                    window.location.href = `order-confirmation.html?order_id=${encodeURIComponent(order.id)}${result.type === 'instructions' ? '&payment=bank' : ''}`;
+                }
+            } catch (error) {
+                window.location.href = `order-confirmation.html?order_id=${encodeURIComponent(order.id)}&payment=error`;
+            }
+        }
+
+        async function boot() {
+            const layout = await initLayout('checkout');
+            state.settings = layout.settings;
+            if (!requireAuthPage('checkout.html')) return;
 
             try {
-                const order = await api.checkout(orderData);
-                clearCart();
-                window.location.href = `order-confirmation.html?order_id=${order.id}`;
-            } catch (err) {
-                showToast('Failed to place order: ' + err.message, 'error');
+                await loadCart({ force: true });
+                state.cart = getCart();
+            } catch (error) {
+                els.loading.classList.add('hidden');
+                els.empty.classList.remove('hidden');
+                els.empty.innerHTML = `
+                    <div class="state-card error-state">
+                        <span class="material-symbols-outlined">cloud_off</span>
+                        <h3>Could not load your cart</h3>
+                        <p>${escapeHtml(error?.message || 'Please try again.')}</p>
+                        <a href="cart.html" class="btn btn-primary">Back to cart</a>
+                    </div>
+                `;
+                return;
             }
-        };
 
-        // Initialize
-        if (cart.items.length === 0) {
-            window.location.href = 'products.html';
-        } else {
+            if (!(state.cart.items || []).length) {
+                els.loading.classList.add('hidden');
+                els.empty.classList.remove('hidden');
+                return;
+            }
+
+            let addresses = [];
+            try {
+                const response = await api.getAddresses();
+                addresses = Array.isArray(response) ? response : (response?.results || []);
+            } catch {
+                addresses = [];
+            }
+            state.addresses = addresses;
+            if (addresses.length) {
+                const defaultAddress = addresses.find((address) => address.is_default) || addresses[0];
+                state.selectedAddressId = defaultAddress.id;
+                state.showAddressForm = false;
+            } else {
+                state.selectedAddressId = null;
+                state.showAddressForm = true;
+            }
+
+            els.loading.classList.add('hidden');
+            els.content.classList.remove('hidden');
             renderSummary();
+            renderSavedAddresses();
+
+            // Prefill new address form from the signed-in profile when available.
+            if (state.showAddressForm) {
+                try {
+                    const me = await api.me();
+                    const nameInput = document.getElementById('full-name');
+                    const phoneInput = document.getElementById('phone');
+                    if (me?.name) nameInput.value = me.name;
+                    if (me?.phone) phoneInput.value = me.phone;
+                } catch { /* profile prefill is optional */ }
+            }
+
+            els.newAddressBtn.addEventListener('click', () => {
+                if (!state.addresses.length) return;
+                state.showAddressForm = !state.showAddressForm;
+                if (state.showAddressForm) {
+                    state.selectedAddressId = null;
+                    els.addressForm.classList.remove('hidden');
+                    els.addressForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                } else {
+                    const defaultAddress = state.addresses.find((address) => address.is_default) || state.addresses[0];
+                    state.selectedAddressId = defaultAddress?.id || null;
+                    els.addressForm.classList.add('hidden');
+                    clearAddressErrors();
+                }
+                renderSavedAddresses();
+                syncShippingFromUI();
+            });
+
+            // New-address city changes recalculate the quote (debounced).
+            const cityInput = document.getElementById('city');
+            cityInput.addEventListener('input', () => {
+                if (state.showAddressForm || !state.selectedAddressId) {
+                    clearTimeout(quoteDebounceTimer);
+                    const city = cityInput.value.trim();
+                    quoteDebounceTimer = setTimeout(() => {
+                        if (city) refreshQuote();
+                        else {
+                            state.quote = null;
+                            state.quoteError = null;
+                            renderSummary();
+                        }
+                    }, 450);
+                }
+            });
+
+            els.toPayment.addEventListener('click', () => {
+                els.addressError.classList.add('hidden');
+                if (state.showAddressForm || !state.selectedAddressId) {
+                    if (!validateAddressForm()) return;
+                }
+                const shipping = currentShipping();
+                state.shipping = shipping;
+                if (!shipping.city) {
+                    els.addressError.textContent = 'Enter your delivery city to continue.';
+                    els.addressError.classList.remove('hidden');
+                    return;
+                }
+                showStep('payment');
+                if (!state.quote && !state.quoteLoading) refreshQuote();
+                else if (state.shipping?.city) refreshQuote();
+            });
+
+            els.backAddress.addEventListener('click', () => showStep('address'));
+            els.toReview.addEventListener('click', () => {
+                if (!state.selectedPayment) return;
+                const shipping = currentShipping();
+                state.shipping = shipping;
+                if (!state.quote) refreshQuote();
+                showStep('review');
+            });
+            els.backPayment.addEventListener('click', () => showStep('payment'));
+            els.placeOrder.addEventListener('click', placeOrder);
+
+            // Coupon apply/remove uses the authoritative quote endpoint.
+            els.applyCoupon.addEventListener('click', async () => {
+                if (state.couponCode) {
+                    const previous = state.couponCode;
+                    state.couponCode = '';
+                    setCouponButtonState();
+                    els.couponInput.value = '';
+                    setQuoteMessage('Coupon removed.', '');
+                    await refreshQuote({ couponCode: '' });
+                    return;
+                }
+                const code = els.couponInput.value.trim().toUpperCase();
+                if (!code) {
+                    setQuoteMessage('Enter a coupon code first.', 'error');
+                    return;
+                }
+                const shipping = currentShipping();
+                if (!shipping.city) {
+                    setQuoteMessage('Enter your delivery city before applying a coupon.', 'error');
+                    return;
+                }
+                els.applyCoupon.disabled = true;
+                try {
+                    const data = await api.quoteOrder({ city: shipping.city, coupon_code: code });
+                    state.quote = data;
+                    state.quoteError = null;
+                    state.couponCode = code;
+                    state.shipping = shipping;
+                    setCouponButtonState();
+                    setQuoteMessage(`Coupon ${code} applied.`, 'success');
+                    renderSummary();
+                    if (state.activeStep === 'review') renderReview();
+                } catch (error) {
+                    setQuoteMessage(error?.message || 'Coupon could not be applied.', 'error');
+                } finally {
+                    els.applyCoupon.disabled = false;
+                }
+            });
+            els.couponInput.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter' && !state.couponCode) {
+                    event.preventDefault();
+                    els.applyCoupon.click();
+                }
+            });
+
+            // Kick off the initial quote for the default selected address.
+            if (state.selectedAddressId) {
+                const initial = currentShipping();
+                if (initial.city) refreshQuote();
+            }
         }
-        }
+
+        boot();
     </script>
 </body>
 </html>

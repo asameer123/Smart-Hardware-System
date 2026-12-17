@@ -2,7 +2,7 @@
 
 **Document owner:** Engineering
 **Date:** 2026-12-17
-**Status:** Phase 0 (Audit & Architecture) complete — implementation phases not started
+**Status:** Phases 0–4 complete (Phase 4 storefront migration browser-verified 2026-12-17); Phase 5 (React CRM) next. Phase 3 live sandbox E2E remains BLOCKED on merchant credentials
 **Companion docs:** [IMPLEMENTATION_CHECKLIST.md](IMPLEMENTATION_CHECKLIST.md) · [QA_REPORT.md](QA_REPORT.md) · [README.md](README.md) · [docs/api-spec.md](docs/api-spec.md)
 
 ---
@@ -384,6 +384,13 @@ A phase is complete only when its exit criteria have **executed and passed** (re
   reservation, rollback; no order marked paid without verified server response.
 
 ### Phase 4 — Storefront migration to real API + premium UX
+**Status: COMPLETE (2026-12-17).** All 11 storefront pages run on the real API; mock data
+removed (`mock-data.js` deleted). Evidence: 16 new backend tests + 276/276 full suite PASS,
+JS syntax clean, Chrome CDP browser probes 16/16 PASS (register → wishlist → cart → profile
+address → COD checkout → confirmation → my-orders). One real bug found by probing (homepage
+settled-result check) was fixed and re-verified. Remaining Phase-4-adjacent gaps are tracked in
+`QA_REPORT.md` (ad-hoc CDP script not yet a committed Playwright suite; coupon/invoice/recently
+-viewed not browser-asserted). Details: `IMPLEMENTATION_CHECKLIST.md` Phase 4.
 - Replace mock auth with API; profile, addresses, orders, wishlist, notifications server-backed.
 - Products listing/detail/home consume API (shapes aligned), filters/pagination/ordering real,
   gallery/zoom, variants, reviews, related, search.

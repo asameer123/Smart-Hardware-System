@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2720%27 fill=%27%23F26A1B%27/%3E%3Ctext x=%2750%27 y=%2768%27 font-size=%2752%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27Arial%27 font-weight=%27bold%27%3ESH%3C/text%3E%3C/svg%3E">
     <title>Wishlist — Smart Hardware</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,6 +14,7 @@
     <link rel="stylesheet" href="../assets/css/components.css">
     <link rel="stylesheet" href="../assets/css/layout.css">
     <link rel="stylesheet" href="../assets/css/wishlist.css">
+    <link rel="stylesheet" href="../assets/css/phase4.css">
 </head>
 <body>
     <div id="site-header"></div>
@@ -22,14 +24,14 @@
             <div class="wishlist-header">
                 <div class="section-eyebrow">
                     <span class="material-symbols-outlined">favorite</span>
-                    Saved For Later
+                    Saved for later
                 </div>
                 <h1 class="section-title">My Wishlist</h1>
                 <p class="wishlist-count" id="wishlist-count"></p>
             </div>
 
             <div class="wishlist-grid" id="wishlist-grid">
-                <!-- Wishlist items loaded via JS -->
+                <div class="card wishlist-empty" style="padding:var(--space-6)"><div class="skeleton" style="height:260px"></div></div>
             </div>
         </div>
     </main>
@@ -39,76 +41,92 @@
     <script type="module">
         import { initLayout } from '../assets/js/header.js';
         import { requireAuthPage } from '../assets/js/auth-guard.js';
-        import api from '../assets/js/api.js';
-        import { getWishlist, removeFromWishlist, updateWishlistBadge } from '../assets/js/wishlist.js';
+        import {
+            getWishlistItems, loadWishlist, removeFromWishlist, syncWishlistButtons,
+        } from '../assets/js/wishlist.js';
         import { renderProductCard } from '../assets/js/product-card.js';
-        import { showToast } from '../assets/js/utils.js';
-        import { addToCart, updateCartBadge } from '../assets/js/cart.js';
+        import { escapeHtml, productDisplayName, showToast } from '../assets/js/utils.js';
 
-        // A wishlist is saved per customer.
-        if (requireAuthPage('wishlist.html')) {
+        const grid = document.getElementById('wishlist-grid');
+        const countNode = document.getElementById('wishlist-count');
+        let ready = false;
 
-        initLayout();
-
-        async function loadWishlist() {
-            const grid = document.getElementById('wishlist-grid');
-            const wishlist = getWishlist();
-
-            document.getElementById('wishlist-count').textContent = wishlist.length
-                ? `${wishlist.length} item${wishlist.length > 1 ? 's' : ''} saved`
+        function renderWishlist() {
+            const items = getWishlistItems();
+            const count = items.length;
+            countNode.textContent = count
+                ? `${count} ${count === 1 ? 'product' : 'products'} saved`
                 : '';
 
-            if (wishlist.length === 0) {
+            if (!count) {
                 grid.innerHTML = `
-                    <div class="empty-state" style="grid-column:1/-1">
-                        <div class="empty-state-icon">
-                            <span class="material-symbols-outlined">favorite</span>
-                        </div>
-                        <h3 class="empty-state-title">Your wishlist is empty</h3>
-                        <p class="empty-state-text">Save items you love and buy them later. Tap the heart on any product to add it here.</p>
-                        <a href="products.html" class="btn btn-primary">Browse Products</a>
+                    <div class="state-card wishlist-empty">
+                        <span class="material-symbols-outlined">favorite_border</span>
+                        <h3>Your wishlist is empty</h3>
+                        <p>Save products you want to buy later. Tap the heart on any product to add it here.</p>
+                        <a href="products.html" class="btn btn-primary">Browse products</a>
                     </div>
                 `;
                 return;
             }
 
-            try {
-                const products = await Promise.all(wishlist.map(id => api.getProduct(id)));
-                const valid = products.filter(Boolean);
-
-                grid.innerHTML = valid.map(product => `
-                    <div class="wishlist-item" data-product-id="${product.id}">
-                        ${renderProductCard(product)}
-                        <button class="btn btn-ghost btn-sm wishlist-remove" onclick="window.removeWishlistItem(${product.id})">
+            grid.innerHTML = items.map((item) => {
+                const product = item.product;
+                const id = Number(product.id);
+                return `
+                    <div class="wishlist-item" data-product-id="${id}">
+                        ${renderProductCard(product, { view: 'grid' })}
+                        <button type="button" class="btn btn-ghost btn-sm wishlist-remove" data-remove-wishlist="${id}">
                             <span class="material-symbols-outlined">close</span>
-                            Remove
+                            <span>Remove from wishlist</span>
                         </button>
                     </div>
-                `).join('');
-            } catch (err) {
-                grid.innerHTML = '<p>Failed to load wishlist.</p>';
-            }
+                `;
+            }).join('');
+
+            syncWishlistButtons();
+
+            grid.querySelectorAll('[data-remove-wishlist]').forEach((button) => {
+                button.addEventListener('click', async () => {
+                    const id = Number(button.dataset.removeWishlist);
+                    button.disabled = true;
+                    try {
+                        const stillSaved = await removeFromWishlist(id);
+                        if (!stillSaved) showToast('Removed from wishlist.', 'success');
+                        renderWishlist();
+                    } catch (error) {
+                        showToast(error?.message || 'Could not remove this product from your wishlist.', 'error');
+                        button.disabled = false;
+                    }
+                });
+            });
         }
 
-        window.removeWishlistItem = function(productId) {
-            removeFromWishlist(productId);
-            updateWishlistBadge();
-            loadWishlist();
-            showToast('Removed from wishlist', 'info');
-        };
-
-        window.addToCartHandler = async function(productId) {
+        async function boot() {
+            await initLayout('wishlist');
+            if (!requireAuthPage()) return;
             try {
-                await addToCart(productId, 1);
-                updateCartBadge();
-                showToast('Added to cart!', 'success');
-            } catch (err) {
-                showToast('Failed to add to cart', 'error');
+                await loadWishlist({ force: true });
+                ready = true;
+                renderWishlist();
+            } catch (error) {
+                grid.innerHTML = `
+                    <div class="state-card error-state wishlist-empty">
+                        <span class="material-symbols-outlined">cloud_off</span>
+                        <h3>Could not load your wishlist</h3>
+                        <p>${escapeHtml(error?.message || 'Please try again.')}</p>
+                        <button type="button" class="btn btn-primary" id="retry-wishlist">Retry</button>
+                    </div>
+                `;
+                grid.querySelector('#retry-wishlist')?.addEventListener('click', boot);
             }
-        };
 
-        loadWishlist();
+            window.addEventListener('wishlist:updated', () => {
+                if (ready) renderWishlist();
+            });
         }
+
+        boot();
     </script>
 </body>
 </html>

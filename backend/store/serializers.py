@@ -10,12 +10,13 @@ from django.db.models import Q
 from django.utils import timezone
 
 from .models import (
-    Banner, Brand, Cart, Category, CustomerActivity, CustomerProfile, Notification,
-    Order, OrderItem, OrderNote, OrderStatusHistory, Payment, Product,
+    Banner, Brand, Cart, Category, CustomerActivity, CustomerAddress, CustomerProfile,
+    Notification, Order, OrderItem, OrderNote, OrderStatusHistory, Payment, Product,
     ProductImage, ProductReview, ProductVariant, ShippingZone, StorefrontSettings,
     WishlistItem,
 )
 from .services.pricing import money
+from .services.product_cards import resolve_card_config
 from .validators import (
     validate_google_email, validate_nepali_phone, validate_password_strength,
 )
@@ -163,6 +164,53 @@ class LoginSerializer(TokenObtainPairSerializer):
         return data
 
 
+class PasswordChangeSerializer(serializers.Serializer):
+    current_password = serializers.CharField(write_only=True, trim_whitespace=False)
+    new_password = serializers.CharField(write_only=True, trim_whitespace=False)
+    confirm_password = serializers.CharField(write_only=True, trim_whitespace=False)
+
+    def validate(self, attrs):
+        if attrs['new_password'] != attrs['confirm_password']:
+            raise serializers.ValidationError({'confirm_password': ['Passwords do not match.']})
+        return attrs
+
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    uid = serializers.CharField(max_length=200)
+    token = serializers.CharField(max_length=200)
+    new_password = serializers.CharField(write_only=True, trim_whitespace=False)
+    confirm_password = serializers.CharField(write_only=True, trim_whitespace=False)
+
+    def validate(self, attrs):
+        if attrs['new_password'] != attrs['confirm_password']:
+            raise serializers.ValidationError({'confirm_password': ['Passwords do not match.']})
+        return attrs
+
+
+class CustomerAddressSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CustomerAddress
+        fields = [
+            'id', 'label', 'full_name', 'phone', 'address', 'city',
+            'landmark', 'is_default', 'created_at',
+        ]
+        read_only_fields = ['id', 'created_at']
+
+    def validate_phone(self, value):
+        try:
+            return validate_nepali_phone(value)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(list(exc.messages))
+
+    def validate_label(self, value):
+        value = str(value or '').strip()
+        return value or 'Home'
+
+
 # ---------------------------------------------------------------------------
 # Catalog (public — never exposes cost_price or supplier contacts)
 # ---------------------------------------------------------------------------
@@ -225,6 +273,7 @@ class ProductListSerializer(serializers.ModelSerializer):
     selling_price = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
     discount_percent = serializers.IntegerField(read_only=True, allow_null=True)
     stock_status = serializers.CharField(read_only=True)
+    card_config = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
@@ -233,7 +282,15 @@ class ProductListSerializer(serializers.ModelSerializer):
             'price', 'old_price', 'discount_price', 'selling_price', 'discount_percent',
             'category', 'brand', 'image', 'is_active', 'is_featured', 'is_bestseller',
             'stock_quantity', 'stock_status', 'rating', 'review_count', 'created_at',
+            'card_config',
         ]
+
+    def get_card_config(self, obj):
+        cache = self.context.setdefault('_card_config_cache', {})
+        key = obj.pk if obj.pk is not None else id(obj)
+        if key not in cache:
+            cache[key] = resolve_card_config(obj)
+        return cache[key]
 
 
 class PublicReviewSerializer(serializers.ModelSerializer):

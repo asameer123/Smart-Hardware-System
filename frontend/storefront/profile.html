@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2720%27 fill=%27%23F26A1B%27/%3E%3Ctext x=%2750%27 y=%2768%27 font-size=%2752%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27Arial%27 font-weight=%27bold%27%3ESH%3C/text%3E%3C/svg%3E">
     <title>My Profile — Smart Hardware</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,111 +14,164 @@
     <link rel="stylesheet" href="../assets/css/components.css">
     <link rel="stylesheet" href="../assets/css/layout.css">
     <link rel="stylesheet" href="../assets/css/profile.css">
+    <link rel="stylesheet" href="../assets/css/phase4.css">
 </head>
 <body>
     <div id="site-header"></div>
 
     <main class="profile-page">
         <div class="container">
-            <div class="profile-header">
-                <div class="profile-avatar">
-                    <span class="material-symbols-outlined">person</span>
-                </div>
-                <div class="profile-info">
-                    <h1 id="profile-name">Anil Sharma</h1>
-                    <p id="profile-email">anil@example.com</p>
-                    <span class="badge badge-confirmed">Contractor Pro Tier</span>
-                </div>
+            <div id="profile-loading" class="panel-card">
+                <div class="loading-inline"><span class="material-symbols-outlined spin">progress_activity</span> Loading your account…</div>
             </div>
 
-            <div class="profile-grid">
-                <!-- Account Details -->
-                <div class="profile-section card">
-                    <h3>Account Details</h3>
-                    <div class="profile-field">
-                        <label>Full Name</label>
-                        <span id="detail-name">Anil Sharma</span>
-                    </div>
-                    <div class="profile-field">
-                        <label>Email</label>
-                        <span id="detail-email">anil@example.com</span>
-                    </div>
-                    <div class="profile-field">
-                        <label>Phone</label>
-                        <span id="detail-phone">9841234567</span>
-                    </div>
-                    <div class="profile-field">
-                        <label>Account Type</label>
-                        <span>Commercial Contractor</span>
-                    </div>
-                </div>
+            <div id="profile-error" class="hidden"></div>
 
-                <!-- Saved Addresses -->
-                <div class="profile-section card">
-                    <h3>Saved Job Sites</h3>
-                    <div class="saved-address-list">
-                        <div class="saved-address-item">
-                            <div class="saved-address-info">
-                                <strong>Kathmandu Metro Hub - Yard 4B</strong>
-                                <span>House 12, Street 5, New Road, Kathmandu</span>
-                                <span>9841234567</span>
-                            </div>
-                            <span class="badge" style="background:var(--color-primary);color:#fff">Default</span>
-                        </div>
-                        <div class="saved-address-item">
-                            <div class="saved-address-info">
-                                <strong>Budhanilkantha Warehouse</strong>
-                                <span>Plot 45, Budhanilkantha, Kathmandu</span>
-                                <span>9833456789</span>
-                            </div>
-                        </div>
+            <div id="profile-content" class="hidden">
+                <div class="profile-header">
+                    <div class="profile-avatar">
+                        <span class="material-symbols-outlined">person</span>
                     </div>
-                    <button class="btn btn-outline btn-sm" style="margin-top:var(--space-4)">
-                        <span class="material-symbols-outlined">add</span>
-                        Add New Address
-                    </button>
-                </div>
-
-                <!-- Order Stats -->
-                <div class="profile-section card">
-                    <h3>Order Summary</h3>
-                    <div class="stats-grid">
-                        <div class="stat-item">
-                            <span class="stat-value">5</span>
-                            <span class="stat-label">Total Orders</span>
-                        </div>
-                        <div class="stat-item">
-                            <span class="stat-value">NPR 45,250</span>
-                            <span class="stat-label">Total Spent</span>
-                        </div>
-                        <div class="stat-item">
-                            <span class="stat-value">2</span>
-                            <span class="stat-label">Active Quotes</span>
+                    <div class="profile-info">
+                        <h1 id="profile-name">My account</h1>
+                        <p id="profile-email"></p>
+                        <div class="order-actions" style="margin-top:var(--space-2)">
+                            <span class="badge badge-confirmed" id="profile-role-badge">Customer</span>
+                            <a href="my-orders.html" class="btn btn-outline btn-sm">My Orders</a>
+                            <a href="wishlist.html" class="btn btn-outline btn-sm">Wishlist</a>
                         </div>
                     </div>
                 </div>
 
-                <!-- Trade Credit -->
-                <div class="profile-section card">
-                    <h3>Trade Credit</h3>
-                    <div class="credit-info">
-                        <div class="credit-status">
-                            <span class="material-symbols-outlined" style="color:var(--color-success)">verified</span>
-                            <div>
-                                <strong>Net-30 Account Active</strong>
-                                <p>Credit limit: NPR 500,000</p>
+                <div class="profile-grid">
+                    <!-- Account details -->
+                    <section class="profile-section card" aria-labelledby="account-details-heading">
+                        <h3 id="account-details-heading">Account details</h3>
+                        <form id="account-form" novalidate>
+                            <div class="form-grid-2">
+                                <div class="input-group">
+                                    <label class="input-label" for="account-name">Full name</label>
+                                    <input type="text" class="input-field" id="account-name" autocomplete="name" required>
+                                    <span class="field-error" id="account-name-error"></span>
+                                </div>
+                                <div class="input-group">
+                                    <label class="input-label" for="account-email">Email</label>
+                                    <input type="email" class="input-field" id="account-email" disabled>
+                                    <p class="input-hint">Email is used to sign in and cannot be changed here.</p>
+                                </div>
+                                <div class="input-group">
+                                    <label class="input-label" for="account-phone">Phone</label>
+                                    <input type="tel" inputmode="numeric" class="input-field" id="account-phone" placeholder="98XXXXXXXX or 01-XXXXXXX" autocomplete="tel-national">
+                                    <span class="field-error" id="account-phone-error"></span>
+                                </div>
+                                <div class="input-group">
+                                    <label class="input-label" for="account-city">City</label>
+                                    <input type="text" class="input-field" id="account-city" autocomplete="address-level2">
+                                </div>
+                                <div class="input-group" style="grid-column:1/-1">
+                                    <label class="input-label" for="account-address">Default address line</label>
+                                    <input type="text" class="input-field" id="account-address" autocomplete="street-address" placeholder="House, street, area">
+                                </div>
                             </div>
+                            <div class="form-alert success hidden" id="account-success" role="status"></div>
+                            <div class="form-alert error hidden" id="account-error" role="alert"></div>
+                            <button type="submit" class="btn btn-primary" id="account-save-btn">Save changes</button>
+                        </form>
+                    </section>
+
+                    <!-- Saved addresses -->
+                    <section class="profile-section card" aria-labelledby="addresses-heading">
+                        <div class="panel-card-header">
+                            <h3 id="addresses-heading">Saved addresses</h3>
+                            <button type="button" class="btn btn-outline btn-sm" id="add-address-btn">
+                                <span class="material-symbols-outlined">add</span>
+                                Add address
+                            </button>
                         </div>
-                        <div class="credit-usage">
-                            <div class="credit-usage-header">
-                                <span>Credit Used</span>
-                                <span>NPR 45,250 / NPR 500,000</span>
+                        <div id="addresses-loading" class="loading-inline"><span class="material-symbols-outlined spin">progress_activity</span> Loading addresses…</div>
+                        <div class="saved-address-list" id="saved-address-list"></div>
+                        <div class="form-alert error hidden" id="addresses-error" role="alert"></div>
+
+                        <form id="address-form" class="profile-address-form hidden" novalidate>
+                            <h4 id="address-form-title" style="margin-bottom:var(--space-3)">Add address</h4>
+                            <input type="hidden" id="address-id">
+                            <div class="form-grid-2">
+                                <div class="input-group">
+                                    <label class="input-label" for="addr-label">Label</label>
+                                    <input type="text" class="input-field" id="addr-label" placeholder="Home, Office, Site…" maxlength="50">
+                                </div>
+                                <div class="input-group">
+                                    <label class="input-label" for="addr-full-name">Full name</label>
+                                    <input type="text" class="input-field" id="addr-full-name" autocomplete="name" required>
+                                    <span class="field-error" id="addr-full-name-error"></span>
+                                </div>
+                                <div class="input-group">
+                                    <label class="input-label" for="addr-phone">Phone</label>
+                                    <input type="tel" inputmode="numeric" class="input-field" id="addr-phone" placeholder="98XXXXXXXX or 01-XXXXXXX" autocomplete="tel-national" required>
+                                    <span class="field-error" id="addr-phone-error"></span>
+                                </div>
+                                <div class="input-group">
+                                    <label class="input-label" for="addr-city">City</label>
+                                    <input type="text" class="input-field" id="addr-city" autocomplete="address-level2" required>
+                                    <span class="field-error" id="addr-city-error"></span>
+                                </div>
+                                <div class="input-group" style="grid-column:1/-1">
+                                    <label class="input-label" for="addr-address">Address</label>
+                                    <input type="text" class="input-field" id="addr-address" autocomplete="street-address" placeholder="House, street, area (not the city)" required>
+                                    <span class="field-error" id="addr-address-error"></span>
+                                </div>
+                                <div class="input-group" style="grid-column:1/-1">
+                                    <label class="input-label" for="addr-landmark">Landmark (optional)</label>
+                                    <input type="text" class="input-field" id="addr-landmark" placeholder="Near…">
+                                </div>
+                                <div style="grid-column:1/-1">
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="addr-default">
+                                        <span>Use as default address</span>
+                                    </label>
+                                </div>
                             </div>
-                            <div class="progress-bar">
-                                <div class="progress-bar-fill" style="width:9%"></div>
+                            <div class="form-alert error hidden" id="address-form-error" role="alert"></div>
+                            <div class="profile-address-actions">
+                                <button type="submit" class="btn btn-primary btn-sm" id="address-save-btn">Save address</button>
+                                <button type="button" class="btn btn-secondary btn-sm" id="address-cancel-btn">Cancel</button>
                             </div>
+                        </form>
+                    </section>
+
+                    <!-- Account summary -->
+                    <section class="profile-section card" aria-labelledby="summary-heading">
+                        <h3 id="summary-heading">Order summary</h3>
+                        <div class="stats-grid" id="order-stats">
+                            <div class="stat-item"><span class="stat-value">—</span><span class="stat-label">Loading…</span></div>
                         </div>
-                    </div>
+                    </section>
+
+                    <!-- Change password -->
+                    <section class="profile-section card" aria-labelledby="password-heading">
+                        <h3 id="password-heading">Change password</h3>
+                        <form id="password-form" novalidate>
+                            <div class="input-group">
+                                <label class="input-label" for="current-password">Current password</label>
+                                <input type="password" class="input-field" id="current-password" autocomplete="current-password" required>
+                                <span class="field-error" id="current-password-error"></span>
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label" for="new-password">New password</label>
+                                <input type="password" class="input-field" id="new-password" autocomplete="new-password" required>
+                                <p class="input-hint">At least 8 characters with uppercase, lowercase and a number.</p>
+                                <span class="field-error" id="new-password-error"></span>
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label" for="confirm-new-password">Confirm new password</label>
+                                <input type="password" class="input-field" id="confirm-new-password" autocomplete="new-password" required>
+                                <span class="field-error" id="confirm-new-password-error"></span>
+                            </div>
+                            <div class="form-alert success hidden" id="password-success" role="status"></div>
+                            <div class="form-alert error hidden" id="password-error" role="alert"></div>
+                            <button type="submit" class="btn btn-primary" id="password-save-btn">Update password</button>
+                        </form>
+                    </section>
                 </div>
             </div>
         </div>
@@ -127,20 +181,413 @@
 
     <script type="module">
         import { initLayout } from '../assets/js/header.js';
+        import api from '../assets/js/api.js';
         import { requireAuthPage } from '../assets/js/auth-guard.js';
+        import {
+            confirmDialog, escapeHtml, isValidPassword, phoneErrorMessage, showToast,
+        } from '../assets/js/utils.js';
 
-        // Account details are personal — sign in first.
-        if (requireAuthPage('profile.html')) {
+        const els = {
+            loading: document.getElementById('profile-loading'),
+            error: document.getElementById('profile-error'),
+            content: document.getElementById('profile-content'),
+            accountForm: document.getElementById('account-form'),
+            accountName: document.getElementById('account-name'),
+            accountEmail: document.getElementById('account-email'),
+            accountPhone: document.getElementById('account-phone'),
+            accountCity: document.getElementById('account-city'),
+            accountAddress: document.getElementById('account-address'),
+            accountError: document.getElementById('account-error'),
+            accountSuccess: document.getElementById('account-success'),
+            accountSave: document.getElementById('account-save-btn'),
+            addressList: document.getElementById('saved-address-list'),
+            addressesLoading: document.getElementById('addresses-loading'),
+            addressesError: document.getElementById('addresses-error'),
+            addAddressBtn: document.getElementById('add-address-btn'),
+            addressForm: document.getElementById('address-form'),
+            addressFormTitle: document.getElementById('address-form-title'),
+            addressFormError: document.getElementById('address-form-error'),
+            addressSaveBtn: document.getElementById('address-save-btn'),
+            addressCancelBtn: document.getElementById('address-cancel-btn'),
+            orderStats: document.getElementById('order-stats'),
+            passwordForm: document.getElementById('password-form'),
+            passwordSuccess: document.getElementById('password-success'),
+            passwordError: document.getElementById('password-error'),
+            passwordSave: document.getElementById('password-save-btn'),
+        };
 
-        initLayout();
+        const state = {
+            user: null,
+            addresses: [],
+            editingAddressId: null,
+            addressSubmitting: false,
+        };
 
-        // Populate from localStorage
-        const userName = localStorage.getItem('user_name');
-        if (userName) {
-            document.getElementById('profile-name').textContent = userName;
-            document.getElementById('detail-name').textContent = userName;
+        function show(el, message) {
+            el.textContent = message;
+            el.classList.remove('hidden');
         }
+        function hide(el) {
+            el.textContent = '';
+            el.classList.add('hidden');
         }
+
+        function roleLabel(role) {
+            const labels = {
+                customer: 'Customer', owner: 'Owner', store_admin: 'Store admin',
+                store_manager: 'Store manager', product_manager: 'Product manager',
+                inventory_manager: 'Inventory manager', sales_manager: 'Sales manager',
+                support: 'Support', accountant: 'Accountant',
+            };
+            return labels[role] || (role ? String(role).replace(/_/g, ' ') : 'Customer');
+        }
+
+        function renderProfile() {
+            const user = state.user || {};
+            document.getElementById('profile-name').textContent = user.name || 'My account';
+            document.getElementById('profile-email').textContent = user.email || '';
+            document.getElementById('profile-role-badge').textContent = roleLabel(user.role);
+            els.accountName.value = user.name || '';
+            els.accountEmail.value = user.email || '';
+            els.accountPhone.value = user.phone || '';
+            els.accountCity.value = user.city || '';
+            els.accountAddress.value = user.address || '';
+        }
+
+        // -------------------------------------------------------------------
+        // Account details
+        // -------------------------------------------------------------------
+        els.accountForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            hide(els.accountError);
+            hide(els.accountSuccess);
+            document.getElementById('account-name-error').textContent = '';
+            document.getElementById('account-phone-error').textContent = '';
+            const name = els.accountName.value.trim();
+            const phone = els.accountPhone.value.trim();
+            let valid = true;
+            if (!name) {
+                document.getElementById('account-name-error').textContent = 'Full name is required.';
+                valid = false;
+            }
+            if (phone) {
+                const phoneProblem = phoneErrorMessage(phone);
+                if (phoneProblem) {
+                    document.getElementById('account-phone-error').textContent = phoneProblem;
+                    valid = false;
+                }
+            }
+            if (!valid) return;
+            els.accountSave.disabled = true;
+            els.accountSave.textContent = 'Saving…';
+            try {
+                const updated = await api.updateMe({
+                    name, phone, city: els.accountCity.value.trim(), address: els.accountAddress.value.trim(),
+                });
+                state.user = updated;
+                renderProfile();
+                show(els.accountSuccess, 'Account details updated.');
+                const headerName = document.getElementById('header-user-name');
+                if (headerName) headerName.textContent = updated.name || updated.email || '';
+                showToast('Profile updated.', 'success');
+            } catch (error) {
+                const fields = error?.fields || {};
+                const nameMsg = Array.isArray(fields.name) ? fields.name[0] : fields.name;
+                const phoneMsg = Array.isArray(fields.phone) ? fields.phone[0] : fields.phone;
+                if (nameMsg) document.getElementById('account-name-error').textContent = nameMsg;
+                if (phoneMsg) document.getElementById('account-phone-error').textContent = phoneMsg;
+                show(els.accountError, error?.message || 'Could not update your account.');
+            } finally {
+                els.accountSave.disabled = false;
+                els.accountSave.textContent = 'Save changes';
+            }
+        });
+
+        // -------------------------------------------------------------------
+        // Saved addresses
+        // -------------------------------------------------------------------
+        function resetAddressForm() {
+            state.editingAddressId = null;
+            els.addressForm.reset();
+            document.getElementById('address-id').value = '';
+            ['addr-full-name-error', 'addr-phone-error', 'addr-city-error', 'addr-address-error'].forEach((id) => {
+                document.getElementById(id).textContent = '';
+            });
+            hide(els.addressFormError);
+        }
+
+        function openAddressForm(address = null) {
+            resetAddressForm();
+            if (address) {
+                state.editingAddressId = address.id;
+                document.getElementById('address-form-title').textContent = 'Edit address';
+                document.getElementById('address-id').value = String(address.id);
+                document.getElementById('addr-label').value = address.label || '';
+                document.getElementById('addr-full-name').value = address.full_name || '';
+                document.getElementById('addr-phone').value = address.phone || '';
+                document.getElementById('addr-city').value = address.city || '';
+                document.getElementById('addr-address').value = address.address || '';
+                document.getElementById('addr-landmark').value = address.landmark || '';
+                document.getElementById('addr-default').checked = !!address.is_default;
+            } else {
+                document.getElementById('address-form-title').textContent = 'Add address';
+                document.getElementById('addr-label').value = '';
+                document.getElementById('addr-full-name').value = state.user?.name || '';
+                document.getElementById('addr-phone').value = state.user?.phone || '';
+                document.getElementById('addr-city').value = state.user?.city || '';
+                document.getElementById('addr-address').value = state.user?.address || '';
+                document.getElementById('addr-default').checked = state.addresses.length === 0;
+            }
+            els.addressForm.classList.remove('hidden');
+            els.addressForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            document.getElementById('addr-label').focus();
+        }
+
+        function closeAddressForm() {
+            resetAddressForm();
+            els.addressForm.classList.add('hidden');
+        }
+
+        function renderAddresses() {
+            els.addressesLoading.classList.add('hidden');
+            const addresses = state.addresses;
+            if (!addresses.length) {
+                els.addressList.innerHTML = `
+                    <div class="saved-address-empty">
+                        No saved addresses yet. Add one so checkout is faster next time.
+                    </div>
+                `;
+                return;
+            }
+            els.addressList.innerHTML = addresses.map((address) => `
+                <div class="saved-address-item" data-address-id="${escapeHtml(address.id)}">
+                    <div class="saved-address-info">
+                        <strong>${escapeHtml(address.label || 'Address')}${address.is_default ? '<span class="saved-address-badge">Default</span>' : ''}</strong>
+                        <span>${escapeHtml(address.full_name)} · ${escapeHtml(address.phone)}</span>
+                        <span>${escapeHtml([address.address, address.landmark, address.city].filter(Boolean).join(', '))}</span>
+                    </div>
+                    <div class="profile-address-actions" style="margin-top:0">
+                        <button type="button" class="btn btn-outline btn-sm" data-address-action="edit">Edit</button>
+                        ${address.is_default ? '' : '<button type="button" class="btn btn-secondary btn-sm" data-address-action="default">Set default</button>'}
+                        <button type="button" class="btn btn-ghost btn-sm text-danger" data-address-action="delete">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+
+            els.addressList.querySelectorAll('[data-address-action]').forEach((button) => {
+                button.addEventListener('click', async () => {
+                    const id = button.closest('[data-address-id]')?.getAttribute('data-address-id');
+                    const address = state.addresses.find((item) => String(item.id) === String(id));
+                    if (!address) return;
+                    const action = button.dataset.addressAction;
+                    if (action === 'edit') {
+                        openAddressForm(address);
+                        return;
+                    }
+                    if (action === 'default') {
+                        button.disabled = true;
+                        try {
+                            await api.updateAddress(address.id, { is_default: true });
+                            await loadAddresses();
+                            showToast('Default address updated.', 'success');
+                        } catch (error) {
+                            showToast(error?.message || 'Could not update the default address.', 'error');
+                            button.disabled = false;
+                        }
+                        return;
+                    }
+                    if (action === 'delete') {
+                        const confirmed = await confirmDialog('Delete this address?', 'This saved address will be removed from your account.', { confirmText: 'Delete address' });
+                        if (!confirmed) return;
+                        button.disabled = true;
+                        try {
+                            await api.deleteAddress(address.id);
+                            if (String(state.editingAddressId) === String(address.id)) closeAddressForm();
+                            await loadAddresses();
+                            showToast('Address removed.', 'success');
+                        } catch (error) {
+                            showToast(error?.message || 'Could not delete the address.', 'error');
+                            button.disabled = false;
+                        }
+                    }
+                });
+            });
+        }
+
+        async function loadAddresses() {
+            hide(els.addressesError);
+            els.addressesLoading.classList.remove('hidden');
+            try {
+                const response = await api.getAddresses();
+                state.addresses = Array.isArray(response) ? response : (response?.results || []);
+                renderAddresses();
+            } catch (error) {
+                els.addressesLoading.classList.add('hidden');
+                show(els.addressesError, error?.message || 'Could not load saved addresses.');
+                els.addressList.innerHTML = '';
+            }
+        }
+
+        els.addAddressBtn.addEventListener('click', () => {
+            if (!els.addressForm.classList.contains('hidden') && !state.editingAddressId) {
+                closeAddressForm();
+                return;
+            }
+            openAddressForm();
+        });
+        els.addressCancelBtn.addEventListener('click', closeAddressForm);
+
+        els.addressForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            if (state.addressSubmitting) return;
+            hide(els.addressFormError);
+            ['addr-full-name-error', 'addr-phone-error', 'addr-city-error', 'addr-address-error'].forEach((id) => {
+                document.getElementById(id).textContent = '';
+            });
+            const payload = {
+                label: document.getElementById('addr-label').value.trim() || 'Home',
+                full_name: document.getElementById('addr-full-name').value.trim(),
+                phone: document.getElementById('addr-phone').value.trim(),
+                address: document.getElementById('addr-address').value.trim(),
+                city: document.getElementById('addr-city').value.trim(),
+                landmark: document.getElementById('addr-landmark').value.trim(),
+                is_default: document.getElementById('addr-default').checked,
+            };
+            let valid = true;
+            if (!payload.full_name) { document.getElementById('addr-full-name-error').textContent = 'Full name is required.'; valid = false; }
+            const phoneProblem = phoneErrorMessage(payload.phone);
+            if (phoneProblem) { document.getElementById('addr-phone-error').textContent = phoneProblem; valid = false; }
+            if (!payload.address) { document.getElementById('addr-address-error').textContent = 'Address is required.'; valid = false; }
+            if (!payload.city) { document.getElementById('addr-city-error').textContent = 'City is required.'; valid = false; }
+            if (!valid) return;
+
+            state.addressSubmitting = true;
+            els.addressSaveBtn.disabled = true;
+            els.addressSaveBtn.textContent = 'Saving…';
+            try {
+                if (state.editingAddressId) {
+                    await api.updateAddress(state.editingAddressId, payload);
+                    showToast('Address updated.', 'success');
+                } else {
+                    await api.createAddress(payload);
+                    showToast('Address added.', 'success');
+                }
+                closeAddressForm();
+                await loadAddresses();
+            } catch (error) {
+                const fields = error?.fields || {};
+                const setField = (key, id) => {
+                    const value = Array.isArray(fields[key]) ? fields[key][0] : fields[key];
+                    if (value) {
+                        document.getElementById(id).textContent = String(value);
+                        return true;
+                    }
+                    return false;
+                };
+                const mapped = setField('full_name', 'addr-full-name-error') || setField('phone', 'addr-phone-error')
+                    || setField('address', 'addr-address-error') || setField('city', 'addr-city-error');
+                if (!mapped) show(els.addressFormError, error?.message || 'Could not save the address.');
+            } finally {
+                state.addressSubmitting = false;
+                els.addressSaveBtn.disabled = false;
+                els.addressSaveBtn.textContent = 'Save address';
+            }
+        });
+
+        // -------------------------------------------------------------------
+        // Order summary counts + password
+        // -------------------------------------------------------------------
+        async function loadOrderStats() {
+            try {
+                const [all, pending, delivered] = await Promise.all([
+                    api.getOrders({ page_size: 1 }),
+                    api.getOrders({ page_size: 1, status: 'pending' }),
+                    api.getOrders({ page_size: 1, status: 'delivered' }),
+                ]);
+                els.orderStats.innerHTML = `
+                    <div class="stat-item"><span class="stat-value">${Number(all?.count) || 0}</span><span class="stat-label">Total orders</span></div>
+                    <div class="stat-item"><span class="stat-value">${Number(pending?.count) || 0}</span><span class="stat-label">Pending orders</span></div>
+                    <div class="stat-item"><span class="stat-value">${Number(delivered?.count) || 0}</span><span class="stat-label">Delivered orders</span></div>
+                `;
+            } catch {
+                els.orderStats.innerHTML = `
+                    <div class="stat-item"><span class="stat-value">—</span><span class="stat-label">Order counts unavailable</span></div>
+                `;
+            }
+        }
+
+        els.passwordForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            hide(els.passwordError);
+            hide(els.passwordSuccess);
+            ['current-password-error', 'new-password-error', 'confirm-new-password-error'].forEach((id) => {
+                document.getElementById(id).textContent = '';
+            });
+            const current = document.getElementById('current-password').value;
+            const next = document.getElementById('new-password').value;
+            const confirm = document.getElementById('confirm-new-password').value;
+            let valid = true;
+            if (!current) { document.getElementById('current-password-error').textContent = 'Current password is required.'; valid = false; }
+            if (!isValidPassword(next)) {
+                document.getElementById('new-password-error').textContent = 'Use at least 8 characters with uppercase, lowercase and a number.';
+                valid = false;
+            }
+            if (next !== confirm) {
+                document.getElementById('confirm-new-password-error').textContent = 'Passwords do not match.';
+                valid = false;
+            }
+            if (!valid) return;
+            els.passwordSave.disabled = true;
+            els.passwordSave.textContent = 'Updating…';
+            try {
+                await api.changePassword({
+                    current_password: current,
+                    new_password: next,
+                    confirm_password: confirm,
+                });
+                els.passwordForm.reset();
+                show(els.passwordSuccess, 'Password updated successfully.');
+                showToast('Password updated.', 'success');
+            } catch (error) {
+                if (error?.code === 'INVALID_PASSWORD') {
+                    document.getElementById('current-password-error').textContent = error.message || 'Current password is incorrect.';
+                } else {
+                    const fields = error?.fields || {};
+                    const newMsg = Array.isArray(fields.new_password) ? fields.new_password[0] : fields.new_password;
+                    if (newMsg) document.getElementById('new-password-error').textContent = newMsg;
+                    else show(els.passwordError, error?.message || 'Could not update your password.');
+                }
+            } finally {
+                els.passwordSave.disabled = false;
+                els.passwordSave.textContent = 'Update password';
+            }
+        });
+
+        async function boot() {
+            await initLayout('profile');
+            if (!requireAuthPage()) return;
+            try {
+                state.user = await api.me();
+                els.loading.classList.add('hidden');
+                els.content.classList.remove('hidden');
+                renderProfile();
+                await Promise.allSettled([loadAddresses(), loadOrderStats()]);
+            } catch (error) {
+                els.loading.classList.add('hidden');
+                els.error.classList.remove('hidden');
+                els.error.innerHTML = `
+                    <div class="state-card error-state">
+                        <span class="material-symbols-outlined">cloud_off</span>
+                        <h3>Could not load your profile</h3>
+                        <p>${escapeHtml(error?.message || 'Please try again.')}</p>
+                        <button type="button" class="btn btn-primary" id="retry-profile">Retry</button>
+                    </div>
+                `;
+                els.error.querySelector('#retry-profile')?.addEventListener('click', () => window.location.reload());
+            }
+        }
+
+        boot();
     </script>
 </body>
 </html>

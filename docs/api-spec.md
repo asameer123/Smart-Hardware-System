@@ -346,20 +346,43 @@ subquery (no N+1).
 
 ---
 
-## 6. Not yet built / routed (future phases)
+## 6. Phase 4 storefront additions (executed)
 
-- Storefront migration to the real API (Phase 4): the static storefront still uses mock data/localStorage.
+- **Saved addresses:** `GET/POST /addresses/`, `GET/PATCH/DELETE /addresses/{id}/` (auth,
+  owner-scoped, max 20 → `ADDRESS_LIMIT`, first address auto-default, default promoted on
+  delete). Fields: `id,label,full_name,phone,address,city,landmark,is_default,created_at`;
+  phone validated as a Nepali number.
+- **Password flows:** `POST /auth/password/change/` (auth; `current_password`, `new_password`,
+  `confirm_password`), `POST /auth/password/reset/` (public; always generic 200 response;
+  emails a link to `{FRONTEND_URL}/storefront/reset-password.html?uid=&token=` when the account
+  exists), `POST /auth/password/reset/confirm/` (`uid`, `token`, `new_password`,
+  `confirm_password`; tokens single-use). Public registration remains Gmail-only; staff emails
+  are unrestricted.
+- **Product lists:** every list item now includes `card_config` — the published
+  `ProductCardSettings` resolution (global default merged with per-product override; unpublished
+  presets ignored; internal pricing such as `cost_price` never exposed). `?brand=` accepts
+  comma-separated ids (`brand=1,2`).
+- **Orders:** customer order list accepts `?status=<status>` (owner-scoped).
+- **Payment callbacks (browser):** when `Accept: text/html`, provider callbacks 302 to
+  `{FRONTEND_URL}/storefront/order-confirmation.html?order_id=<id>&payment=<outcome>`
+  (`success|failed|cancelled|pending`, `error` on verification failure); JSON/API clients keep
+  receiving the JSON result. `POST /payments/test/simulate/` (auth, owner-scoped, test-mode
+  only) applies a signed test result (`success|failed|cancelled`).
+- **Email config (env):** `EMAIL_BACKEND` (default console), `EMAIL_HOST`, `EMAIL_PORT`,
+  `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL`.
+
+## 7. Not yet built / routed (future phases)
+
 - React + TypeScript CRM frontend (Phase 5) covering the 12 modules.
 - Playwright E2E tests 1–25, responsive/accessibility QA and hardening (Phases 6–7).
-- Customer address CRUD endpoints, password-reset flow, email delivery, OpenAPI schema generation — not yet built.
+- OpenAPI schema generation — not yet built.
 - Live payment sandbox E2E with real Khalti/eSewa merchant keys — **BLOCKED** (no credentials; provider calls are tested with mocked HTTP).
 
 ---
 
-## 7. Verification snapshot (Phase 3, executed)
+## 8. Verification snapshot (Phase 4, executed)
 
-- `manage.py check` → clean.
-- `manage.py makemigrations --check --dry-run` → `No changes detected` (migrations `0001`–`0006`; `0006_payment_provider_choices` applied to the dev DB).
-- `manage.py test store` → **260 tests, all passing** (128 Phase 1 + 81 Phase 2 + 51 Phase 3 payment tests; see `QA_REPORT.md` §2.7).
-- Live probes against running dev server: 10/10 — `/payments/methods/` (200, no secrets, test mode off), anonymous initiate 401, test callback/webhook 404 while test mode off, Khalti unknown reference 404, eSewa missing `data` 400, CRM payments/refunds/settings 200, CRM reconcile 200; `expire_payments --dry-run` → 0 overdue orders.
-- Honest gaps: no live PostgreSQL run; no concurrency test; live Khalti/eSewa sandbox E2E and production-grade Khalti refund API validation blocked without credentials; Playwright/storefront/CRM UI E2E remain blocked for later phases.
+- `manage.py check` → clean; `makemigrations --check --dry-run` → no changes (still migrations `0001`–`0006`).
+- `manage.py test store.tests.test_storefront_phase4` → **16 tests, all passing**; full `manage.py test store` → **276 tests, all passing** (2026-12-17).
+- Browser verification (Chrome headless/CDP against the live dev servers, fresh profile): 16/16 checks PASS — home/product listing/detail, UI registration, wishlist, server cart, profile + saved-address create, COD checkout to confirmation, my-orders.
+- Honest gaps: live Khalti/eSewa sandbox E2E still **BLOCKED** on credentials; no live PostgreSQL/concurrency run; Playwright E2E 1–25 not yet scaffolded (Phase 6); password-reset email delivery needs production SMTP env (console backend by default locally).

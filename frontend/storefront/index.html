@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart Hardware — Everything you need to build, fix and power up</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2720%27 fill=%27%23F26A1B%27/%3E%3Ctext x=%2750%27 y=%2768%27 font-size=%2752%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27Arial%27 font-weight=%27bold%27%3ESH%3C/text%3E%3C/svg%3E">
+    <title>Smart Hardware — Online Hardware Store</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -13,234 +14,155 @@
     <link rel="stylesheet" href="../assets/css/components.css">
     <link rel="stylesheet" href="../assets/css/layout.css">
     <link rel="stylesheet" href="../assets/css/home.css">
+    <link rel="stylesheet" href="../assets/css/phase4.css">
 </head>
 <body>
     <div id="site-header"></div>
 
     <main>
-        <!-- Hero Section -->
-        <section class="hero">
+        <!-- Hero -->
+        <section class="hero" data-section="hero" id="hero-section">
             <div class="container">
                 <div class="hero-grid">
-                    <div class="hero-content">
-                        <div class="hero-badge">
-                            <span class="hero-badge-dot"></span>
-                            <span>Direct Yard Dispatch • Kathmandu Hub</span>
-                        </div>
-                        <h1>Everything you need to <span class="text-primary">build, fix</span> and power up.</h1>
-                        <p>Quality Hardware, Fast Delivery</p>
-                        <div class="hero-actions">
-                            <a href="products.html" class="btn btn-primary btn-lg">
-                                <span>Shop Catalog</span>
-                                <span class="material-symbols-outlined">arrow_forward</span>
-                            </a>
-                            <a href="products.html" class="btn btn-secondary btn-lg">
-                                <span class="material-symbols-outlined">category</span>
-                                <span>Browse Categories</span>
-                            </a>
-                        </div>
-                        <div class="hero-notice">
-                            <div class="hero-notice-icon">
-                                <span class="material-symbols-outlined">engineering</span>
-                            </div>
-                            <div>
-                                <p class="hero-notice-title">Trade accounts welcome</p>
-                                <p class="hero-notice-text">Get up to <strong>25% wholesale discount</strong> on commercial trade accounts.</p>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="hero-visual">
-                        <div class="hero-image-card hero-stats-panel">
-                            <div class="hero-stat">
-                                <span class="hero-stat-value">1,250+</span>
-                                <span class="hero-stat-label">SKUs in stock</span>
-                            </div>
-                            <div class="hero-stat">
-                                <span class="hero-stat-value">18</span>
-                                <span class="hero-stat-label">Trade segments</span>
-                            </div>
-                            <div class="hero-stat">
-                                <span class="hero-stat-value">Same-day</span>
-                                <span class="hero-stat-label">Valley dispatch</span>
-                            </div>
-                            <div class="hero-stat">
-                                <span class="hero-stat-value">13%</span>
-                                <span class="hero-stat-label">VAT invoicing</span>
-                            </div>
-                        </div>
-                        <div class="hero-sku-strip">
-                            <span>STOCK PROTOCOL: RT-882</span>
-                            <span class="hero-live-indicator">
-                                <span class="live-dot"></span>
-                                Live Yard Stock
-                            </span>
-                        </div>
-                    </div>
+                    <div class="hero-content" id="hero-content"></div>
+                    <div class="hero-visual" id="hero-visual"></div>
                 </div>
             </div>
         </section>
 
-        <!-- Trust Bar -->
-        <section class="trust-bar">
+        <!-- Trust bar (factual platform capabilities from settings/API) -->
+        <section class="trust-bar" data-section="trust">
             <div class="container">
-                <div class="trust-grid">
-                    <div class="trust-item">
-                        <div class="trust-icon">
-                            <span class="material-symbols-outlined">verified_user</span>
-                        </div>
-                        <div>
-                            <h3>100% Genuine Brands</h3>
-                            <p>Bosch, Havells, Finolex, Crompton</p>
-                        </div>
-                    </div>
-                    <div class="trust-item">
-                        <div class="trust-icon">
-                            <span class="material-symbols-outlined">electric_bolt</span>
-                        </div>
-                        <div>
-                            <h3>Same-Day Dispatch</h3>
-                            <p>Order cut-off before 2:00 PM</p>
-                        </div>
-                    </div>
-                    <div class="trust-item">
-                        <div class="trust-icon">
-                            <span class="material-symbols-outlined">assignment_return</span>
-                        </div>
-                        <div>
-                            <h3>Easy 7-Day Returns</h3>
-                            <p>Direct hassle-free replacement</p>
-                        </div>
-                    </div>
-                    <div class="trust-item">
-                        <div class="trust-icon">
-                            <span class="material-symbols-outlined">receipt_long</span>
-                        </div>
-                        <div>
-                            <h3>VAT & Commercial Credit</h3>
-                            <p>Trade net terms up to 30 days</p>
-                        </div>
-                    </div>
-                </div>
+                <div class="trust-grid" id="trust-grid"></div>
             </div>
         </section>
 
-        <!-- Shop by Category -->
-        <section class="section">
+        <!-- CMS banners -->
+        <section class="section hidden" data-section="banners" data-empty="true" id="banners-section">
+            <div class="container">
+                <div class="section-header">
+                    <div>
+                        <div class="section-eyebrow">Featured</div>
+                        <h2 class="section-title">Store announcements</h2>
+                    </div>
+                </div>
+                <div class="banner-grid" id="banner-grid"></div>
+            </div>
+        </section>
+
+        <!-- Categories -->
+        <section class="section" data-section="categories" id="categories-section">
             <div class="container">
                 <div class="section-header">
                     <div>
                         <div class="section-eyebrow">
                             <span class="material-symbols-outlined">grid_view</span>
-                            Inventory Classifications
+                            Catalog
                         </div>
-                        <h2 class="section-title">Shop by Heavy Category</h2>
+                        <h2 class="section-title">Shop by category</h2>
                     </div>
                     <a href="products.html" class="section-link">
-                        <span>View all 18 Master Trade Segments</span>
+                        <span id="categories-link-label">View all products</span>
                         <span class="material-symbols-outlined">chevron_right</span>
                     </a>
                 </div>
-                <div class="category-grid" id="category-grid">
-                    <!-- Categories loaded via JS -->
-                </div>
+                <div class="category-grid" id="category-grid"></div>
             </div>
         </section>
 
-        <!-- Popular Products -->
-        <section class="section">
+        <!-- Featured products -->
+        <section class="section hidden" data-section="featured_products" data-empty="true" id="featured-section">
             <div class="container">
                 <div class="section-header">
                     <div>
-                        <div class="section-eyebrow">Immediate Dispatch Line</div>
-                        <h2 class="section-title">Popular & High-Demand Products</h2>
+                        <div class="section-eyebrow">Featured</div>
+                        <h2 class="section-title">Featured products</h2>
                     </div>
-                    <div class="section-stock-badge">
-                        <span>Live Stock Status:</span>
-                        <span class="badge badge-in-stock">
-                            <span class="live-dot"></span> Verified Yard Stocks
-                        </span>
-                    </div>
+                    <a href="products.html?is_featured=true" class="section-link">
+                        <span>View featured</span>
+                        <span class="material-symbols-outlined">chevron_right</span>
+                    </a>
                 </div>
-                <div class="product-grid" id="popular-products">
-                    <!-- Products loaded via JS -->
-                </div>
+                <div class="product-grid" id="featured-products"></div>
             </div>
         </section>
 
-        <!-- Promo Banner -->
-        <section class="section">
+        <!-- Popular products -->
+        <section class="section hidden" data-section="popular_products" data-empty="true" id="popular-section">
             <div class="container">
-                <div class="promo-banner">
-                    <div class="promo-content">
-                        <div class="promo-badge">
-                            <span class="material-symbols-outlined">corporate_fare</span>
-                            B2B Commercial Accounts
-                        </div>
-                        <h2>Low prices on bulk orders & VAT invoicing.</h2>
-                        <p>Supply your entire residential or commercial electrical & plumbing project with bulk trade discounts up to <strong>28% off retail rates</strong>. Upload your Bill of Quantities (BOQ) for instant yard pricing.</p>
-                        <div class="promo-features">
-                            <span><span class="material-symbols-outlined">check_circle</span> Net-30 Payment Credit</span>
-                            <span><span class="material-symbols-outlined">check_circle</span> 100% VAT-Compliant Tax Invoices</span>
-                            <span><span class="material-symbols-outlined">check_circle</span> Dedicated Project Officer</span>
-                        </div>
+                <div class="section-header">
+                    <div>
+                        <div class="section-eyebrow">Top rated</div>
+                        <h2 class="section-title">Popular products</h2>
                     </div>
-                    <div class="promo-actions">
-                        <a href="#" class="btn btn-primary btn-lg">
-                            <span class="material-symbols-outlined">upload_file</span>
-                            <span>Request Bulk Quote</span>
-                        </a>
-                        <a href="#" class="btn btn-outline btn-lg">
-                            <span class="material-symbols-outlined">badge</span>
-                            <span>Apply for Trade Credit</span>
-                        </a>
-                    </div>
+                    <a href="products.html?sort=popular" class="section-link">
+                        <span>Shop popular</span>
+                        <span class="material-symbols-outlined">chevron_right</span>
+                    </a>
                 </div>
+                <div class="product-grid" id="popular-products"></div>
             </div>
         </section>
 
-        <!-- Why Choose Us -->
-        <section class="section">
+        <!-- New arrivals -->
+        <section class="section hidden" data-section="new_arrivals" data-empty="true" id="new-section">
+            <div class="container">
+                <div class="section-header">
+                    <div>
+                        <div class="section-eyebrow">Just added</div>
+                        <h2 class="section-title">New arrivals</h2>
+                    </div>
+                    <a href="products.html?sort=newest" class="section-link">
+                        <span>See what’s new</span>
+                        <span class="material-symbols-outlined">chevron_right</span>
+                    </a>
+                </div>
+                <div class="product-grid" id="new-products"></div>
+            </div>
+        </section>
+
+        <!-- Brands -->
+        <section class="section hidden" data-section="brands" data-empty="true" id="brands-section">
+            <div class="container">
+                <div class="section-header">
+                    <div>
+                        <div class="section-eyebrow">Brands</div>
+                        <h2 class="section-title">Shop by brand</h2>
+                    </div>
+                </div>
+                <div class="brand-strip" id="brands-grid"></div>
+            </div>
+        </section>
+
+        <!-- Recently viewed (stored locally as browsing history, products loaded from API) -->
+        <section class="section hidden" data-section="recently_viewed" data-empty="true" id="recently-section">
+            <div class="container">
+                <div class="section-header">
+                    <div>
+                        <div class="section-eyebrow">Continue browsing</div>
+                        <h2 class="section-title">Recently viewed</h2>
+                    </div>
+                </div>
+                <div class="product-grid" id="recently-products"></div>
+            </div>
+        </section>
+
+        <!-- Optional CMS promo -->
+        <section class="section promo-section hidden" data-section="promo" data-empty="true" id="promo-section">
+            <div class="container">
+                <div class="promo-banner" id="promo-content"></div>
+            </div>
+        </section>
+
+        <!-- Why shop with us -->
+        <section class="section" data-section="features" id="features-section">
             <div class="container">
                 <div class="features-header">
-                    <div class="section-eyebrow">Built For Demanding Crews</div>
-                    <h2 class="section-title">Why Contractors Rely on Smart Hardware</h2>
-                    <p class="section-subtitle">Eliminate site stalls, counterfeit wiring, and inventory uncertainties with supply designed around real work sites.</p>
+                    <div class="section-eyebrow">How ordering works</div>
+                    <h2 class="section-title" id="features-title">A storefront backed by real store operations</h2>
+                    <p class="section-subtitle" id="features-subtitle">Every price, stock count and payment status you see is confirmed by the store’s backend.</p>
                 </div>
-                <div class="features-grid">
-                    <div class="feature-card card">
-                        <div class="feature-icon">
-                            <span class="material-symbols-outlined">gavel</span>
-                        </div>
-                        <h3>Contractor-Grade Reliability</h3>
-                        <p>Only certified IS-standard hardware, tested flame-retardant wiring, and authenticated brand warranties directly from manufacturers. Zero grey market stocks.</p>
-                        <div class="feature-link">
-                            <span>BIS & ISI certified catalog</span>
-                            <span class="material-symbols-outlined">arrow_forward</span>
-                        </div>
-                    </div>
-                    <div class="feature-card card">
-                        <div class="feature-icon">
-                            <span class="material-symbols-outlined">inventory_2</span>
-                        </div>
-                        <h3>Transparent Live Inventory</h3>
-                        <p>What you see in stock is reserved instantly in our warehouse. If an item says "Available", our yard forklifts can load it immediately for dispatch.</p>
-                        <div class="feature-link">
-                            <span>Real-time yard inventory</span>
-                            <span class="material-symbols-outlined">arrow_forward</span>
-                        </div>
-                    </div>
-                    <div class="feature-card card">
-                        <div class="feature-icon">
-                            <span class="material-symbols-outlined">payments</span>
-                        </div>
-                        <h3>Instant VAT Invoicing & Credit</h3>
-                        <p>Automated tax compliant invoices with VAT reconciliations and flexible 15-to-30 day payment terms for verified contractor accounts.</p>
-                        <div class="feature-link">
-                            <span>Seamless credit onboarding</span>
-                            <span class="material-symbols-outlined">arrow_forward</span>
-                        </div>
-                    </div>
-                </div>
+                <div class="features-grid" id="features-grid"></div>
             </div>
         </section>
     </main>
@@ -249,91 +171,427 @@
 
     <script type="module">
         import { initLayout } from '../assets/js/header.js';
-        import api from '../assets/js/api.js';
-        import { showToast } from '../assets/js/utils.js';
-        import { addToCart, updateCartBadge } from '../assets/js/cart.js';
+        import api, { isLoggedIn } from '../assets/js/api.js';
+        import {
+            escapeHtml, formatCurrency, safeLink, safeUrl, productDisplayName,
+            productImageUrl, productPlaceholderHtml,
+        } from '../assets/js/utils.js';
         import { renderProductCard } from '../assets/js/product-card.js';
+        import {
+            businessName, formatTaxPercent, freeShippingThreshold, paymentMethodLabel,
+        } from '../assets/js/storefront.js';
 
-        initLayout('home');
+        const DEFAULT_ORDER = [
+            'hero', 'trust', 'banners', 'categories', 'featured_products',
+            'popular_products', 'new_arrivals', 'brands', 'recently_viewed', 'promo', 'features',
+        ];
+        const SECTION_ALIASES = {
+            hero: 'hero', banner: 'banners', banners: 'banners', categories: 'categories',
+            category: 'categories', featured: 'featured_products', featured_products: 'featured_products',
+            popular: 'popular_products', popular_products: 'popular_products',
+            new_arrivals: 'new_arrivals', new_products: 'new_arrivals', brands: 'brands',
+            recently_viewed: 'recently_viewed', promo: 'promo', features: 'features', features_section: 'features',
+        };
 
-        // Load categories
-        async function loadCategories() {
+        const state = {
+            settings: null,
+            categories: [],
+            methods: null,
+            order: [...DEFAULT_ORDER],
+        };
+
+        function setSectionEmpty(key, empty) {
+            const section = document.querySelector(`[data-section="${key}"]`);
+            if (!section) return;
+            section.dataset.empty = empty ? 'true' : 'false';
+            section.classList.toggle('hidden', empty);
+        }
+
+        function normalizeSectionKey(entry) {
+            if (typeof entry === 'string') return SECTION_ALIASES[entry.toLowerCase()] || null;
+            if (!entry || typeof entry !== 'object') return null;
+            if (entry.enabled === false || entry.visible === false) return null;
+            const raw = String(entry.key || entry.type || entry.section || entry.name || '').toLowerCase();
+            return SECTION_ALIASES[raw] || null;
+        }
+
+        function configuredOrder(settings) {
+            const configured = Array.isArray(settings.homepage_sections) ? settings.homepage_sections : [];
+            const parsed = configured.map(normalizeSectionKey).filter(Boolean);
+            const unique = [...new Set(parsed)];
+            if (!unique.length) return [...DEFAULT_ORDER];
+            // Hero stays first if the CMS forgot to list it; remaining order follows CMS.
+            return unique.includes('hero') ? unique : ['hero', ...unique];
+        }
+
+        function applySectionOrder() {
+            const main = document.querySelector('main');
+            const order = state.order;
+            order.forEach((key) => {
+                const section = document.querySelector(`[data-section="${key}"]`);
+                if (!section) return;
+                const empty = section.dataset.empty === 'true';
+                section.classList.toggle('hidden', empty);
+                if (!empty) main.appendChild(section);
+            });
+            document.querySelectorAll('main > [data-section]').forEach((section) => {
+                if (!order.includes(section.dataset.section) || section.dataset.empty === 'true') {
+                    section.classList.add('hidden');
+                }
+            });
+        }
+
+        function renderCards(container, products, emptyMessage) {
+            if (!products.length) {
+                container.innerHTML = `
+                    <div class="state-card">
+                        <span class="material-symbols-outlined">inventory_2</span>
+                        <p>${escapeHtml(emptyMessage)}</p>
+                    </div>
+                `;
+                return false;
+            }
+            container.innerHTML = products.map((product) => renderProductCard(product, { view: 'grid' })).join('');
+            return true;
+        }
+
+        function renderHero(settings) {
+            const hero = settings.hero && typeof settings.hero === 'object' ? settings.hero : {};
+            const name = businessName(settings);
+            const content = document.getElementById('hero-content');
+            const visual = document.getElementById('hero-visual');
+            const badgeText = hero.badge || hero.eyebrow || 'Online hardware store';
+            const titleHtml = hero.title || hero.heading
+                ? escapeHtml(hero.title || hero.heading)
+                : 'Everything you need to <span class="text-primary">build, fix</span> and power up.';
+            const subtitle = hero.subtitle || hero.description || `${name} — check live stock, compare prices and order online.`;
+            const primaryLabel = hero.primary_cta?.label || hero.cta_text || 'Shop catalog';
+            const primaryUrl = safeLink(hero.primary_cta?.url || hero.cta_url || 'products.html', 'products.html');
+            const secondaryLabel = hero.secondary_cta?.label || 'Browse categories';
+            const secondaryUrl = safeLink(hero.secondary_cta?.url || '#categories-section', '#categories-section');
+            const noticeTitle = hero.notice_title || hero.notice?.title || '';
+            const noticeText = hero.notice_text || hero.notice?.text || '';
+            const heroImage = safeUrl(hero.image || hero.background_image || '');
+            const threshold = freeShippingThreshold(settings);
+
+            content.innerHTML = `
+                <div class="hero-badge">
+                    <span class="hero-badge-dot"></span>
+                    <span>${escapeHtml(badgeText)}</span>
+                </div>
+                <h1>${titleHtml}</h1>
+                <p>${escapeHtml(subtitle)}</p>
+                <div class="hero-actions">
+                    <a href="${escapeHtml(primaryUrl)}" class="btn btn-primary btn-lg">
+                        <span>${escapeHtml(primaryLabel)}</span>
+                        <span class="material-symbols-outlined">arrow_forward</span>
+                    </a>
+                    <a href="${escapeHtml(secondaryUrl)}" class="btn btn-secondary btn-lg">
+                        <span class="material-symbols-outlined">category</span>
+                        <span>${escapeHtml(secondaryLabel)}</span>
+                    </a>
+                </div>
+                ${noticeTitle || noticeText ? `
+                    <div class="hero-notice">
+                        <div class="hero-notice-icon"><span class="material-symbols-outlined">info</span></div>
+                        <div>
+                            ${noticeTitle ? `<p class="hero-notice-title">${escapeHtml(noticeTitle)}</p>` : ''}
+                            ${noticeText ? `<p class="hero-notice-text">${escapeHtml(noticeText)}</p>` : ''}
+                        </div>
+                    </div>
+                ` : ''}
+            `;
+
+            if (heroImage) {
+                visual.innerHTML = `
+                    <div class="hero-image-card" style="background-image:url('${escapeHtml(heroImage)}');background-size:cover;background-position:center;min-height:300px;position:relative;overflow:hidden">
+                        <img class="hero-banner-image" src="${escapeHtml(heroImage)}" alt="">
+                    </div>
+                    <div class="hero-sku-strip">
+                        <span>${escapeHtml(name)}</span>
+                        <span class="hero-live-indicator"><span class="live-dot"></span>Live stock</span>
+                    </div>
+                `;
+            } else {
+                visual.innerHTML = `
+                    <div class="hero-image-card hero-stats-panel">
+                        <div class="hero-stat">
+                            <span class="hero-stat-value" id="hero-product-count">—</span>
+                            <span class="hero-stat-label">Products listed</span>
+                        </div>
+                        <div class="hero-stat">
+                            <span class="hero-stat-value">${state.categories.length || '—'}</span>
+                            <span class="hero-stat-label">Top-level categories</span>
+                        </div>
+                        <div class="hero-stat">
+                            <span class="hero-stat-value">${escapeHtml(formatTaxPercent(settings.tax_rate))}</span>
+                            <span class="hero-stat-label">VAT rate</span>
+                        </div>
+                        <div class="hero-stat">
+                            <span class="hero-stat-value">${threshold > 0 ? escapeHtml(formatCurrency(threshold)) : '—'}</span>
+                            <span class="hero-stat-label">Free delivery above</span>
+                        </div>
+                    </div>
+                    <div class="hero-sku-strip">
+                        <span>${escapeHtml(name)}</span>
+                        <span class="hero-live-indicator"><span class="live-dot"></span>Live stock &amp; pricing</span>
+                    </div>
+                `;
+            }
+        }
+
+        function availablePaymentLabels(methods) {
+            if (!methods || !methods.methods) return [];
+            const bankDetails = methods.bank_details || {};
+            const hasBankDetails = Object.values(bankDetails).some((value) => String(value ?? '').trim() !== '');
+            const order = ['khalti', 'esewa', 'bank', 'cod', 'test'];
+            return order
+                .filter((key) => methods.methods[key]?.enabled && methods.methods[key]?.available)
+                .filter((key) => key !== 'bank' || hasBankDetails)
+                .map((key) => {
+                    if (key === 'test') return 'Test wallet';
+                    if (key === 'cod') return 'Cash on delivery';
+                    return paymentMethodLabel(key);
+                });
+        }
+
+        function renderTrust(settings, methods) {
+            const threshold = freeShippingThreshold(settings);
+            const taxRate = Number.parseFloat(settings.tax_rate) || 0;
+            const paymentLabels = availablePaymentLabels(methods);
+            const paymentText = paymentLabels.length ? paymentLabels.join(', ') : 'Secure server-verified checkout';
+            const items = [
+                { icon: 'verified_user', title: 'Server-verified payments', text: paymentText },
+                {
+                    icon: 'local_shipping',
+                    title: threshold > 0 ? `Free delivery above ${formatCurrency(threshold)}` : 'Delivery by city',
+                    text: 'Delivery fees are calculated from your delivery city at checkout.',
+                },
+                {
+                    icon: 'receipt_long',
+                    title: taxRate > 0 ? `VAT ${formatTaxPercent(taxRate)}` : 'Tax calculated at checkout',
+                    text: 'Discounts, delivery and tax are itemised in your order summary.',
+                },
+                { icon: 'inventory_2', title: 'Real-time stock reservations', text: 'Stock is checked and reserved when you place an order.' },
+            ];
+            document.getElementById('trust-grid').innerHTML = items.map((item) => `
+                <div class="trust-item">
+                    <div class="trust-icon"><span class="material-symbols-outlined">${item.icon}</span></div>
+                    <div>
+                        <h3>${escapeHtml(item.title)}</h3>
+                        <p>${escapeHtml(item.text)}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderCategories(categories) {
             const grid = document.getElementById('category-grid');
-            try {
-                const categories = await api.getCategories();
-                const topLevel = categories.filter(c => c.parent === null);
-
-                const categoryIcons = {
-                    'Electrical': 'electric_meter',
-                    'Plumbing': 'plumbing',
-                    'Tools': 'construction',
-                    'Pumps': 'water_damage',
-                    'Hardware': 'handyman'
-                };
-
-                const categoryDescriptions = {
-                    'Electrical': 'Copper Wires, PVC Conduit, Double-Pole MCBs, Distribution Boards.',
-                    'Plumbing': 'Class 3 PVC Pipes, Forged Brass Valves, High-Pressure Elbows & Bib Taps.',
-                    'Tools': 'Impact Drills, Angle Grinders, Chrome Vanadium Wrenches, Socket Sets.',
-                    'Pumps': '1HP Monoblocs, Multi-Stage Submersibles, Automatic Pressure Boosters.',
-                    'Hardware': 'Fasteners, Anchors, Adhesives, Safety Equipment & General Hardware.'
-                };
-
-                const categoryCounts = {
-                    'Electrical': '450+ Products',
-                    'Plumbing': '320+ Products',
-                    'Tools': '180+ Products',
-                    'Pumps': '95+ Products',
-                    'Hardware': '210+ Products'
-                };
-
-                grid.innerHTML = topLevel.map(cat => `
-                    <a href="products.html?category=${cat.id}" class="category-card card card-hover">
+            const topLevel = categories.filter((category) => category.parent === null || category.parent === undefined);
+            const icons = {
+                electrical: 'electric_meter', plumbing: 'plumbing', tools: 'construction',
+                pumps: 'water_damage', hardware: 'handyman', paint: 'format_paint',
+                lighting: 'lightbulb', safety: 'health_and_safety',
+            };
+            const linkLabel = document.getElementById('categories-link-label');
+            if (linkLabel) linkLabel.textContent = `View all ${topLevel.length} categories`;
+            if (!topLevel.length) {
+                grid.innerHTML = `<div class="state-card"><span class="material-symbols-outlined">category</span><p>No categories are available yet.</p></div>`;
+                return false;
+            }
+            grid.innerHTML = topLevel.map((category) => {
+                const count = Number(category.product_count) || 0;
+                const iconKey = String(category.name || '').trim().toLowerCase();
+                const description = category.description || `Browse products in ${category.name || 'this category'}.`;
+                return `
+                    <a href="products.html?category=${encodeURIComponent(category.id)}" class="category-card card card-hover">
                         <div class="category-header">
                             <div class="category-icon">
-                                <span class="material-symbols-outlined">${categoryIcons[cat.name] || 'inventory_2'}</span>
+                                <span class="material-symbols-outlined">${icons[iconKey] || 'inventory_2'}</span>
                             </div>
-                            <span class="category-count">${categoryCounts[cat.name] || cat.product_count + ' Products'}</span>
+                            <span class="category-count">${count} ${count === 1 ? 'product' : 'products'}</span>
                         </div>
                         <div class="category-body">
-                            <h3>${cat.name}</h3>
-                            <p>${categoryDescriptions[cat.name] || 'Quality hardware products for professionals and DIY enthusiasts.'}</p>
+                            <h3>${escapeHtml(category.name || 'Unnamed category')}</h3>
+                            <p>${escapeHtml(description)}</p>
                             <div class="category-link">
-                                <span>Explore ${cat.name.toLowerCase()} SKUs</span>
+                                <span>Shop ${escapeHtml(category.name || 'category')}</span>
                                 <span class="material-symbols-outlined">arrow_forward</span>
                             </div>
                         </div>
                     </a>
-                `).join('');
-            } catch (err) {
-                grid.innerHTML = '<p>Failed to load categories.</p>';
-            }
+                `;
+            }).join('');
+            return true;
         }
 
-        // Load popular products
-        async function loadPopularProducts() {
-            const grid = document.getElementById('popular-products');
-            try {
-                const data = await api.getProducts({ sort: 'popular' });
-                grid.innerHTML = data.results.slice(0, 8).map(product => renderProductCard(product)).join('');
-            } catch (err) {
-                grid.innerHTML = '<p>Failed to load products.</p>';
-            }
+        function renderBanners(banners) {
+            const list = (Array.isArray(banners) ? banners : []).filter((banner) => banner && (banner.image || banner.title || banner.subtitle));
+            const grid = document.getElementById('banner-grid');
+            if (!list.length) return false;
+            grid.innerHTML = list.slice(0, 6).map((banner) => {
+                const image = safeUrl(banner.image);
+                const link = banner.link_url ? safeLink(banner.link_url, '') : '';
+                return `
+                    <article class="banner-card">
+                        ${image ? `<img src="${escapeHtml(image)}" alt="" loading="lazy">` : ''}
+                        ${banner.title ? `<h3>${escapeHtml(banner.title)}</h3>` : ''}
+                        ${banner.subtitle ? `<p>${escapeHtml(banner.subtitle)}</p>` : ''}
+                        ${link ? `<a href="${escapeHtml(link)}" class="btn btn-primary btn-sm">${escapeHtml(banner.cta_text || 'Learn more')}</a>` : ''}
+                    </article>
+                `;
+            }).join('');
+            return true;
         }
 
-        // Global add to cart handler
-        window.addToCartHandler = async function(productId) {
-            try {
-                await addToCart(productId, 1);
-                updateCartBadge();
-                showToast('Added to cart!', 'success');
-            } catch (err) {
-                showToast('Failed to add to cart', 'error');
-            }
-        };
+        function renderPromo(settings) {
+            const promo = settings.pages?.promo || settings.hero?.promo || settings.promo;
+            const container = document.getElementById('promo-content');
+            if (!promo || typeof promo !== 'object') return false;
+            const features = Array.isArray(promo.features) ? promo.features : [];
+            const primaryLabel = promo.primary_cta?.label || promo.cta_text || '';
+            const primaryUrl = promo.primary_cta?.url || promo.cta_url || '';
+            const secondaryLabel = promo.secondary_cta?.label || '';
+            const secondaryUrl = promo.secondary_cta?.url || '';
+            container.innerHTML = `
+                <div class="promo-content">
+                    ${promo.badge ? `<div class="promo-badge"><span class="material-symbols-outlined">campaign</span>${escapeHtml(promo.badge)}</div>` : ''}
+                    ${promo.title ? `<h2>${escapeHtml(promo.title)}</h2>` : ''}
+                    ${promo.text ? `<p>${escapeHtml(promo.text)}</p>` : ''}
+                    ${features.length ? `<div class="promo-features">${features.map((feature) => `<span><span class="material-symbols-outlined">check_circle</span> ${escapeHtml(typeof feature === 'string' ? feature : feature.text || feature.label || '')}</span>`).join('')}</div>` : ''}
+                </div>
+                <div class="promo-actions">
+                    ${primaryLabel && safeLink(primaryUrl, '') ? `<a href="${escapeHtml(safeLink(primaryUrl, ''))}" class="btn btn-primary btn-lg">${escapeHtml(primaryLabel)}</a>` : ''}
+                    ${secondaryLabel && safeLink(secondaryUrl, '') ? `<a href="${escapeHtml(safeLink(secondaryUrl, ''))}" class="btn btn-outline btn-lg">${escapeHtml(secondaryLabel)}</a>` : ''}
+                </div>
+            `;
+            return true;
+        }
 
-        loadCategories();
-        loadPopularProducts();
+        function renderFeatures(settings) {
+            const cmsFeatures = Array.isArray(settings.pages?.features) ? settings.pages.features : null;
+            const features = cmsFeatures && cmsFeatures.length
+                ? cmsFeatures
+                : [
+                    {
+                        icon: 'verified_user',
+                        title: 'Payments verified by the store',
+                        text: 'Online payments are confirmed on the server after the provider verifies the transaction — never just because a browser returned to the site.',
+                    },
+                    {
+                        icon: 'inventory_2',
+                        title: 'Stock you can rely on',
+                        text: 'When you place an order, stock is checked and reserved on the server. Unpaid online orders are released automatically when they expire.',
+                    },
+                    {
+                        icon: 'receipt_long',
+                        title: 'Clear, itemised totals',
+                        text: 'Discounts, delivery fees and VAT are calculated from your delivery address and shown before you confirm your order.',
+                    },
+                ];
+            const grid = document.getElementById('features-grid');
+            if (!features.length) return false;
+            grid.innerHTML = features.slice(0, 6).map((feature) => {
+                const linkLabel = feature.link_label || feature.link_text || '';
+                const linkUrl = feature.link_url ? safeLink(feature.link_url, '') : '';
+                return `
+                    <div class="feature-card card">
+                        <div class="feature-icon"><span class="material-symbols-outlined">${escapeHtml(feature.icon || 'check_circle')}</span></div>
+                        <h3>${escapeHtml(feature.title || '')}</h3>
+                        <p>${escapeHtml(feature.text || feature.description || '')}</p>
+                        ${linkLabel && linkUrl ? `<a class="feature-link" href="${escapeHtml(linkUrl)}"><span>${escapeHtml(linkLabel)}</span><span class="material-symbols-outlined">arrow_forward</span></a>` : ''}
+                    </div>
+                `;
+            }).join('');
+            return true;
+        }
+
+        function renderBrands(brands) {
+            const items = (Array.isArray(brands) ? brands : (brands?.results || [])).filter((brand) => brand && brand.is_active !== false);
+            const grid = document.getElementById('brands-grid');
+            if (!items.length) return false;
+            grid.innerHTML = items.map((brand) => {
+                const logo = safeUrl(brand.logo);
+                return `
+                    <a class="brand-chip" href="products.html?brand=${encodeURIComponent(brand.id)}">
+                        ${logo ? `<img src="${escapeHtml(logo)}" alt="" loading="lazy">` : ''}
+                        ${escapeHtml(brand.name || 'Brand')}
+                    </a>
+                `;
+            }).join('');
+            return true;
+        }
+
+        async function renderRecentlyViewed() {
+            let ids = [];
+            try {
+                const parsed = JSON.parse(localStorage.getItem('sh_recently_viewed') || '[]');
+                if (Array.isArray(parsed)) ids = parsed.map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 4);
+            } catch { ids = []; }
+            if (!ids.length) return false;
+            const products = (await Promise.all(ids.map((id) => api.getProduct(id).catch(() => null)))).filter(Boolean);
+            return renderCards(document.getElementById('recently-products'), products, 'No recently viewed products yet.');
+        }
+
+        async function loadHome() {
+            const { settings, categories } = await initLayout('home');
+            state.settings = settings;
+            state.categories = Array.isArray(categories) ? categories : [];
+            state.order = configuredOrder(settings);
+            applySectionOrder();
+
+            renderHero(settings);
+            renderTrust(settings, null);
+            setSectionEmpty('banners', !renderBanners(settings.banners));
+            setSectionEmpty('categories', !renderCategories(state.categories));
+            setSectionEmpty('promo', !renderPromo(settings));
+            setSectionEmpty('features', !renderFeatures(settings));
+
+            const [productsAll, featured, popular, newest, brands, methods] = await Promise.allSettled([
+                api.getProducts({ page_size: 1 }),
+                api.getProducts({ is_featured: 'true', page_size: 4 }),
+                api.getProducts({ sort: 'popular', page_size: 8 }),
+                api.getProducts({ sort: 'newest', page_size: 4 }),
+                api.getBrands(),
+                api.getPaymentMethods(),
+            ]);
+
+            if (productsAll.status === 'fulfilled') {
+                const counter = document.getElementById('hero-product-count');
+                if (counter) counter.textContent = String(productsAll.value?.count ?? '—');
+            }
+            if (methods.status === 'fulfilled') {
+                state.methods = methods.value;
+                renderTrust(settings, state.methods);
+            }
+
+            const renderProductSection = (status, containerId, sectionKey, emptyMessage) => {
+                if (status.status !== 'fulfilled') {
+                    setSectionEmpty(sectionKey, true);
+                    return;
+                }
+                const products = Array.isArray(status.value?.results) ? status.value.results : [];
+                const hasProducts = renderCards(document.getElementById(containerId), products, emptyMessage);
+                setSectionEmpty(sectionKey, !hasProducts);
+            };
+
+            renderProductSection(featured, 'featured-products', 'featured_products', 'No featured products yet.');
+            renderProductSection(popular, 'popular-products', 'popular_products', 'No products found.');
+            renderProductSection(newest, 'new-products', 'new_arrivals', 'No products yet.');
+
+            setSectionEmpty('brands', !(brands.status === 'fulfilled' && renderBrands(brands.value)));
+
+            try {
+                const hasRecent = await renderRecentlyViewed();
+                setSectionEmpty('recently_viewed', !hasRecent);
+            } catch {
+                setSectionEmpty('recently_viewed', true);
+            }
+
+            applySectionOrder();
+        }
+
+        loadHome();
     </script>
 </body>
 </html>

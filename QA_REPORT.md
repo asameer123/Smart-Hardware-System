@@ -230,8 +230,47 @@ payment env vars documented in `.env.example`; `docs/api-spec.md` §4.8 + financ
   via provider tools/manual process.
 - **Not executed — rate-limit test on payment scope:** scoped throttling config is shared with
   the previously tested auth throttle; a dedicated payment-throttle 429 test was not added.
-- Storefront (Phase 4) and CRM UI (Phase 5) still do not consume these endpoints; E2E tests
-  1–25 remain NOT RUN/BLOCKED.
+- Storefront now consumes these endpoints (Phase 4 complete); CRM UI (Phase 5) still does not
+  exist yet; Playwright E2E tests 1–25 remain NOT RUN/BLOCKED.
+
+---
+
+### Phase 4 verification — storefront migration to the real API (executed 2026-12-17)
+
+Backend additions: owner-scoped saved-address CRUD (`/addresses/`), password change
+(`/auth/password/change/`), password reset request/confirm (`/auth/password/reset/`,
+`/auth/password/reset/confirm/`, email link to `storefront/reset-password.html`), products
+list `card_config` (published `ProductCardSettings` resolution), comma-separated `brand`
+filter, order `status` filter, browser (`Accept: text/html`) payment-callback redirects to
+`order-confirmation.html?order_id=&payment=<outcome>`, email env settings. Frontend: all 11
+storefront pages rewritten on the real API (`api.js` real-only client, `auth-guard.js`,
+server cart/wishlist, CMS-driven home/header/footer, backend-quote checkout, server-backed
+account/orders/wishlist); `mock-data.js` deleted, no `USE_MOCK` references remain.
+
+| # | Check | Command | Result | Status |
+|---|---|---|---|---|
+| P4-1 | Django system check + migration drift | `manage.py check` / `makemigrations --check --dry-run` | clean; `No changes detected` | **PASS** |
+| P4-2 | Phase 4 backend tests | `manage.py test store.tests.test_storefront_phase4` | `Ran 16 tests — OK` (addresses CRUD/scoping/limit/default promotion, password change/reset incl. token invalidation, Khalti/eSewa browser-callback redirects, test simulate gating/states, card_config merge/unpublished, multi-brand filter, order status filter) | **PASS** |
+| P4-3 | Full backend suite (Phase 4 regression) | `manage.py test store` | `Ran 276 tests in 230.026s — OK` (260 previous + 16 Phase 4) | **PASS** |
+| P4-4 | JS syntax (modules + inline module scripts) | `node --check` over `assets/js/*.js` and all inline storefront scripts | 0 failures | **PASS** |
+| P4-5 | Browser flows vs live dev servers (Chrome headless via CDP, fresh profile) | ad-hoc CDP script driving the real UI | 16/16 PASS — home renders 12 real cards (featured correctly empty), products list 8 cards + filters, detail renders + add-to-cart badge 0→1, UI registration creates session, wishlist toggle/page server-backed, cart server-backed, profile `/auth/me/` + address create, checkout saved address + 4 payment methods + COD order → confirmation, my-orders lists the new order; only console output was a favicon 404 (fixed with an inline SVG favicon, re-probed clean) | **PASS** |
+| P4-6 | Homepage section bug found by P4-5 and fixed | inspection + re-probe | `renderProductSection` compared the settled-result object to the string `'fulfilled'` (`status !== 'fulfilled'`), permanently hiding featured/popular/newest despite 200 responses with results; fixed to `status.status !== 'fulfilled'` and re-verified in browser (12 cards render, featured empty-state correct) | **PASS** (bug found + fixed + re-verified) |
+| P4-7 | Notifications endpoint (header data source) live probe | `GET /api/v1/notifications/` with staff token | 200 paginated `{count,next,previous,results}` | **PASS** |
+
+**Honest gaps after Phase 4:**
+- **Not committed as a suite:** the CDP browser script was executed ad-hoc this session (results
+  above) but is not yet a repository Playwright suite; E2E tests 1–25 remain NOT RUN until
+  Phase 6 scaffolds Playwright.
+- **Not browser-asserted:** coupon apply in the checkout UI (backend quote+coupon is
+  test-covered), invoice popup rendering (authenticated blob fetch implemented; backend
+  invoice tests pass), recently-viewed section with pre-seeded history, password-reset email
+  round-trip in a browser (backend locmem-email tests pass; production SMTP env still required).
+- **Login-gated buying:** guest cart merge on login is intentionally not implemented (cart is
+  server-backed for authenticated users per requirements).
+- **Config-dependent honesty:** with no Khalti/eSewa credentials and test mode off, checkout
+  correctly offers COD + bank (bank disabled until account details are published) and disables
+  unconfigured wallets with an explanatory note; the test-sandbox and live-wallet UI paths are
+  code-complete but only backend/mock-HTTP tested (see Phase 3 blockers).
 
 ---
 
@@ -304,10 +343,10 @@ with Playwright in Phase 6 and recorded here. Do not treat the UI as responsive-
 |---|---|---|---|---|
 | SEC-01 | High | Public product list exposes `cost_price` and supplier contact (email/phone) | Phase 1: public serializers no longer include them; test `test_product_list_never_leaks_cost_or_supplier`; live probes L3/L4 | **FIXED** (admin serializers Phase 2) |
 | SEC-02 | High | `/auth/me/` allows anonymous access and crashes 500 | Phase 1: `MeView` requires auth; tests `test_me_requires_authentication_not_500`; live probe L6 | **FIXED** |
-| SEC-03 | High | Storefront auth is mock: any valid-format Google email + any password logs in | `login.html:247-278`; storefront migration is Phase 4 | OPEN |
+| SEC-03 | High | Storefront auth is mock: any valid-format Google email + any password logs in | Phase 4: login/register call the backend (`/auth/login/`, `/auth/register/`), Gmail-only registration enforced server-side, password change/reset endpoints added and tested; mock auth removed. Browser-verified UI registration + staff login | **FIXED** |
 | SEC-04 | Medium | No rate limiting / throttling on auth or public endpoints | Phase 1: `ScopedRateThrottle` scopes + 429 test; live throttle test executed | **FIXED** (payment-callback scope used in Phase 3) |
 | SEC-05 | Medium | JWT stored in `localStorage` (XSS exfiltration risk); no refresh rotation/blacklist | Phase 1: refresh rotation + blacklist + logout endpoint added and tested; `api.js` still uses `localStorage` until Phase 4 | **PARTIAL** |
-| SEC-06 | Medium | Order totals/stock/cart are trusted from client-side localStorage in the active flow | Phase 1: backend services are server-authoritative and tested; storefront still uses mock/localStorage until Phase 4 | **PARTIAL** |
+| SEC-06 | Medium | Order totals/stock/cart are trusted from client-side localStorage in the active flow | Phase 4: cart/checkout/orders/wishlist are server-backed (`/cart/`, `/orders/quote/`, `/orders/`, `/wishlist/`); browser display values come from API responses only (delivery/VAT shown as "calculated at checkout" until the server quote returns). Remaining client storage: JWT session + recently-viewed history | **FIXED** |
 | SEC-07 | Medium | `DEBUG` defaults to `True`; SQLite hardcoded in settings | Phase 1: `DEBUG` defaults to `False` when unset; `DATABASE_URL` env-driven (SQLite fallback) | **FIXED** |
 | SEC-08 | Medium | Client `NotificationViewSet` is a writable ModelViewSet (customers can create/delete) | Phase 1: read-only with `read/` + `mark_all_read/`; test `test_notifications_read_only` asserts DELETE → 405 | **FIXED** |
 | SEC-09 | Low | `cart.html` was viewable logged out (fixed Phase 0) | `cart.html` | FIXED |
@@ -337,18 +376,17 @@ with Playwright in Phase 6 and recorded here. Do not treat the UI as responsive-
 
 ---
 
-## 8. Next QA actions (Phase 4)
+## 8. Next QA actions (Phase 5)
 
-Phase 3 items completed and executed: provider abstraction (Khalti, eSewa, COD, bank,
-test mode), server-side verification with amount/currency/order checks, idempotent
-finalization, signed test webhook + CSRF-exempt rate-limited callbacks, expiry command,
-provider-supported refund execution + reconciliation endpoints; 51 Phase 3 tests and
-260/260 backend tests passing; 10/10 live route probes.
+Phase 4 items completed and executed: storefront migrated off mock/localStorage to the real
+API (all 11 pages), `mock-data.js`/`USE_MOCK` removed, saved-address + password flows added,
+published `card_config` on the product list, browser callback redirects; 16 Phase 4 backend
+tests and 276/276 backend tests passing; JS syntax clean; Chrome CDP browser probes 16/16 PASS
+(one real homepage bug found, fixed, and re-verified). See the Phase 4 verification table above.
 
 Next:
-1. Phase 4: migrate the storefront off mock/localStorage to the real API, remove `USE_MOCK`
-   from production paths, wire login/register, catalogue, product detail, cart, checkout with
-   `/payments/initiate/` + `/payments/verify/` + `/payments/methods/`, orders, account.
+1. Phase 5: scaffold the React + TypeScript + Vite CRM in `frontend/crm/` (build output to
+   `frontend/admin/`) covering the 12 modules against the existing CRM API.
 2. Obtain Khalti/eSewa sandbox credentials and execute live sandbox E2E (initiate, callback,
    reconcile, refund) and record results here.
 3. Phase 5/6: scaffold React CRM (`frontend/crm` → `frontend/admin`), add npm workspace +

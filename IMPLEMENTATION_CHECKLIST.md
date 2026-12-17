@@ -1,6 +1,6 @@
 # Smart Hardware System — Implementation Checklist
 
-**Last updated:** 2026-12-17 (Phase 3 completed with live sandbox E2E blocked; Phase 4 next)
+**Last updated:** 2026-12-17 (Phase 4 storefront migration completed and browser-verified; Phase 3 live sandbox E2E still blocked on credentials; Phase 5 next)
 **Legend:** `[x]` DONE · `[~]` PARTIAL · `[ ]` TODO · `[!]` BLOCKED
 A `[x]` is only set when implementation **and** its test/verification actually executed and passed.
 Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** later.
@@ -146,23 +146,23 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 
 ## Phase 4 — Storefront migration to real API & UX
 
-- [ ] **P0** Remove `USE_MOCK` from production paths; delete mock usage from runtime modules (keep fixtures for tests only)
-- [ ] **P0** `api.js`: trailing-slash-consistent endpoints, token refresh retry, error normalization, no hard redirect without `?next=`
-- [ ] **P0** Auth pages call backend for login/register; store user + role; logout calls backend
-- [ ] **P0** Header: real categories in search, real notifications (API), real user menu; footer/CMS driven
-- [ ] **P0** Home: CMS hero, featured, best sellers, new arrivals, promos, categories; remove hardcoded stats/`href="#"` CTAs
-- [ ] **P0** Listing: real products, category/price/brand/stock/rating filters, search, sort, pagination, grid/list, responsive filters
-- [ ] **P0** Product detail: gallery + zoom, multi-image, variants, SKU/brand/category, specs, discount, real stock, related, reviews, wishlist, add-to-cart, buy-now
-- [ ] **P0** Cart: server-backed for authenticated users, stock validation, unavailable/out-of-stock handling, recalculated totals
-- [ ] **P0** Checkout: address selection/save, delivery zone + backend delivery quote, tax breakdown, coupon/discount, payment method, review, place order
-- [ ] **P0** Order confirmation from backend incl. payment status; invoice view/print
-- [ ] **P0** Customer account: profile, addresses, password reset, my orders + tracking, wishlist, notifications
-- [ ] **P0** Product cards consume published `ProductCardSettings` (global + override)
-- [ ] **P1** Recently viewed, popular brands, customer reviews sections
-- [ ] **P1** Guest-cart merge on login (if desired)
-- [ ] **P0** Remove duplicate validators (`utils.js` vs `auth-guard.js` requireAuth), unify
-- [ ] **P0** Fix `buyNow()` null-return path; no success toast when redirected to login
-- [ ] **P0** Storefront tests (component/API client/form validation/cart/product card config)
+- [x] **P0** Remove `USE_MOCK` from production paths; delete mock usage from runtime modules — `mock-data.js` deleted; grep confirms no `mock-data`/`USE_MOCK`/`sh_orders`/`sh_cart`/`sh_wishlist` references in storefront pages or shared JS
+- [x] **P0** `api.js`: trailing-slash-consistent endpoints, token refresh retry, error normalization, no hard redirect without `?next=` — real-only client, single-flight 401 refresh+retry, `ApiError` envelope parsing, `redirectToLogin()` keeps safe same-site `next`
+- [x] **P0** Auth pages call backend for login/register; store user + role; logout calls backend — Chrome CDP: UI registration created a real session (JWT + user persisted, header shows account); Gmail-only registration + Nepali phone validation client- and server-side; staff `admin@smarthardware.com.np` login verified live
+- [x] **P0** Header: real categories in search, real notifications (API), real user menu; footer/CMS driven — notifications endpoint probed live (paginated `{count,next,previous,results}`); header/footer render CMS navigation/footer/settings in browser probes
+- [x] **P0** Home: CMS hero, featured, best sellers, new arrivals, promos, categories; remove hardcoded stats/`href="#"` CTAs — browser-verified: 12 product cards (8 popular + 4 newest), featured correctly shows its empty state (0 featured in dev DB), CMS section ordering/default order applied; found+fixed a settled-result bug (`status !== 'fulfilled'`) that hid all product sections
+- [x] **P0** Listing: real products, category/price/brand/stock/rating filters, search, sort, pagination, grid/list, responsive filters — browser-verified 8 cards + 19 filter controls; multi-brand `?brand=1,2` filter test-covered
+- [x] **P0** Product detail: gallery + zoom, multi-image, variants, SKU/brand/category, specs, discount, real stock, related, reviews, wishlist, add-to-cart, buy-now — detail renders real product; add-to-cart badge 0→1; blank image uses placeholder (no `src=""` request)
+- [x] **P0** Cart: server-backed for authenticated users, stock validation, unavailable/out-of-stock handling, recalculated totals — browser-verified server cart item + checkout link; subtotal server-computed, delivery/VAT shown as calculated at checkout
+- [x] **P0** Checkout: address selection/save, delivery zone + backend delivery quote, tax breakdown, coupon/discount, payment method, review, place order — browser-verified saved-address selection, 4 payment methods with COD selected, COD order placed → confirmation `order_id=6`; quote/coupon via `/orders/quote/` (backend-tested); online payments via `startPayment` → `/payments/initiate/`
+- [x] **P0** Order confirmation from backend incl. payment status; invoice view/print — confirmation rendered from real order (order chip, status/payment badges, status history); invoice fetched via authenticated `api.getInvoice()` and opened as a print/downloadable HTML blob
+- [x] **P0** Customer account: profile, addresses, password reset, my orders + tracking, wishlist, notifications — `/auth/me/` GET/PATCH, saved-address CRUD (create browser-verified; update/delete/default backend-tested), password change + reset request/confirm (backend tests), paginated/status-filtered orders (browser + backend test), server wishlist (browser-verified)
+- [x] **P0** Product cards consume published `ProductCardSettings` (global + override) — list serializer exposes resolved `card_config`; backend tests assert global+override merge, override-only keys, unpublished ignored (default radius 16)
+- [~] **P1** Recently viewed, popular brands, customer reviews sections — brands + reviews implemented and rendered; recently-viewed section implemented (localStorage history written on detail view) but not browser-asserted with pre-seeded history
+- [ ] **P1** Guest-cart merge on login (if desired) — not implemented; cart is server-backed for authenticated users only (login-gated buying per requirements)
+- [x] **P0** Remove duplicate validators (`utils.js` vs `auth-guard.js` requireAuth), unify — `auth-guard.js` is the sole gate with safe same-site `next`
+- [x] **P0** Fix `buyNow()` null-return path; no success toast when redirected to login — detail add/buy-now use the auth guard and only toast after a successful server cart mutation
+- [~] **P0** Storefront tests (component/API client/form validation/cart/product card config) — backend: `store/tests/test_storefront_phase4.py` 16 tests PASS (addresses, password flows, callback browser redirects, test simulate, card_config, multi-brand + order-status filters); browser: ad-hoc Chrome CDP probes 16/16 PASS executed this session but not yet committed as a Playwright suite (Phase 6)
 
 ---
 

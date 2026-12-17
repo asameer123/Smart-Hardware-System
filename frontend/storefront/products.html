@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2720%27 fill=%27%23F26A1B%27/%3E%3Ctext x=%2750%27 y=%2768%27 font-size=%2752%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27Arial%27 font-weight=%27bold%27%3ESH%3C/text%3E%3C/svg%3E">
     <title>Products — Smart Hardware</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,13 +14,13 @@
     <link rel="stylesheet" href="../assets/css/components.css">
     <link rel="stylesheet" href="../assets/css/layout.css">
     <link rel="stylesheet" href="../assets/css/products.css">
+    <link rel="stylesheet" href="../assets/css/phase4.css">
 </head>
 <body>
     <div id="site-header"></div>
 
     <main class="products-page">
         <div class="container">
-            <!-- Breadcrumb & Heading -->
             <div class="products-header">
                 <div class="products-header-left">
                     <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -27,10 +28,10 @@
                         <span class="breadcrumb-sep material-symbols-outlined">chevron_right</span>
                         <a href="products.html">Shop</a>
                         <span class="breadcrumb-sep material-symbols-outlined">chevron_right</span>
-                        <span class="breadcrumb-current" id="breadcrumb-current">All Products</span>
+                        <span class="breadcrumb-current" id="breadcrumb-current">All products</span>
                     </nav>
                     <div class="products-title-row">
-                        <h1 id="page-title">All Products</h1>
+                        <h1 id="page-title">All products</h1>
                         <span class="products-count" id="result-count"></span>
                     </div>
                 </div>
@@ -39,18 +40,17 @@
                     <div>
                         <div class="delivery-badge-title">
                             <span class="material-symbols-outlined">local_shipping</span>
-                            Kathmandu Hub
+                            <span id="delivery-badge-title">Delivery at checkout</span>
                         </div>
-                        <span class="delivery-badge-sub">Dispatch today · Order by 5:30 PM</span>
+                        <span class="delivery-badge-sub" id="delivery-badge-sub">Calculated from your city</span>
                     </div>
                 </div>
             </div>
 
-            <!-- Active Filters & Controls -->
             <div class="products-toolbar">
                 <div class="active-filters" id="active-filters"></div>
                 <div class="toolbar-controls">
-                    <button class="btn btn-outline filters-toggle" id="filters-toggle">
+                    <button type="button" class="btn btn-outline filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="filters-sidebar">
                         <span class="material-symbols-outlined" style="font-size:18px">tune</span>
                         <span>Filters</span>
                     </button>
@@ -60,120 +60,87 @@
                             <option value="popular">Popularity / Recommended</option>
                             <option value="price_asc">Price: Low to High</option>
                             <option value="price_desc">Price: High to Low</option>
-                            <option value="newest">Newest Arrivals</option>
+                            <option value="newest">Newest arrivals</option>
+                            <option value="rating">Highest rated</option>
+                            <option value="name">Name A–Z</option>
                         </select>
                     </div>
-                    <div class="per-page-group">
+                    <div class="per-page-group" role="group" aria-label="Products per page">
                         <span class="toolbar-label">Show:</span>
-                        <button class="per-page-btn active" data-count="12">12</button>
-                        <button class="per-page-btn" data-count="24">24</button>
-                        <button class="per-page-btn" data-count="48">48</button>
+                        <button type="button" class="per-page-btn" data-count="12">12</button>
+                        <button type="button" class="per-page-btn" data-count="24">24</button>
+                        <button type="button" class="per-page-btn" data-count="48">48</button>
                     </div>
-                    <div class="view-toggle">
-                        <button class="view-btn active" data-view="grid" aria-label="Grid view">
+                    <div class="view-toggle" role="group" aria-label="View mode">
+                        <button type="button" class="view-btn" data-view="grid" aria-label="Grid view">
                             <span class="material-symbols-outlined">grid_view</span>
                         </button>
-                        <button class="view-btn" data-view="list" aria-label="List view">
+                        <button type="button" class="view-btn" data-view="list" aria-label="List view">
                             <span class="material-symbols-outlined">view_list</span>
                         </button>
                     </div>
                 </div>
             </div>
 
-            <!-- Main Content -->
             <div class="products-layout">
-                <!-- Filter Sidebar -->
-                <aside class="filters-sidebar" id="filters-sidebar">
+                <aside class="filters-sidebar" id="filters-sidebar" aria-label="Product filters">
                     <div class="filter-header">
                         <div class="filter-header-left">
                             <span class="material-symbols-outlined">tune</span>
                             <span>Filters</span>
                         </div>
-                        <button class="filter-clear-all" id="clear-filters">Clear all</button>
+                        <button type="button" class="filter-clear-all" id="clear-filters-sidebar">Clear all</button>
                     </div>
 
-                    <!-- Category Tree -->
                     <div class="filter-group">
-                        <div class="filter-group-title">
-                            <span>Categories</span>
-                            <span class="material-symbols-outlined">expand_less</span>
-                        </div>
+                        <div class="filter-group-title"><span>Categories</span></div>
                         <div id="category-filters"></div>
                     </div>
 
-                    <!-- Availability -->
                     <div class="filter-group">
-                        <span class="filter-group-title">Availability & Yard Speed</span>
+                        <span class="filter-group-title">Availability</span>
                         <label class="filter-toggle">
-                            <span>In Stock Only</span>
+                            <span>In stock only</span>
                             <input type="checkbox" id="in-stock-filter">
                             <span class="toggle-track"><span class="toggle-thumb"></span></span>
                         </label>
-                        <label class="filter-option">
-                            <input type="checkbox" id="same-day-filter">
-                            <span class="material-symbols-outlined" style="color:var(--color-primary);font-size:16px">bolt</span>
-                            <span>Same-Day Dispatch Eligible</span>
-                        </label>
                     </div>
 
-                    <!-- Price Range -->
                     <div class="filter-group">
-                        <span class="filter-group-title">Price Range (NPR)</span>
+                        <span class="filter-group-title">Price range (NPR)</span>
                         <div class="price-range">
-                            <div class="price-range-track">
-                                <div class="price-range-fill" id="price-fill"></div>
-                                <div class="price-range-thumb" id="price-thumb-left" style="left:0%"></div>
-                                <div class="price-range-thumb" id="price-thumb-right" style="left:100%"></div>
-                            </div>
                             <div class="price-range-inputs">
                                 <div class="price-input-wrap">
                                     <span class="currency-symbol">NPR</span>
-                                    <input type="number" id="min-price" class="input-field" placeholder="0" min="0">
+                                    <input type="number" id="min-price" class="input-field" placeholder="Any" min="0" inputmode="decimal">
                                 </div>
                                 <span class="price-range-sep">to</span>
                                 <div class="price-input-wrap">
                                     <span class="currency-symbol">NPR</span>
-                                    <input type="number" id="max-price" class="input-field" placeholder="15000" min="0">
+                                    <input type="number" id="max-price" class="input-field" placeholder="Any" min="0" inputmode="decimal">
                                 </div>
-                                <button class="price-range-go" id="price-go">Go</button>
+                                <button type="button" class="price-range-go" id="price-go">Go</button>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Brand Checklist -->
                     <div class="filter-group">
-                        <span class="filter-group-title">Manufacturer / Brand</span>
+                        <span class="filter-group-title">Brand</span>
                         <div id="brand-filters"></div>
                     </div>
 
-                    <!-- Voltage / Phase -->
                     <div class="filter-group">
-                        <span class="filter-group-title">Voltage / Phase Spec</span>
-                        <div class="spec-chips">
-                            <button class="chip" data-spec="single-phase">Single Phase 230V</button>
-                            <button class="chip active" data-spec="3-phase">3-Phase 415V</button>
-                            <button class="chip" data-spec="heavy-industrial">Heavy Industrial</button>
-                        </div>
-                    </div>
-
-                    <!-- Rating -->
-                    <div class="filter-group">
-                        <span class="filter-group-title">Customer Rating</span>
+                        <span class="filter-group-title">Customer rating</span>
                         <label class="filter-option">
                             <input type="checkbox" id="rating-filter">
                             <span class="material-symbols-outlined" style="color:var(--color-warning);font-size:16px">star</span>
-                            <span><strong>4.0 & Above</strong> <span class="filter-count">(94)</span></span>
+                            <span><strong>4.0 &amp; above</strong></span>
                         </label>
                     </div>
                 </aside>
 
-                <!-- Product Grid -->
                 <div class="products-content">
-                    <div class="product-grid" id="product-grid">
-                        <!-- Products loaded via JS -->
-                    </div>
-
-                    <!-- Pagination -->
+                    <div class="product-grid" id="product-grid"></div>
                     <div class="pagination" id="pagination"></div>
                 </div>
             </div>
@@ -185,400 +152,452 @@
     <script type="module">
         import { initLayout } from '../assets/js/header.js';
         import api from '../assets/js/api.js';
-        import { getQueryParam, debounce } from '../assets/js/utils.js';
+        import { escapeHtml, formatCurrency, showToast, skeleton } from '../assets/js/utils.js';
         import { renderProductCard } from '../assets/js/product-card.js';
-        import { showToast } from '../assets/js/utils.js';
-        import { addToCart, updateCartBadge } from '../assets/js/cart.js';
+        import { formatTaxPercent, freeShippingThreshold } from '../assets/js/storefront.js';
 
-        initLayout('shop');
+        const params = new URLSearchParams(window.location.search);
+        const toInt = (value, fallback) => {
+            const parsed = Number.parseInt(value, 10);
+            return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+        };
+        const allowedPerPage = [12, 24, 48];
+        const initialPerPage = toInt(params.get('per_page'), 12);
 
-        let currentPage = 1;
-        let currentView = 'grid';
-        let currentFilters = {
-            search: getQueryParam('search') || '',
-            category: getQueryParam('category') || '',
-            min_price: '',
-            max_price: '',
-            in_stock: false,
-            same_day: false,
-            rating: false,
+        const state = {
+            search: params.get('search') || '',
+            category: params.get('category') || '',
+            brandIds: (params.get('brand') || '').split(',').map((id) => id.trim()).filter(Boolean),
+            minPrice: params.get('min_price') || '',
+            maxPrice: params.get('max_price') || '',
+            inStock: ['true', '1'].includes(params.get('in_stock') || ''),
+            minRating: params.get('min_rating') || '',
+            featuredOnly: ['true', '1'].includes(params.get('is_featured') || ''),
+            sort: params.get('sort') || 'popular',
+            page: toInt(params.get('page'), 1),
+            perPage: allowedPerPage.includes(initialPerPage) ? initialPerPage : 12,
+            view: localStorage.getItem('sh_catalog_view') === 'list' ? 'list' : 'grid',
+            categories: [],
             brands: [],
-            specs: ['3-phase'],
-            sort: 'popular',
+            settings: null,
+            totalCount: 0,
+            products: [],
+            loading: false,
         };
 
-        const perPageOptions = [12, 24, 48];
-        let perPage = 12;
+        const els = {
+            grid: document.getElementById('product-grid'),
+            pagination: document.getElementById('pagination'),
+            activeFilters: document.getElementById('active-filters'),
+            resultCount: document.getElementById('result-count'),
+            pageTitle: document.getElementById('page-title'),
+            breadcrumb: document.getElementById('breadcrumb-current'),
+            sortSelect: document.getElementById('sort-select'),
+            inStock: document.getElementById('in-stock-filter'),
+            minPrice: document.getElementById('min-price'),
+            maxPrice: document.getElementById('max-price'),
+            ratingFilter: document.getElementById('rating-filter'),
+            categoryFilters: document.getElementById('category-filters'),
+            brandFilters: document.getElementById('brand-filters'),
+            sidebar: document.getElementById('filters-sidebar'),
+            filtersToggle: document.getElementById('filters-toggle'),
+        };
 
-        // Load categories into filter sidebar
-        async function loadCategoryFilters() {
-            const container = document.getElementById('category-filters');
-            try {
-                const categories = await api.getCategories();
-                const topLevel = categories.filter(c => c.parent === null);
-                const allCats = categories;
-
-                container.innerHTML = allCats.map(cat => {
-                    const isActive = currentFilters.category == cat.id;
-                    const hasChildren = cat.children && cat.children.length > 0;
-                    return `
-                        <a href="#" class="filter-option ${isActive ? 'active' : ''}" data-category="${cat.id}" style="padding-left:${cat.parent ? '24px' : '8px'}">
-                            <span style="display:flex;align-items:center;gap:8px">
-                                ${isActive ? '<span class="material-symbols-outlined" style="color:var(--color-primary);font-size:16px">check_circle</span>' : ''}
-                                <span>${cat.name}</span>
-                            </span>
-                            <span class="filter-count">${cat.product_count}</span>
-                        </a>
-                    `;
-                }).join('');
-
-                container.querySelectorAll('[data-category]').forEach(el => {
-                    el.addEventListener('click', (e) => {
-                        e.preventDefault();
-                        const catId = el.dataset.category;
-                        currentFilters.category = currentFilters.category === catId ? '' : catId;
-                        currentPage = 1;
-                        loadCategoryFilters();
-                        loadProducts();
-                    });
-                });
-            } catch (err) {
-                container.innerHTML = '<p>Failed to load categories.</p>';
-            }
+        function flattenCategories(categories, depth = 0) {
+            const flat = [];
+            (Array.isArray(categories) ? categories : []).forEach((category) => {
+                if (!category) return;
+                flat.push({ ...category, depth });
+                if (Array.isArray(category.children) && category.children.length) {
+                    flat.push(...flattenCategories(category.children, depth + 1));
+                }
+            });
+            return flat;
         }
 
-        // Load brands into filter sidebar
-        function loadBrandFilters() {
-            const container = document.getElementById('brand-filters');
-            const brands = [
-                { name: 'Bosch', count: 38 },
-                { name: 'Havells', count: 31 },
-                { name: 'Finolex', count: 24 },
-                { name: 'Crompton', count: 19 },
-                { name: 'Anchor', count: 16 },
-            ];
+        function categoryName(id) {
+            const found = flattenCategories(state.categories).find((cat) => String(cat.id) === String(id));
+            return found ? found.name : '';
+        }
 
-            container.innerHTML = brands.map(brand => `
-                <label class="filter-option">
-                    <input type="checkbox" class="brand-filter" value="${brand.name}" ${currentFilters.brands.includes(brand.name) ? 'checked' : ''}>
-                    <span style="font-weight:var(--weight-semibold)">${brand.name}</span>
-                    <span class="filter-count">(${brand.count})</span>
+        function buildApiParams() {
+            const apiParams = {
+                page: state.page,
+                page_size: state.perPage,
+                sort: state.sort,
+            };
+            if (state.search) apiParams.search = state.search;
+            if (state.category) apiParams.category = state.category;
+            if (state.brandIds.length) apiParams.brand = state.brandIds.join(',');
+            if (state.minPrice !== '') apiParams.min_price = state.minPrice;
+            if (state.maxPrice !== '') apiParams.max_price = state.maxPrice;
+            if (state.inStock) apiParams.in_stock = 'true';
+            if (state.minRating) apiParams.min_rating = state.minRating;
+            if (state.featuredOnly) apiParams.is_featured = 'true';
+            return apiParams;
+        }
+
+        function syncUrl() {
+            const url = new URL(window.location.href);
+            const query = new URLSearchParams();
+            if (state.search) query.set('search', state.search);
+            if (state.category) query.set('category', state.category);
+            if (state.brandIds.length) query.set('brand', state.brandIds.join(','));
+            if (state.minPrice !== '') query.set('min_price', state.minPrice);
+            if (state.maxPrice !== '') query.set('max_price', state.maxPrice);
+            if (state.inStock) query.set('in_stock', 'true');
+            if (state.minRating) query.set('min_rating', state.minRating);
+            if (state.featuredOnly) query.set('is_featured', 'true');
+            if (state.sort !== 'popular') query.set('sort', state.sort);
+            if (state.page > 1) query.set('page', String(state.page));
+            if (state.perPage !== 12) query.set('per_page', String(state.perPage));
+            url.search = query.toString();
+            window.history.replaceState({}, '', url);
+        }
+
+        function updateHeading() {
+            let title = 'All products';
+            if (state.search) title = `Search: “${state.search}”`;
+            else if (state.category && categoryName(state.category)) title = categoryName(state.category);
+            else if (state.featuredOnly) title = 'Featured products';
+            els.pageTitle.textContent = title;
+            els.breadcrumb.textContent = title;
+            document.title = `${title} — Smart Hardware`;
+            els.resultCount.textContent = state.loading
+                ? 'Loading…'
+                : `${state.totalCount} ${state.totalCount === 1 ? 'product' : 'products'}`;
+        }
+
+        function renderCategoryFilters() {
+            const flat = flattenCategories(state.categories);
+            if (!flat.length) {
+                els.categoryFilters.innerHTML = '<p class="input-hint">No categories available.</p>';
+                return;
+            }
+            els.categoryFilters.innerHTML = flat.map((category) => `
+                <label class="filter-option${String(state.category) === String(category.id) ? ' active' : ''}" style="padding-left:${category.depth * 14}px">
+                    <input type="checkbox" data-category-id="${escapeHtml(category.id)}" ${String(state.category) === String(category.id) ? 'checked' : ''}>
+                    <span>${escapeHtml(category.name || 'Unnamed category')}</span>
+                    <span class="filter-count">(${Number(category.product_count) || 0})</span>
                 </label>
             `).join('');
-
-            container.querySelectorAll('.brand-filter').forEach(cb => {
-                cb.addEventListener('change', () => {
-                    const value = cb.value;
-                    if (cb.checked) {
-                        currentFilters.brands.push(value);
-                    } else {
-                        currentFilters.brands = currentFilters.brands.filter(b => b !== value);
-                    }
-                    currentPage = 1;
+            els.categoryFilters.querySelectorAll('input[data-category-id]').forEach((input) => {
+                input.addEventListener('change', () => {
+                    const id = input.getAttribute('data-category-id');
+                    state.category = input.checked ? id : '';
+                    state.page = 1;
+                    renderCategoryFilters();
+                    syncUrl();
                     loadProducts();
                 });
             });
         }
 
-        // Load products
-        async function loadProducts() {
-            const grid = document.getElementById('product-grid');
-            grid.classList.toggle('is-list', currentView === 'list');
-            grid.innerHTML = '<div class="skeleton" style="grid-column:1/-1;height:400px"></div>';
-
-            try {
-                const params = {
-                    page: currentPage,
-                    sort: currentFilters.sort,
-                };
-                if (currentFilters.search) params.search = currentFilters.search;
-                if (currentFilters.category) params.category = currentFilters.category;
-                if (currentFilters.min_price) params.min_price = currentFilters.min_price;
-                if (currentFilters.max_price) params.max_price = currentFilters.max_price;
-                if (currentFilters.in_stock) params.in_stock = 'true';
-
-                const data = await api.getProducts(params);
-
-                document.getElementById('result-count').textContent = `${data.count} products found`;
-                document.getElementById('breadcrumb-current').textContent = currentFilters.search
-                    ? `Search: "${currentFilters.search}"`
-                    : 'All Products';
-
-                if (data.results.length === 0) {
-                    grid.innerHTML = `
-                        <div class="empty-state" style="grid-column:1/-1">
-                            <div class="empty-state-icon">
-                                <span class="material-symbols-outlined">filter_alt_off</span>
-                            </div>
-                            <h3 class="empty-state-title">No matching products found</h3>
-                            <p class="empty-state-text">Try adjusting your filters or search terms.</p>
-                            <button class="btn btn-primary" onclick="clearAllFilters()">Clear All Filters</button>
-                        </div>
-                    `;
-                    return;
-                }
-
-                grid.innerHTML = data.results.map(product =>
-                    renderProductCard(product, { view: currentView })
-                ).join('');
-
-                renderPagination(data);
-                renderActiveFilters();
-            } catch (err) {
-                grid.innerHTML = '<p>Failed to load products.</p>';
-            }
-        }
-
-        function renderPagination(data) {
-            const container = document.getElementById('pagination');
-            if (!data.next && !data.previous) {
-                container.innerHTML = '';
+        function renderBrandFilters() {
+            if (!state.brands.length) {
+                els.brandFilters.innerHTML = '<p class="input-hint">No brands listed.</p>';
                 return;
             }
-
-            let html = '';
-            html += `<span class="pagination-info">Showing <strong>${(currentPage - 1) * perPage + 1} - ${Math.min(currentPage * perPage, data.count)}</strong> of <strong>${data.count}</strong> products</span>`;
-
-            if (data.previous) {
-                html += `<button class="pagination-btn" onclick="window.goToPage(${currentPage - 1})">
-                    <span class="material-symbols-outlined">chevron_left</span> Prev
-                </button>`;
-            }
-
-            const totalPages = Math.ceil(data.count / perPage);
-            const pages = [];
-            for (let i = 1; i <= Math.min(totalPages, 5); i++) pages.push(i);
-
-            pages.forEach(p => {
-                html += `<button class="pagination-btn ${p === currentPage ? 'active' : ''}" onclick="window.goToPage(${p})">${p}</button>`;
+            els.brandFilters.innerHTML = state.brands.map((brand) => {
+                const checked = state.brandIds.includes(String(brand.id));
+                return `
+                    <label class="filter-option${checked ? ' active' : ''}">
+                        <input type="checkbox" data-brand-id="${escapeHtml(brand.id)}" ${checked ? 'checked' : ''}>
+                        <span>${escapeHtml(brand.name || 'Brand')}</span>
+                    </label>
+                `;
+            }).join('');
+            els.brandFilters.querySelectorAll('input[data-brand-id]').forEach((input) => {
+                input.addEventListener('change', () => {
+                    const id = input.getAttribute('data-brand-id');
+                    if (input.checked) {
+                        if (!state.brandIds.includes(id)) state.brandIds.push(id);
+                    } else {
+                        state.brandIds = state.brandIds.filter((item) => item !== id);
+                    }
+                    state.page = 1;
+                    renderBrandFilters();
+                    syncUrl();
+                    loadProducts();
+                });
             });
-
-            if (totalPages > 5) {
-                html += `<span class="pagination-ellipsis">...</span>`;
-                html += `<button class="pagination-btn" onclick="window.goToPage(${totalPages})">${totalPages}</button>`;
-            }
-
-            if (data.next) {
-                html += `<button class="pagination-btn" onclick="window.goToPage(${currentPage + 1})">
-                    Next <span class="material-symbols-outlined">chevron_right</span>
-                </button>`;
-            }
-
-            container.innerHTML = html;
         }
 
         function renderActiveFilters() {
-            const container = document.getElementById('active-filters');
-            const filters = [];
-
-            if (currentFilters.search) filters.push({ label: `Search: "${currentFilters.search}"`, key: 'search' });
-            if (currentFilters.category) filters.push({ label: 'Category', key: 'category' });
-            if (currentFilters.min_price || currentFilters.max_price) {
-                filters.push({ label: `NPR ${currentFilters.min_price || '0'} - NPR ${currentFilters.max_price || '∞'}`, key: 'price' });
+            const chips = [];
+            const addChip = (label, clear) => chips.push({ label, clear });
+            if (state.search) addChip(`Search: “${state.search}”`, () => { state.search = ''; });
+            if (state.category) addChip(`Category: ${categoryName(state.category) || state.category}`, () => { state.category = ''; });
+            state.brandIds.forEach((brandId) => {
+                const brand = state.brands.find((item) => String(item.id) === String(brandId));
+                addChip(`Brand: ${brand?.name || brandId}`, () => { state.brandIds = state.brandIds.filter((id) => id !== brandId); });
+            });
+            if (state.minPrice !== '' || state.maxPrice !== '') {
+                const min = state.minPrice !== '' ? formatCurrency(state.minPrice) : 'Any';
+                const max = state.maxPrice !== '' ? formatCurrency(state.maxPrice) : 'Any';
+                addChip(`Price: ${min} – ${max}`, () => { state.minPrice = ''; state.maxPrice = ''; });
             }
-            if (currentFilters.in_stock) filters.push({ label: 'In Stock Only', key: 'in_stock' });
-            if (currentFilters.same_day) filters.push({ label: 'Same-Day Dispatch', key: 'same_day' });
-            if (currentFilters.brands.length) filters.push({ label: `Brand: ${currentFilters.brands.join(', ')}`, key: 'brands' });
-            if (currentFilters.specs.length) filters.push({ label: `Spec: ${currentFilters.specs.join(', ')}`, key: 'specs' });
-            if (currentFilters.rating) filters.push({ label: '4.0 & Above', key: 'rating' });
+            if (state.inStock) addChip('In stock only', () => { state.inStock = false; });
+            if (state.minRating) addChip('Rated 4.0+', () => { state.minRating = ''; });
+            if (state.featuredOnly) addChip('Featured only', () => { state.featuredOnly = false; });
 
-            container.innerHTML = filters.length ? `
+            if (!chips.length) {
+                els.activeFilters.innerHTML = '';
+                return;
+            }
+            els.activeFilters.innerHTML = `
                 <span class="active-filters-label">Active:</span>
-                ${filters.map(f => `
-                    <button class="chip" onclick="window.removeFilter('${f.key}')">
-                        ${f.label} <span class="material-symbols-outlined">close</span>
+                ${chips.map((chip, index) => `
+                    <button type="button" class="chip active" data-chip-index="${index}">
+                        <span>${escapeHtml(chip.label)}</span>
+                        <span class="material-symbols-outlined" style="font-size:16px">close</span>
                     </button>
                 `).join('')}
-                <button class="filter-clear-all" onclick="window.clearAllFilters()">Clear All</button>
-            ` : '';
+                <button type="button" class="filter-clear-all" id="clear-filters-active">Clear all</button>
+            `;
+            els.activeFilters.querySelectorAll('[data-chip-index]').forEach((button) => {
+                button.addEventListener('click', () => {
+                    chips[Number(button.dataset.chipIndex)].clear();
+                    state.page = 1;
+                    syncControls();
+                    syncUrl();
+                    loadProducts();
+                });
+            });
+            els.activeFilters.querySelector('#clear-filters-active')?.addEventListener('click', clearAllFilters);
+        }
+
+        function syncControls() {
+            els.inStock.checked = state.inStock;
+            els.ratingFilter.checked = state.minRating !== '';
+            els.minPrice.value = state.minPrice;
+            els.maxPrice.value = state.maxPrice;
+            els.sortSelect.value = state.sort;
+            document.querySelectorAll('.per-page-btn').forEach((button) => {
+                button.classList.toggle('active', Number(button.dataset.count) === state.perPage);
+            });
+            document.querySelectorAll('.view-btn').forEach((button) => {
+                button.classList.toggle('active', button.dataset.view === state.view);
+            });
+            renderCategoryFilters();
+            renderBrandFilters();
+            renderActiveFilters();
         }
 
         function clearAllFilters() {
-            currentFilters = {
-                search: '',
-                category: '',
-                min_price: '',
-                max_price: '',
-                in_stock: false,
-                same_day: false,
-                rating: false,
-                brands: [],
-                specs: [],
-                sort: 'popular',
-            };
-            currentPage = 1;
-            document.getElementById('min-price').value = '';
-            document.getElementById('max-price').value = '';
-            document.getElementById('in-stock-filter').checked = false;
-            document.getElementById('same-day-filter').checked = false;
-            document.getElementById('rating-filter').checked = false;
-            document.getElementById('sort-select').value = 'popular';
-            document.querySelectorAll('.brand-filter').forEach(cb => cb.checked = false);
-            document.querySelectorAll('.spec-chips .chip').forEach(chip => chip.classList.remove('active'));
-            document.getElementById('price-fill').style.left = '0%';
-            document.getElementById('price-fill').style.right = '0%';
-            document.getElementById('price-thumb-left').style.left = '0%';
-            document.getElementById('price-thumb-right').style.left = '100%';
-            loadCategoryFilters();
-            loadBrandFilters();
+            state.search = '';
+            state.category = '';
+            state.brandIds = [];
+            state.minPrice = '';
+            state.maxPrice = '';
+            state.inStock = false;
+            state.minRating = '';
+            state.featuredOnly = false;
+            state.page = 1;
+            syncControls();
+            syncUrl();
             loadProducts();
         }
 
-        // Global handlers
-        window.goToPage = function(page) {
-            currentPage = page;
-            loadProducts();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        };
+        function renderSkeletons() {
+            els.grid.className = 'product-grid';
+            els.grid.innerHTML = Array.from({ length: 6 }).map(() => `<div class="card" style="padding:0;overflow:hidden">${skeleton('card')}</div>`).join('');
+        }
 
-        window.removeFilter = function(key) {
-            if (key === 'search') currentFilters.search = '';
-            if (key === 'category') currentFilters.category = '';
-            if (key === 'price') { currentFilters.min_price = ''; currentFilters.max_price = ''; }
-            if (key === 'in_stock') currentFilters.in_stock = false;
-            if (key === 'same_day') currentFilters.same_day = false;
-            if (key === 'brands') currentFilters.brands = [];
-            if (key === 'specs') currentFilters.specs = [];
-            if (key === 'rating') currentFilters.rating = false;
-            currentPage = 1;
-            loadCategoryFilters();
-            loadBrandFilters();
-            loadProducts();
-        };
-
-        window.clearAllFilters = clearAllFilters;
-
-        window.addToCartHandler = async function(productId) {
-            try {
-                await addToCart(productId, 1);
-                updateCartBadge();
-                showToast('Added to cart!', 'success');
-            } catch (err) {
-                showToast('Failed to add to cart', 'error');
+        function renderPagination() {
+            const totalPages = Math.max(1, Math.ceil(state.totalCount / state.perPage));
+            if (state.totalCount === 0) {
+                els.pagination.innerHTML = '';
+                return;
             }
-        };
-
-        // Event listeners
-        document.getElementById('sort-select').addEventListener('change', (e) => {
-            currentFilters.sort = e.target.value;
-            currentPage = 1;
-            loadProducts();
-        });
-
-        document.getElementById('min-price').addEventListener('input', debounce((e) => {
-            currentFilters.min_price = e.target.value;
-            currentPage = 1;
-            updatePriceSlider();
-            loadProducts();
-        }, 500));
-
-        document.getElementById('max-price').addEventListener('input', debounce((e) => {
-            currentFilters.max_price = e.target.value;
-            currentPage = 1;
-            updatePriceSlider();
-            loadProducts();
-        }, 500));
-
-        document.getElementById('price-go').addEventListener('click', () => {
-            currentFilters.min_price = document.getElementById('min-price').value;
-            currentFilters.max_price = document.getElementById('max-price').value;
-            currentPage = 1;
-            loadProducts();
-        });
-
-        document.getElementById('in-stock-filter').addEventListener('change', (e) => {
-            currentFilters.in_stock = e.target.checked;
-            currentPage = 1;
-            loadProducts();
-        });
-
-        document.getElementById('same-day-filter').addEventListener('change', (e) => {
-            currentFilters.same_day = e.target.checked;
-            currentPage = 1;
-            loadProducts();
-        });
-
-        document.getElementById('rating-filter').addEventListener('change', (e) => {
-            currentFilters.rating = e.target.checked;
-            currentPage = 1;
-            loadProducts();
-        });
-
-        document.getElementById('clear-filters').addEventListener('click', clearAllFilters);
-
-        // Mobile filters toggle
-        const filtersToggle = document.getElementById('filters-toggle');
-        const filtersSidebar = document.getElementById('filters-sidebar');
-        if (filtersToggle && filtersSidebar) {
-            filtersToggle.addEventListener('click', () => {
-                const open = filtersSidebar.classList.toggle('open');
-                filtersToggle.setAttribute('aria-expanded', String(open));
-            });
-            // Close the sidebar on mobile after an option is picked
-            filtersSidebar.addEventListener('click', (e) => {
-                if (e.target.closest('.filter-option') || e.target.closest('#clear-filters')) {
-                    filtersSidebar.classList.remove('open');
-                    if (filtersToggle) filtersToggle.setAttribute('aria-expanded', 'false');
-                }
-            });
-            window.addEventListener('resize', () => {
-                if (window.innerWidth >= 1024) filtersSidebar.classList.remove('open');
+            const pages = [];
+            for (let i = 1; i <= totalPages; i += 1) {
+                if (i === 1 || i === totalPages || Math.abs(i - state.page) <= 1) pages.push(i);
+                else if (pages[pages.length - 1] !== 'ellipsis') pages.push('ellipsis');
+            }
+            const firstItem = (state.page - 1) * state.perPage + 1;
+            const lastItem = Math.min(state.totalCount, state.page * state.perPage);
+            els.pagination.innerHTML = `
+                <div class="pagination-info">Showing <strong>${firstItem}–${lastItem}</strong> of <strong>${state.totalCount}</strong> products</div>
+                <button type="button" class="pagination-btn" data-page="${state.page - 1}" ${state.page <= 1 ? 'disabled' : ''} aria-label="Previous page">
+                    <span class="material-symbols-outlined">chevron_left</span>
+                </button>
+                ${pages.map((page) => page === 'ellipsis'
+                    ? '<span class="pagination-ellipsis">…</span>'
+                    : `<button type="button" class="pagination-btn${page === state.page ? ' active' : ''}" data-page="${page}">${page}</button>`).join('')}
+                <button type="button" class="pagination-btn" data-page="${state.page + 1}" ${state.page >= totalPages ? 'disabled' : ''} aria-label="Next page">
+                    <span class="material-symbols-outlined">chevron_right</span>
+                </button>
+            `;
+            els.pagination.querySelectorAll('button[data-page]').forEach((button) => {
+                button.addEventListener('click', () => {
+                    const page = Number(button.dataset.page);
+                    if (!Number.isInteger(page) || page < 1 || page > totalPages || page === state.page) return;
+                    state.page = page;
+                    syncUrl();
+                    loadProducts();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
             });
         }
 
-        // View toggle
-        document.querySelectorAll('.view-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                currentView = btn.dataset.view;
-                loadProducts();
-            });
-        });
-
-        // Per page buttons
-        document.querySelectorAll('.per-page-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('.per-page-btn').forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                perPage = parseInt(btn.dataset.count);
-                currentPage = 1;
-                loadProducts();
-            });
-        });
-
-        // Spec chips
-        document.querySelectorAll('.spec-chips .chip').forEach(chip => {
-            chip.addEventListener('click', () => {
-                chip.classList.toggle('active');
-                const spec = chip.dataset.spec;
-                if (chip.classList.contains('active')) {
-                    currentFilters.specs.push(spec);
-                } else {
-                    currentFilters.specs = currentFilters.specs.filter(s => s !== spec);
-                }
-                currentPage = 1;
-                loadProducts();
-            });
-        });
-
-        // Price slider visual update
-        function updatePriceSlider() {
-            const min = parseInt(document.getElementById('min-price').value) || 0;
-            const max = parseInt(document.getElementById('max-price').value) || 15000;
-            const range = 15000;
-            const leftPct = (min / range) * 100;
-            const rightPct = ((range - max) / range) * 100;
-            document.getElementById('price-fill').style.left = leftPct + '%';
-            document.getElementById('price-fill').style.right = rightPct + '%';
-            document.getElementById('price-thumb-left').style.left = leftPct + '%';
-            document.getElementById('price-thumb-right').style.left = (100 - rightPct) + '%';
+        function renderGrid() {
+            els.grid.className = `product-grid${state.view === 'list' ? ' is-list' : ''}`;
+            if (!state.products.length) {
+                els.grid.innerHTML = `
+                    <div class="state-card empty-state">
+                        <span class="material-symbols-outlined">search_off</span>
+                        <h3>No products match these filters</h3>
+                        <p>Try adjusting your search or clearing some filters.</p>
+                        <button type="button" class="btn btn-primary" id="empty-clear-filters">Clear all filters</button>
+                    </div>
+                `;
+                els.grid.querySelector('#empty-clear-filters')?.addEventListener('click', clearAllFilters);
+                return;
+            }
+            els.grid.innerHTML = state.products.map((product) => renderProductCard(product, { view: state.view })).join('');
         }
 
-        // Initialize
-        loadCategoryFilters();
-        loadBrandFilters();
-        loadProducts();
+        async function loadProducts() {
+            if (state.loading) return;
+            state.loading = true;
+            updateHeading();
+            renderActiveFilters();
+            renderSkeletons();
+            try {
+                const data = await api.getProducts(buildApiParams());
+                state.products = Array.isArray(data?.results) ? data.results : [];
+                state.totalCount = Number(data?.count) || state.products.length;
+                // If the requested page is beyond the available pages, jump to the last page.
+                const totalPages = Math.max(1, Math.ceil(state.totalCount / state.perPage));
+                if (state.page > totalPages) {
+                    state.page = totalPages;
+                    state.loading = false;
+                    syncUrl();
+                    return loadProducts();
+                }
+            } catch (error) {
+                state.products = [];
+                state.totalCount = 0;
+                state.loading = false;
+                els.grid.className = 'product-grid';
+                els.grid.innerHTML = `
+                    <div class="state-card error-state">
+                        <span class="material-symbols-outlined">cloud_off</span>
+                        <h3>Could not load products</h3>
+                        <p>${escapeHtml(error?.message || 'Please check your connection and try again.')}</p>
+                        <button type="button" class="btn btn-primary" id="retry-products">Retry</button>
+                    </div>
+                `;
+                els.grid.querySelector('#retry-products')?.addEventListener('click', loadProducts);
+                els.pagination.innerHTML = '';
+                updateHeading();
+                return;
+            }
+            state.loading = false;
+            updateHeading();
+            renderGrid();
+            renderPagination();
+        }
+
+        async function boot() {
+            const [{ settings, categories }, brandsResult] = await Promise.all([
+                initLayout('shop'),
+                api.getBrands().catch(() => []),
+            ]);
+            state.settings = settings;
+            state.categories = Array.isArray(categories) ? categories : [];
+            const brandList = Array.isArray(brandsResult) ? brandsResult : (brandsResult?.results || []);
+            state.brands = brandList.filter((brand) => brand && brand.is_active !== false);
+
+            // Header banner from real settings.
+            const threshold = freeShippingThreshold(settings);
+            const titleNode = document.getElementById('delivery-badge-title');
+            const subNode = document.getElementById('delivery-badge-sub');
+            if (titleNode) titleNode.textContent = threshold > 0 ? `Free delivery above ${formatCurrency(threshold)}` : 'Delivery calculated at checkout';
+            if (subNode) {
+                const taxRate = Number.parseFloat(settings.tax_rate) || 0;
+                subNode.textContent = taxRate > 0 ? `VAT ${formatTaxPercent(taxRate)} applied at checkout` : 'Final totals shown in your order summary';
+            }
+
+            els.sortSelect.value = state.sort;
+            syncControls();
+
+            els.sortSelect.addEventListener('change', () => {
+                state.sort = els.sortSelect.value;
+                state.page = 1;
+                syncUrl();
+                loadProducts();
+            });
+            document.querySelectorAll('.per-page-btn').forEach((button) => {
+                button.addEventListener('click', () => {
+                    const count = Number(button.dataset.count);
+                    if (!allowedPerPage.includes(count)) return;
+                    state.perPage = count;
+                    state.page = 1;
+                    syncControls();
+                    syncUrl();
+                    loadProducts();
+                });
+            });
+            document.querySelectorAll('.view-btn').forEach((button) => {
+                button.addEventListener('click', () => {
+                    state.view = button.dataset.view === 'list' ? 'list' : 'grid';
+                    localStorage.setItem('sh_catalog_view', state.view);
+                    syncControls();
+                    renderGrid();
+                });
+            });
+            els.inStock.addEventListener('change', () => {
+                state.inStock = els.inStock.checked;
+                state.page = 1;
+                syncUrl();
+                loadProducts();
+            });
+            els.ratingFilter.addEventListener('change', () => {
+                state.minRating = els.ratingFilter.checked ? '4' : '';
+                state.page = 1;
+                syncUrl();
+                loadProducts();
+            });
+            const applyPrice = () => {
+                const minRaw = els.minPrice.value.trim();
+                const maxRaw = els.maxPrice.value.trim();
+                const min = minRaw === '' ? '' : Number(minRaw);
+                const max = maxRaw === '' ? '' : Number(maxRaw);
+                if ((min !== '' && (!Number.isFinite(min) || min < 0)) || (max !== '' && (!Number.isFinite(max) || max < 0))) {
+                    showToast('Enter valid non-negative prices.', 'error');
+                    return;
+                }
+                if (min !== '' && max !== '' && min > max) {
+                    showToast('Minimum price cannot be greater than maximum price.', 'error');
+                    return;
+                }
+                state.minPrice = min === '' ? '' : String(min);
+                state.maxPrice = max === '' ? '' : String(max);
+                state.page = 1;
+                syncUrl();
+                loadProducts();
+            };
+            document.getElementById('price-go')?.addEventListener('click', applyPrice);
+            [els.minPrice, els.maxPrice].forEach((input) => {
+                input.addEventListener('keydown', (event) => {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        applyPrice();
+                    }
+                });
+            });
+            document.getElementById('clear-filters-sidebar')?.addEventListener('click', clearAllFilters);
+            els.filtersToggle?.addEventListener('click', () => {
+                const open = els.sidebar.classList.toggle('open');
+                els.filtersToggle.setAttribute('aria-expanded', String(open));
+            });
+
+            await loadProducts();
+        }
+
+        boot();
     </script>
 </body>
 </html>

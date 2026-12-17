@@ -1290,6 +1290,39 @@ def handle_test_webhook(raw_body, signature):
     return verify_and_finalize_attempt(attempt)
 
 
+def simulate_test_payment(order, state='success'):
+    """Drive the signed test-mode webhook flow server-side for the caller's
+    active test payment (local demos / automated tests only)."""
+    if not test_mode_enabled():
+        raise ServiceError(
+            'PAYMENT_PROVIDER_UNAVAILABLE', 'Test payment mode is disabled.', status_code=404,
+        )
+    state = str(state or 'success').strip().lower()
+    if state not in ('success', 'failed', 'cancelled'):
+        raise ServiceError('INVALID_STATE', 'state must be success, failed or cancelled.')
+    payment = Payment.objects.filter(order=order).first()
+    if payment is None:
+        raise ServiceError('PAYMENT_NOT_FOUND', 'This order has no payment record.', status_code=404)
+    attempt = (
+        PaymentAttempt.objects.filter(payment=payment, provider='test')
+        .exclude(reference='').order_by('-id').first()
+    )
+    if attempt is None:
+        raise ServiceError(
+            'PAYMENT_NOT_INITIATED', 'Start the test payment before simulating it.', status_code=400,
+        )
+    payload = {'reference': attempt.reference, 'state': state}
+    if state == 'success':
+        payload.update({
+            'amount': str(payment.amount),
+            'order_number': order.order_number,
+            'transaction_id': f'TEST-TXN-{attempt.reference}',
+        })
+    raw = json.dumps(payload, separators=(',', ':'), sort_keys=True)
+    signature = webhook_signature(_webhook_secret(), raw)
+    return handle_test_webhook(raw, signature)
+
+
 # ---------------------------------------------------------------------------
 # Refunds (manual completion, provider execution) & reconciliation
 # ---------------------------------------------------------------------------
