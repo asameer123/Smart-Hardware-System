@@ -14,7 +14,7 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 - [x] **P0** Fix `checkout.html` ES-import syntax error that disabled the entire checkout script (`checkout.html:224-232` verified in Chrome: page script now runs and gates to login)
 - [x] **P0** Gate `cart.html` behind login (`requireAuthPage('cart.html')`; verified redirect logged-out)
 - [x] **P0** Create `DEVELOPMENT_PLAN.md`, `IMPLEMENTATION_CHECKLIST.md`, `QA_REPORT.md`
-- [ ] **P0** Commit + push Phase 0 docs
+- [x] **P0** Commit + push Phase 0 docs (`e6f5ddb`)
 
 ---
 
