@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Hardware — Everything you need to build, fix and power up</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/tokens.css">
+    <link rel="stylesheet" href="../assets/css/base.css">
+    <link rel="stylesheet" href="../assets/css/components.css">
+    <link rel="stylesheet" href="../assets/css/layout.css">
+    <link rel="stylesheet" href="../assets/css/home.css">
+</head>
+<body>
+    <div id="site-header"></div>
+
+    <main>
+        <!-- Hero Section -->
+        <section class="hero">
+            <div class="container">
+                <div class="hero-grid">
+                    <div class="hero-content">
+                        <div class="hero-badge">
+                            <span class="hero-badge-dot"></span>
+                            <span>Direct Yard Dispatch • Kathmandu Hub</span>
+                        </div>
+                        <h1>Everything you need to <span class="text-primary">build, fix</span> and power up.</h1>
+                        <p>Quality Hardware, Fast Delivery</p>
+                        <div class="hero-actions">
+                            <a href="products.html" class="btn btn-primary btn-lg">
+                                <span>Shop Catalog</span>
+                                <span class="material-symbols-outlined">arrow_forward</span>
+                            </a>
+                            <a href="products.html" class="btn btn-secondary btn-lg">
+                                <span class="material-symbols-outlined">category</span>
+                                <span>Browse Categories</span>
+                            </a>
+                        </div>
+                        <div class="hero-notice">
+                            <div class="hero-notice-icon">
+                                <span class="material-symbols-outlined">engineering</span>
+                            </div>
+                            <div>
+                                <p class="hero-notice-title">Trade accounts welcome</p>
+                                <p class="hero-notice-text">Get up to <strong>25% wholesale discount</strong> on commercial trade accounts.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="hero-visual">
+                        <div class="hero-image-card hero-stats-panel">
+                            <div class="hero-stat">
+                                <span class="hero-stat-value">1,250+</span>
+                                <span class="hero-stat-label">SKUs in stock</span>
+                            </div>
+                            <div class="hero-stat">
+                                <span class="hero-stat-value">18</span>
+                                <span class="hero-stat-label">Trade segments</span>
+                            </div>
+                            <div class="hero-stat">
+                                <span class="hero-stat-value">Same-day</span>
+                                <span class="hero-stat-label">Valley dispatch</span>
+                            </div>
+                            <div class="hero-stat">
+                                <span class="hero-stat-value">13%</span>
+                                <span class="hero-stat-label">VAT invoicing</span>
+                            </div>
+                        </div>
+                        <div class="hero-sku-strip">
+                            <span>STOCK PROTOCOL: RT-882</span>
+                            <span class="hero-live-indicator">
+                                <span class="live-dot"></span>
+                                Live Yard Stock
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Trust Bar -->
+        <section class="trust-bar">
+            <div class="container">
+                <div class="trust-grid">
+                    <div class="trust-item">
+                        <div class="trust-icon">
+                            <span class="material-symbols-outlined">verified_user</span>
+                        </div>
+                        <div>
+                            <h3>100% Genuine Brands</h3>
+                            <p>Bosch, Havells, Finolex, Crompton</p>
+                        </div>
+                    </div>
+                    <div class="trust-item">
+                        <div class="trust-icon">
+                            <span class="material-symbols-outlined">electric_bolt</span>
+                        </div>
+                        <div>
+                            <h3>Same-Day Dispatch</h3>
+                            <p>Order cut-off before 2:00 PM</p>
+                        </div>
+                    </div>
+                    <div class="trust-item">
+                        <div class="trust-icon">
+                            <span class="material-symbols-outlined">assignment_return</span>
+                        </div>
+                        <div>
+                            <h3>Easy 7-Day Returns</h3>
+                            <p>Direct hassle-free replacement</p>
+                        </div>
+                    </div>
+                    <div class="trust-item">
+                        <div class="trust-icon">
+                            <span class="material-symbols-outlined">receipt_long</span>
+                        </div>
+                        <div>
+                            <h3>VAT & Commercial Credit</h3>
+                            <p>Trade net terms up to 30 days</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Shop by Category -->
+        <section class="section">
+            <div class="container">
+                <div class="section-header">
+                    <div>
+                        <div class="section-eyebrow">
+                            <span class="material-symbols-outlined">grid_view</span>
+                            Inventory Classifications
+                        </div>
+                        <h2 class="section-title">Shop by Heavy Category</h2>
+                    </div>
+                    <a href="products.html" class="section-link">
+                        <span>View all 18 Master Trade Segments</span>
+                        <span class="material-symbols-outlined">chevron_right</span>
+                    </a>
+                </div>
+                <div class="category-grid" id="category-grid">
+                    <!-- Categories loaded via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Popular Products -->
+        <section class="section">
+            <div class="container">
+                <div class="section-header">
+                    <div>
+                        <div class="section-eyebrow">Immediate Dispatch Line</div>
+                        <h2 class="section-title">Popular & High-Demand Products</h2>
+                    </div>
+                    <div class="section-stock-badge">
+                        <span>Live Stock Status:</span>
+                        <span class="badge badge-in-stock">
+                            <span class="live-dot"></span> Verified Yard Stocks
+                        </span>
+                    </div>
+                </div>
+                <div class="product-grid" id="popular-products">
+                    <!-- Products loaded via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Promo Banner -->
+        <section class="section">
+            <div class="container">
+                <div class="promo-banner">
+                    <div class="promo-content">
+                        <div class="promo-badge">
+                            <span class="material-symbols-outlined">corporate_fare</span>
+                            B2B Commercial Accounts
+                        </div>
+                        <h2>Low prices on bulk orders & VAT invoicing.</h2>
+                        <p>Supply your entire residential or commercial electrical & plumbing project with bulk trade discounts up to <strong>28% off retail rates</strong>. Upload your Bill of Quantities (BOQ) for instant yard pricing.</p>
+                        <div class="promo-features">
+                            <span><span class="material-symbols-outlined">check_circle</span> Net-30 Payment Credit</span>
+                            <span><span class="material-symbols-outlined">check_circle</span> 100% VAT-Compliant Tax Invoices</span>
+                            <span><span class="material-symbols-outlined">check_circle</span> Dedicated Project Officer</span>
+                        </div>
+                    </div>
+                    <div class="promo-actions">
+                        <a href="#" class="btn btn-primary btn-lg">
+                            <span class="material-symbols-outlined">upload_file</span>
+                            <span>Request Bulk Quote</span>
+                        </a>
+                        <a href="#" class="btn btn-outline btn-lg">
+                            <span class="material-symbols-outlined">badge</span>
+                            <span>Apply for Trade Credit</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Why Choose Us -->
+        <section class="section">
+            <div class="container">
+                <div class="features-header">
+                    <div class="section-eyebrow">Built For Demanding Crews</div>
+                    <h2 class="section-title">Why Contractors Rely on Smart Hardware</h2>
+                    <p class="section-subtitle">Eliminate site stalls, counterfeit wiring, and inventory uncertainties with supply designed around real work sites.</p>
+                </div>
+                <div class="features-grid">
+                    <div class="feature-card card">
+                        <div class="feature-icon">
+                            <span class="material-symbols-outlined">gavel</span>
+                        </div>
+                        <h3>Contractor-Grade Reliability</h3>
+                        <p>Only certified IS-standard hardware, tested flame-retardant wiring, and authenticated brand warranties directly from manufacturers. Zero grey market stocks.</p>
+                        <div class="feature-link">
+                            <span>BIS & ISI certified catalog</span>
+                            <span class="material-symbols-outlined">arrow_forward</span>
+                        </div>
+                    </div>
+                    <div class="feature-card card">
+                        <div class="feature-icon">
+                            <span class="material-symbols-outlined">inventory_2</span>
+                        </div>
+                        <h3>Transparent Live Inventory</h3>
+                        <p>What you see in stock is reserved instantly in our warehouse. If an item says "Available", our yard forklifts can load it immediately for dispatch.</p>
+                        <div class="feature-link">
+                            <span>Real-time yard inventory</span>
+                            <span class="material-symbols-outlined">arrow_forward</span>
+                        </div>
+                    </div>
+                    <div class="feature-card card">
+                        <div class="feature-icon">
+                            <span class="material-symbols-outlined">payments</span>
+                        </div>
+                        <h3>Instant VAT Invoicing & Credit</h3>
+                        <p>Automated tax compliant invoices with VAT reconciliations and flexible 15-to-30 day payment terms for verified contractor accounts.</p>
+                        <div class="feature-link">
+                            <span>Seamless credit onboarding</span>
+                            <span class="material-symbols-outlined">arrow_forward</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="site-footer"></div>
+
+    <script type="module">
+        import { initLayout } from '../assets/js/header.js';
+        import api from '../assets/js/api.js';
+        import { showToast } from '../assets/js/utils.js';
+        import { addToCart, updateCartBadge } from '../assets/js/cart.js';
+        import { renderProductCard } from '../assets/js/product-card.js';
+
+        initLayout('home');
+
+        // Load categories
+        async function loadCategories() {
+            const grid = document.getElementById('category-grid');
+            try {
+                const categories = await api.getCategories();
+                const topLevel = categories.filter(c => c.parent === null);
+
+                const categoryIcons = {
+                    'Electrical': 'electric_meter',
+                    'Plumbing': 'plumbing',
+                    'Tools': 'construction',
+                    'Pumps': 'water_damage',
+                    'Hardware': 'handyman'
+                };
+
+                const categoryDescriptions = {
+                    'Electrical': 'Copper Wires, PVC Conduit, Double-Pole MCBs, Distribution Boards.',
+                    'Plumbing': 'Class 3 PVC Pipes, Forged Brass Valves, High-Pressure Elbows & Bib Taps.',
+                    'Tools': 'Impact Drills, Angle Grinders, Chrome Vanadium Wrenches, Socket Sets.',
+                    'Pumps': '1HP Monoblocs, Multi-Stage Submersibles, Automatic Pressure Boosters.',
+                    'Hardware': 'Fasteners, Anchors, Adhesives, Safety Equipment & General Hardware.'
+                };
+
+                const categoryCounts = {
+                    'Electrical': '450+ Products',
+                    'Plumbing': '320+ Products',
+                    'Tools': '180+ Products',
+                    'Pumps': '95+ Products',
+                    'Hardware': '210+ Products'
+                };
+
+                grid.innerHTML = topLevel.map(cat => `
+                    <a href="products.html?category=${cat.id}" class="category-card card card-hover">
+                        <div class="category-header">
+                            <div class="category-icon">
+                                <span class="material-symbols-outlined">${categoryIcons[cat.name] || 'inventory_2'}</span>
+                            </div>
+                            <span class="category-count">${categoryCounts[cat.name] || cat.product_count + ' Products'}</span>
+                        </div>
+                        <div class="category-body">
+                            <h3>${cat.name}</h3>
+                            <p>${categoryDescriptions[cat.name] || 'Quality hardware products for professionals and DIY enthusiasts.'}</p>
+                            <div class="category-link">
+                                <span>Explore ${cat.name.toLowerCase()} SKUs</span>
+                                <span class="material-symbols-outlined">arrow_forward</span>
+                            </div>
+                        </div>
+                    </a>
+                `).join('');
+            } catch (err) {
+                grid.innerHTML = '<p>Failed to load categories.</p>';
+            }
+        }
+
+        // Load popular products
+        async function loadPopularProducts() {
+            const grid = document.getElementById('popular-products');
+            try {
+                const data = await api.getProducts({ sort: 'popular' });
+                grid.innerHTML = data.results.slice(0, 8).map(product => renderProductCard(product)).join('');
+            } catch (err) {
+                grid.innerHTML = '<p>Failed to load products.</p>';
+            }
+        }
+
+        // Global add to cart handler
+        window.addToCartHandler = async function(productId) {
+            try {
+                await addToCart(productId, 1);
+                updateCartBadge();
+                showToast('Added to cart!', 'success');
+            } catch (err) {
+                showToast('Failed to add to cart', 'error');
+            }
+        };
+
+        loadCategories();
+        loadPopularProducts();
+    </script>
+</body>
+</html>

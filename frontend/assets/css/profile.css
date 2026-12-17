@@ -1,0 +1,218 @@
+/* ============================================
+   Smart Hardware — Profile Page Styles
+   ============================================ */
+
+.profile-page {
+    padding: var(--space-8) 0 var(--space-16);
+}
+
+/* ---------- Profile Header ---------- */
+.profile-header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    margin-bottom: var(--space-8);
+    padding: var(--space-6);
+    background-color: var(--color-surface);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-sm);
+}
+
+.profile-avatar {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background-color: var(--color-primary-tint);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-primary);
+    flex-shrink: 0;
+}
+
+.profile-avatar .material-symbols-outlined {
+    font-size: 40px;
+}
+
+.profile-info h1 {
+    font-size: var(--text-2xl);
+    font-weight: 800;
+    color: var(--color-on-surface);
+    margin: 0 0 var(--space-1) 0;
+}
+
+.profile-info p {
+    font-size: var(--text-base);
+    color: var(--color-muted);
+    margin: 0 0 var(--space-2) 0;
+}
+
+/* ---------- Profile Grid ---------- */
+.profile-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+}
+
+@media (min-width: 768px) {
+    .profile-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+.profile-section {
+    padding: var(--space-6);
+}
+
+.profile-section h3 {
+    font-size: var(--text-lg);
+    font-weight: 700;
+    color: var(--color-on-surface);
+    margin: 0 0 var(--space-4) 0;
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--color-border);
+}
+
+/* ---------- Profile Fields ---------- */
+.profile-field {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--color-surface-low);
+}
+
+.profile-field:last-child {
+    border-bottom: none;
+}
+
+.profile-field label {
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semibold);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-muted);
+}
+
+.profile-field span {
+    font-size: var(--text-base);
+    color: var(--color-on-surface);
+}
+
+/* ---------- Saved Addresses ---------- */
+.saved-address-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.saved-address-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    background-color: var(--color-surface-low);
+    border-radius: var(--radius-md);
+}
+
+.saved-address-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.saved-address-info strong {
+    font-size: var(--text-sm);
+    color: var(--color-on-surface);
+}
+
+.saved-address-info span {
+    font-size: var(--text-xs);
+    color: var(--color-muted);
+}
+
+/* ---------- Stats Grid ---------- */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-4);
+}
+
+.stat-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: var(--space-3);
+    background-color: var(--color-surface-low);
+    border-radius: var(--radius-md);
+}
+
+.stat-value {
+    font-family: var(--font-heading);
+    font-size: var(--text-xl);
+    font-weight: 800;
+    color: var(--color-on-surface);
+}
+
+.stat-label {
+    font-size: var(--text-xs);
+    color: var(--color-muted);
+    margin-top: 2px;
+}
+
+/* ---------- Credit Info ---------- */
+.credit-info {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.credit-status {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.credit-status .material-symbols-outlined {
+    font-size: 32px;
+}
+
+.credit-status strong {
+    font-size: var(--text-base);
+    color: var(--color-on-surface);
+    display: block;
+}
+
+.credit-status p {
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+    margin: 0;
+}
+
+.credit-usage {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.credit-usage-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: var(--text-sm);
+    color: var(--color-slate);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 768px) {
+    .profile-header {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+}

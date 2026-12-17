@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "primary-container": "#f26a1b", "on-secondary": "#ffffff", "surface-bright": "#faf9f6", "secondary-fixed-dim": "#bdc7d5", "on-primary-container": "#501c00", "secondary-fixed": "#d9e3f1", "surface-container-highest": "#e3e2df", "tertiary-fixed-dim": "#bac8d7", "primary-fixed-dim": "#ffb694", "surface-container-lowest": "#ffffff", "on-tertiary": "#ffffff", "error-container": "#ffdad6", "on-tertiary-fixed": "#0f1d28", "surface-dim": "#dbdad7", "on-secondary-fixed": "#121d26", "error": "#ba1a1a", "primary-fixed": "#ffdbcc", "outline": "#8d7165", "surface-container-low": "#f4f3f0", "outline-variant": "#e1c0b2", "tertiary": "#52606d", "secondary": "#555f6b", "inverse-surface": "#2f312f", "secondary-container": "#d9e3f1", "on-tertiary-container": "#202e39", "surface-variant": "#e3e2df", "primary": "#a14000", "on-surface-variant": "#594237", "surface-container-high": "#e9e8e5", "surface-tint": "#a14000", "on-tertiary-fixed-variant": "#3a4855", "tertiary-container": "#8795a3", "tertiary-fixed": "#d5e4f4", "on-primary": "#ffffff", "on-secondary-container": "#5b6571", "on-error-container": "#93000a", "surface-container": "#efeeeb", "on-primary-fixed-variant": "#7b2f00", "surface": "#faf9f6", "inverse-on-surface": "#f2f1ee", "on-surface": "#1b1c1a", "inverse-primary": "#ffb694", "on-secondary-fixed-variant": "#3e4853", "on-error": "#ffffff", "background": "#faf9f6", "on-background": "#1b1c1a", "on-primary-fixed": "#351000" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-xl": "2rem", "margin": "1rem", "space-lg": "1.5rem", "space-2xs": "0.25rem", "margin-desktop": "2.5rem", "gutter": "1.25rem", "space-sm": "0.75rem", "space-2xl": "3rem", "space-xs": "0.5rem", "margin-tablet": "1.5rem", "space-md": "1rem", "gutter-desktop": "1.5rem" }, "fontFamily": { "body-sm": ["Inter"], "headline-xl": ["Plus Jakarta Sans"], "body-md": ["Inter"], "headline-xl-mobile": ["Plus Jakarta Sans"], "headline-sm": ["Plus Jakarta Sans"], "display-hero-mobile": ["Plus Jakarta Sans"], "body-lg": ["Inter"], "headline-lg": ["Plus Jakarta Sans"], "label-lg": ["Inter"], "display-hero": ["Plus Jakarta Sans"], "title-md": ["Plus Jakarta Sans"], "headline-md": ["Plus Jakarta Sans"], "label-md": ["Inter"], "label-mono-sku": ["Inter"] }, "fontSize": { "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }], "headline-xl": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }], "headline-xl-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.015em", "fontWeight": "700" }], "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.005em", "fontWeight": "600" }], "display-hero-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "800" }], "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }], "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.015em", "fontWeight": "700" }], "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "600" }], "display-hero": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "800" }], "title-md": ["16px", { "lineHeight": "24px", "fontWeight": "600" }], "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "600" }], "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" }], "label-mono-sku": ["12px", { "lineHeight": "16px", "letterSpacing": "0.04em", "fontWeight": "600" }] } } } };</script></head><body class="bg-background font-body-md text-on-surface antialiased"><header class="fixed top-0 left-0 right-0 z-50 bg-surface/95 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="bg-surface-container-high text-on-surface-variant font-label-md text-label-md py-space-2xs px-margin-desktop"><div class="max-w-7xl mx-auto flex items-center justify-between"> <div class="flex items-center gap-space-lg"> <span class="flex items-center gap-space-2xs"><span class="material-symbols-outlined text-[16px] text-primary">phone_in_talk</span> Support: +91 98765 43210</span> <span class="flex items-center gap-space-2xs"><span class="material-symbols-outlined text-[16px] text-secondary">warehouse</span> Store Locator: Metro Industrial Hub</span> </div> <div class="flex items-center gap-space-lg"> <a class="hover:text-on-surface flex items-center gap-space-2xs" data-path="track-order" href="#"><span class="material-symbols-outlined text-[16px]">local_shipping</span> Track Order</a> <span class="flex items-center gap-space-2xs text-primary font-label-lg"><span class="material-symbols-outlined text-[16px]">verified</span> Pro Trade Account Active</span> </div></div></div><div class="max-w-7xl mx-auto px-margin-desktop py-space-sm flex items-center justify-between gap-space-lg"><div class="flex items-center gap-space-sm"><img alt="Smart Hardware Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1UcFKrFPVrUNNxLaHdvPcynuG17_bP0diwo4F4p80dnJ_2iBMbKWsCuF3t3pjWUrBHRWPCbbuqXTuD-lTGea7DVkSg7JIfzLXpELxb-Zq-dSGauvwwZB8bjPb0of6Yug0D-PDdU0xUgd9big1He7Pa_he4aFC1RKkMlceIpznVxcR6QEGiGux6okuaGeWaLhNZ-dDLSB7PsOn3XozOLwgNbPAoeTd0lkzwfu25NI02dF2guwU8VcYadCcY"/><div class="flex flex-col"><span class="font-title-md text-title-md tracking-tight text-on-surface font-bold">SMART HARDWARE</span><span class="font-label-mono-sku text-label-mono-sku text-primary uppercase">Industrial &amp; Builder Supply</span></div></div><div class="flex-1 max-w-2xl flex items-center bg-surface-container-lowest rounded-lg p-space-2xs shadow-[0_1px_2px_rgba(31,41,51,0.04)]"><select class="bg-surface-container-low text-on-surface font-label-md text-label-md py-space-xs px-space-sm rounded-lg outline-none"><option>All Hardware Categories</option><option>Electrical</option><option>Plumbing</option><option>Power Tools</option><option>Pumps &amp; Motors</option></select><input class="flex-1 bg-transparent px-space-sm py-space-xs font-body-sm text-body-sm text-on-surface outline-none placeholder:text-secondary" placeholder="Search 45,000+ SKUs, model numbers, specifications..." type="text"/><button class="bg-primary-container text-on-primary font-label-lg text-label-lg px-space-md py-space-xs rounded-lg flex items-center gap-space-2xs hover:bg-primary transition-colors"><span class="material-symbols-outlined text-[20px]">search</span><span>Search</span></button></div><div class="flex items-center gap-space-md"><button aria-label="Notifications" class="relative p-space-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-lg transition-colors"><span class="material-symbols-outlined text-[24px]">notifications</span><span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-primary-container"></span></button><button aria-label="Wishlist" class="relative p-space-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-lg transition-colors"><span class="material-symbols-outlined text-[24px]">favorite</span></button><button class="flex items-center gap-space-xs bg-surface-container-low hover:bg-surface-container-high py-space-xs px-space-sm rounded-lg transition-colors"><span class="material-symbols-outlined text-primary text-[24px]">shopping_cart</span><div class="flex flex-col text-left"><span class="font-label-mono-sku text-label-mono-sku text-on-surface-variant">CART</span><span class="font-label-lg text-label-lg text-primary">3 items</span></div></button><div class="flex items-center gap-space-xs pl-space-xs"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><div class="flex flex-col text-left"><span class="font-label-md text-label-md text-on-surface font-semibold">Rajesh</span><span class="font-label-mono-sku text-label-mono-sku text-primary">Pro Tier</span></div></div></div></div><div class="bg-surface-container-lowest shadow-[0_1px_4px_rgba(31,41,51,0.02)]"><div class="max-w-7xl mx-auto px-margin-desktop flex items-center justify-between"><nav class="flex items-center gap-space-lg" data-active-classes="text-primary font-semibold border-b-2 border-primary-container"><a aria-current="page" class="py-space-sm transition-colors text-primary font-semibold border-b-2 border-primary-container" data-path="shop-all" href="#">Shop All</a><a class="py-space-sm font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors" data-path="categories" href="#">Categories</a><a class="py-space-sm font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors" data-path="deals-bulk-discounts" href="#">Deals &amp; Bulk Discounts</a><a class="py-space-sm font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors" data-path="track-order" href="#">Track Order</a><a class="py-space-sm font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors" data-path="commercial-credit" href="#">Commercial Credit</a></nav><div class="flex items-center gap-space-sm font-label-md text-label-md text-secondary"><span class="material-symbols-outlined text-[18px] text-primary">bolt</span><span>Instant Job-Site Delivery Available in Hub</span></div></div></div></header><main class="w-full pt-[172px] bg-background min-h-screen"><div class="flex flex-col w-full">
+<div class="max-w-7xl mx-auto px-margin-desktop py-space-xl flex flex-col gap-space-2xl w-full">
+<!-- Section 1: Header Banner -->
+<section class="relative overflow-hidden bg-surface-container rounded-xl p-space-xl shadow-sm">
+<div class="absolute -right-16 -bottom-16 w-80 h-80 rounded-full bg-gradient-to-br from-primary-container/10 via-primary-fixed/20 to-transparent blur-2xl pointer-events-none"></div>
+<div class="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-space-lg">
+<div class="flex flex-col gap-space-xs max-w-3xl">
+<div class="flex items-center gap-space-xs flex-wrap">
+<span class="bg-primary-container text-on-primary font-label-md text-label-md px-space-xs py-space-2xs rounded-full uppercase tracking-wider font-semibold">v1.0 Production</span>
+<span class="bg-surface-container-lowest text-on-surface font-label-md text-label-md px-space-xs py-space-2xs rounded-full flex items-center gap-1 shadow-sm">
+<span class="material-symbols-outlined text-[14px] text-primary">light_mode</span> High-Contrast Light Mode
+            </span>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary uppercase bg-surface-container-high px-space-xs py-space-2xs rounded">DS-SPEC-2025</span>
+</div>
+<h1 class="font-headline-xl text-headline-xl text-on-surface tracking-tight">Smart Hardware Design System</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant">Universal design tokens and high-density component architecture unifying the B2C Customer Storefront with Contractor CRM &amp; Industrial POS modules.</p>
+</div>
+<div class="flex items-center gap-space-sm bg-surface-container-lowest p-space-sm rounded-xl shadow-sm self-stretch md:self-auto justify-between md:justify-start">
+<div class="flex flex-col">
+<span class="font-label-mono-sku text-label-mono-sku text-secondary uppercase">Compliance Status</span>
+<span class="font-label-lg text-label-lg text-on-surface flex items-center gap-1">
+<span class="material-symbols-outlined text-primary-container text-[18px]">verified</span> WCAG 2.1 AA Certified
+            </span>
+</div>
+<div class="h-8 w-px bg-surface-container-high mx-space-2xs"></div>
+<div class="flex flex-col text-right">
+<span class="font-label-mono-sku text-label-mono-sku text-secondary uppercase">Grid Cadence</span>
+<span class="font-label-lg text-label-lg text-on-surface font-bold">8pt Uniform Base</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 2: Color Palette Section -->
+<section class="flex flex-col gap-space-lg">
+<div class="flex flex-col">
+<span class="font-label-mono-sku text-label-mono-sku text-primary uppercase">01 / Foundation Tokens</span>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Color Palette &amp; Contrast Specs</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Carefully balanced for optical clarity on dusty warehouse monitors, high-sunlight construction yards, and POS tablets.</p>
+</div>
+<div class="flex flex-col gap-space-md">
+<h3 class="font-title-md text-title-md text-on-surface">Brand &amp; Core Monochromes</h3>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
+<!-- Primary Safety Orange -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<div class="h-24 rounded-lg bg-[#F26A1B] p-space-xs flex flex-col justify-between text-white">
+<span class="font-label-mono-sku text-label-mono-sku uppercase">Safety Orange</span>
+<span class="font-title-md text-title-md font-bold tracking-wider">#F26A1B</span>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Primary Accent &amp; CTAs</span>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">token: primary-container</span>
+<div class="flex justify-between items-center text-secondary font-body-sm text-body-sm mt-1 pt-1 bg-surface-container-low px-2 py-1 rounded">
+<span>Hover: #D95A12</span>
+<span class="font-semibold text-primary">AA (4.6:1)</span>
+</div>
+</div>
+</div>
+<!-- Charcoal Dark -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<div class="h-24 rounded-lg bg-[#1F2933] p-space-xs flex flex-col justify-between text-white">
+<span class="font-label-mono-sku text-label-mono-sku uppercase">Charcoal Dark</span>
+<span class="font-title-md text-title-md font-bold tracking-wider">#1F2933</span>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Primary Text &amp; Dark Surface</span>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">token: inverse-surface</span>
+<div class="flex justify-between items-center text-secondary font-body-sm text-body-sm mt-1 pt-1 bg-surface-container-low px-2 py-1 rounded">
+<span>Headlines, Body Heavy</span>
+<span class="font-semibold text-on-surface">AAA (14.2:1)</span>
+</div>
+</div>
+</div>
+<!-- Slate Text -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<div class="h-24 rounded-lg bg-[#52606D] p-space-xs flex flex-col justify-between text-white">
+<span class="font-label-mono-sku text-label-mono-sku uppercase">Slate Medium</span>
+<span class="font-title-md text-title-md font-bold tracking-wider">#52606D</span>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Secondary Text &amp; Icons</span>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">token: tertiary</span>
+<div class="flex justify-between items-center text-secondary font-body-sm text-body-sm mt-1 pt-1 bg-surface-container-low px-2 py-1 rounded">
+<span>Subtitles, Labels</span>
+<span class="font-semibold text-on-surface">AA (5.1:1)</span>
+</div>
+</div>
+</div>
+<!-- Muted Slate / Border Gray -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<div class="h-24 rounded-lg bg-[#E4E7EB] p-space-xs flex flex-col justify-between text-[#1F2933]">
+<span class="font-label-mono-sku text-label-mono-sku uppercase">Border Slate</span>
+<span class="font-title-md text-title-md font-bold tracking-wider">#E4E7EB</span>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Structural Dividers</span>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">token: surface-variant</span>
+<div class="flex justify-between items-center text-secondary font-body-sm text-body-sm mt-1 pt-1 bg-surface-container-low px-2 py-1 rounded">
+<span>Card &amp; Input Bounds</span>
+<span>Passive UI</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="flex flex-col gap-space-md">
+<h3 class="font-title-md text-title-md text-on-surface">Semantic Trade Status Palette</h3>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
+<!-- Success -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<div class="h-20 rounded-lg bg-[#16A34A] p-space-xs flex flex-col justify-between text-white">
+<span class="font-label-mono-sku text-label-mono-sku uppercase">Success Green</span>
+<span class="font-title-md text-title-md font-bold tracking-wider">#16A34A</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">In Stock, Paid, Verified</span>
+<span class="font-body-sm text-body-sm text-secondary">Soft: #DCFCE7 / Text: #16A34A</span>
+</div>
+</div>
+<!-- Warning -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<div class="h-20 rounded-lg bg-[#F59E0B] p-space-xs flex flex-col justify-between text-white">
+<span class="font-label-mono-sku text-label-mono-sku uppercase">Warning Amber</span>
+<span class="font-title-md text-title-md font-bold tracking-wider">#F59E0B</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Low Stock, Pending Review</span>
+<span class="font-body-sm text-body-sm text-secondary">Soft: #FEF3C7 / Text: #B45309</span>
+</div>
+</div>
+<!-- Danger -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<div class="h-20 rounded-lg bg-[#DC2626] p-space-xs flex flex-col justify-between text-white">
+<span class="font-label-mono-sku text-label-mono-sku uppercase">Danger Red</span>
+<span class="font-title-md text-title-md font-bold tracking-wider">#DC2626</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Out of Stock, Overdue PO</span>
+<span class="font-body-sm text-body-sm text-secondary">Soft: #FEE2E2 / Text: #DC2626</span>
+</div>
+</div>
+<!-- Info -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<div class="h-20 rounded-lg bg-[#2563EB] p-space-xs flex flex-col justify-between text-white">
+<span class="font-label-mono-sku text-label-mono-sku uppercase">Info Trade Blue</span>
+<span class="font-title-md text-title-md font-bold tracking-wider">#2563EB</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Commercial Credit, Dispatched</span>
+<span class="font-body-sm text-body-sm text-secondary">Soft: #DBEAFE / Text: #1D4ED8</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 3: Typography Scale -->
+<section class="flex flex-col gap-space-lg">
+<div class="flex flex-col">
+<span class="font-label-mono-sku text-label-mono-sku text-primary uppercase">02 / Typography Hierarchy</span>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Dual-Font System</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Plus Jakarta Sans brings industrial confidence to titles; Inter ensures zero-ambiguity readability for technical parameters, dimensions, and SKU codes.</p>
+</div>
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<!-- H1 -->
+<div class="flex flex-col md:flex-row md:items-center justify-between pb-space-sm bg-surface-container-low p-space-md rounded-lg gap-space-xs">
+<div class="flex flex-col">
+<span class="font-label-mono-sku text-label-mono-sku text-secondary uppercase">Level H1 / Display Heading</span>
+<span class="font-headline-xl text-headline-xl text-on-surface">Industrial Fasteners &amp; Motors</span>
+</div>
+<div class="flex items-center gap-space-md text-secondary font-label-md text-label-md">
+<span>Plus Jakarta Sans</span>
+<span class="bg-surface-container-highest px-2 py-1 rounded">36px / Line 44px</span>
+<span class="font-bold text-on-surface">Bold 800</span>
+</div>
+</div>
+<!-- H2 -->
+<div class="flex flex-col md:flex-row md:items-center justify-between pb-space-sm bg-surface-container-low p-space-md rounded-lg gap-space-xs">
+<div class="flex flex-col">
+<span class="font-label-mono-sku text-label-mono-sku text-secondary uppercase">Level H2 / Major Section</span>
+<span class="font-headline-lg text-headline-lg text-on-surface">Heavy Duty Power Tools Matrix</span>
+</div>
+<div class="flex items-center gap-space-md text-secondary font-label-md text-label-md">
+<span>Plus Jakarta Sans</span>
+<span class="bg-surface-container-highest px-2 py-1 rounded">28px / Line 36px</span>
+<span class="font-bold text-on-surface">Bold 700</span>
+</div>
+</div>
+<!-- H3 -->
+<div class="flex flex-col md:flex-row md:items-center justify-between pb-space-sm bg-surface-container-low p-space-md rounded-lg gap-space-xs">
+<div class="flex flex-col">
+<span class="font-label-mono-sku text-label-mono-sku text-secondary uppercase">Level H3 / Card &amp; Panel Title</span>
+<span class="font-headline-md text-headline-md text-on-surface">Specification Matrix &amp; Tolerances</span>
+</div>
+<div class="flex items-center gap-space-md text-secondary font-label-md text-label-md">
+<span>Plus Jakarta Sans</span>
+<span class="bg-surface-container-highest px-2 py-1 rounded">22px / Line 30px</span>
+<span class="font-semibold text-on-surface">SemiBold 600</span>
+</div>
+</div>
+<!-- H4 -->
+<div class="flex flex-col md:flex-row md:items-center justify-between pb-space-sm bg-surface-container-low p-space-md rounded-lg gap-space-xs">
+<div class="flex flex-col">
+<span class="font-label-mono-sku text-label-mono-sku text-secondary uppercase">Level H4 / Sub-section</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">Submersible Pumps 2.5 HP Series</span>
+</div>
+<div class="flex items-center gap-space-md text-secondary font-label-md text-label-md">
+<span>Plus Jakarta Sans</span>
+<span class="bg-surface-container-highest px-2 py-1 rounded">18px / Line 26px</span>
+<span class="font-semibold text-on-surface">SemiBold 600</span>
+</div>
+</div>
+<!-- Body Regular -->
+<div class="flex flex-col md:flex-row md:items-center justify-between pb-space-sm bg-surface-container-low p-space-md rounded-lg gap-space-xs">
+<div class="flex flex-col max-w-xl">
+<span class="font-label-mono-sku text-label-mono-sku text-secondary uppercase">Body Regular / Descriptive Text</span>
+<span class="font-body-md text-body-md text-on-surface">Precision calibrated high-torque drills with brushless magnetic coils, engineered for uninterrupted continuous yard masonry operations.</span>
+</div>
+<div class="flex items-center gap-space-md text-secondary font-label-md text-label-md">
+<span>Inter</span>
+<span class="bg-surface-container-highest px-2 py-1 rounded">15px / Line 22px</span>
+<span class="text-on-surface">Regular 400 / Med 500</span>
+</div>
+</div>
+<!-- Body Small / Micro -->
+<div class="flex flex-col md:flex-row md:items-center justify-between pb-space-sm bg-surface-container-low p-space-md rounded-lg gap-space-xs">
+<div class="flex flex-col">
+<span class="font-label-mono-sku text-label-mono-sku text-secondary uppercase">Micro / Tabular Data / SKU Codes</span>
+<span class="font-label-mono-sku text-label-mono-sku text-primary">SKU: IND-MOT-9924-X • GSTIN: 29AAAAA0000A1Z5 • LOT# 98402</span>
+</div>
+<div class="flex items-center gap-space-md text-secondary font-label-md text-label-md">
+<span>Inter</span>
+<span class="bg-surface-container-highest px-2 py-1 rounded">12px / Line 16px</span>
+<span class="font-semibold text-on-surface">SemiBold 600 Mono</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 4: Buttons Matrix -->
+<section class="flex flex-col gap-space-lg">
+<div class="flex flex-col">
+<span class="font-label-mono-sku text-label-mono-sku text-primary uppercase">03 / Interactive Controls</span>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Buttons State Matrix</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Uniform 42px touch &amp; desktop targets with clear optical feedback for high-stress trade picking environments.</p>
+</div>
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm overflow-x-auto">
+<table class="w-full text-left min-w-[700px]">
+<thead>
+<tr class="bg-surface-container-low font-label-md text-label-md text-secondary uppercase">
+<th class="p-space-sm rounded-l-lg">Variant</th>
+<th class="p-space-sm">Default State</th>
+<th class="p-space-sm">Hover Simulated</th>
+<th class="p-space-sm">Disabled State</th>
+<th class="p-space-sm rounded-r-lg">Loading State</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-transparent font-body-sm text-body-sm">
+<!-- Row 1: Primary Orange -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="p-space-sm font-label-md text-label-md font-bold text-on-surface">Primary Safety</td>
+<td class="p-space-sm">
+<button class="bg-primary-container text-on-primary font-label-lg text-label-lg px-space-md py-space-xs rounded-lg shadow-sm flex items-center gap-space-2xs cursor-pointer hover:bg-primary transition-colors">
+<span>Add to Yard Order</span>
+</button>
+</td>
+<td class="p-space-sm">
+<button class="bg-primary text-on-primary font-label-lg text-label-lg px-space-md py-space-xs rounded-lg shadow-md flex items-center gap-space-2xs">
+<span>Add to Yard Order</span>
+</button>
+</td>
+<td class="p-space-sm">
+<button class="bg-surface-container-high text-secondary/50 font-label-lg text-label-lg px-space-md py-space-xs rounded-lg cursor-not-allowed flex items-center gap-space-2xs" disabled="">
+<span>Add to Yard Order</span>
+</button>
+</td>
+<td class="p-space-sm">
+<button class="bg-primary-container text-on-primary font-label-lg text-label-lg px-space-md py-space-xs rounded-lg shadow-sm flex items-center gap-space-2xs">
+<span class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
+<span>Processing...</span>
+</button>
+</td>
+</tr>
+<!-- Row 2: Secondary Charcoal Outline -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="p-space-sm font-label-md text-label-md font-bold text-on-surface">Secondary Charcoal</td>
+<td class="p-space-sm">
+<button class="bg-inverse-surface text-on-primary font-label-lg text-label-lg px-space-md py-space-xs rounded-lg shadow-sm flex items-center gap-space-2xs hover:bg-on-surface transition-colors">
+<span>Generate Invoice</span>
+</button>
+</td>
+<td class="p-space-sm">
+<button class="bg-on-surface text-on-primary font-label-lg text-label-lg px-space-md py-space-xs rounded-lg shadow-md flex items-center gap-space-2xs">
+<span>Generate Invoice</span>
+</button>
+</td>
+<td class="p-space-sm">
+<button class="bg-surface-container-high text-secondary/50 font-label-lg text-label-lg px-space-md py-space-xs rounded-lg cursor-not-allowed" disabled="">
+<span>Generate Invoice</span>
+</button>
+</td>
+<td class="p-space-sm">
+<button class="bg-inverse-surface text-on-primary font-label-lg text-label-lg px-space-md py-space-xs rounded-lg flex items-center gap-space-2xs">
+<span class="material-symbols-outlined text-[18px] animate-spin">refresh</span>
+<span>Invoicing...</span>
+</button>
+</td>
+</tr>
+<!-- Row 3: Ghost Button -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="p-space-sm font-label-md text-label-md font-bold text-on-surface">Ghost Subdued</td>
+<td class="p-space-sm">
+<button class="text-secondary font-label-lg text-label-lg px-space-md py-space-xs rounded-lg hover:bg-surface-container hover:text-primary transition-colors">
+<span>Clear Filter Specs</span>
+</button>
+</td>
+<td class="p-space-sm">
+<button class="bg-surface-container text-primary font-label-lg text-label-lg px-space-md py-space-xs rounded-lg">
+<span>Clear Filter Specs</span>
+</button>
+</td>
+<td class="p-space-sm">
+<button class="text-secondary/40 font-label-lg text-label-lg px-space-md py-space-xs rounded-lg cursor-not-allowed" disabled="">
+<span>Clear Filter Specs</span>
+</button>
+</td>
+<td class="p-space-sm">
+<button class="bg-surface-container text-primary font-label-lg text-label-lg px-space-md py-space-xs rounded-lg flex items-center gap-space-2xs">
+<span class="material-symbols-outlined text-[18px] animate-spin">hourglass_empty</span>
+<span>Clearing...</span>
+</button>
+</td>
+</tr>
+<!-- Row 4: Danger Action -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="p-space-sm font-label-md text-label-md font-bold text-on-surface">Danger Alert</td>
+<td class="p-space-sm">
+<button class="bg-error text-on-error font-label-lg text-label-lg px-space-md py-space-xs rounded-lg shadow-sm hover:bg-red-700 transition-colors">
+<span>Cancel Dispatch</span>
+</button>
+</td>
+<td class="p-space-sm">
+<button class="bg-red-800 text-on-error font-label-lg text-label-lg px-space-md py-space-xs rounded-lg shadow-md">
+<span>Cancel Dispatch</span>
+</button>
+</td>
+<td class="p-space-sm">
+<button class="bg-surface-container-high text-secondary/50 font-label-lg text-label-lg px-space-md py-space-xs rounded-lg cursor-not-allowed" disabled="">
+<span>Cancel Dispatch</span>
+</button>
+</td>
+<td class="p-space-sm">
+<button class="bg-error text-on-error font-label-lg text-label-lg px-space-md py-space-xs rounded-lg flex items-center gap-space-2xs">
+<span class="material-symbols-outlined text-[18px] animate-spin">delete_forever</span>
+<span>Aborting...</span>
+</button>
+</td>
+</tr>
+<!-- Row 5: Icon Buttons -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="p-space-sm font-label-md text-label-md font-bold text-on-surface">Icon Utilities</td>
+<td class="p-space-sm">
+<div class="flex items-center gap-space-xs">
+<button class="p-space-xs bg-surface-container-low hover:bg-surface-container-high rounded-lg text-on-surface transition-colors" title="Search"><span class="material-symbols-outlined text-[20px]">search</span></button>
+<button class="p-space-xs bg-surface-container-low hover:bg-surface-container-high rounded-lg text-on-surface transition-colors" title="Filter"><span class="material-symbols-outlined text-[20px]">filter_alt</span></button>
+<button class="p-space-xs bg-surface-container-low hover:bg-surface-container-high rounded-lg text-on-surface transition-colors" title="Cart"><span class="material-symbols-outlined text-[20px]">shopping_cart</span></button>
+</div>
+</td>
+<td class="p-space-sm">
+<div class="flex items-center gap-space-xs">
+<button class="p-space-xs bg-primary-container text-on-primary rounded-lg"><span class="material-symbols-outlined text-[20px]">search</span></button>
+<button class="p-space-xs bg-primary-container text-on-primary rounded-lg"><span class="material-symbols-outlined text-[20px]">filter_alt</span></button>
+<button class="p-space-xs bg-primary-container text-on-primary rounded-lg"><span class="material-symbols-outlined text-[20px]">shopping_cart</span></button>
+</div>
+</td>
+<td class="p-space-sm">
+<div class="flex items-center gap-space-xs opacity-40">
+<button class="p-space-xs bg-surface-container-high rounded-lg text-secondary cursor-not-allowed" disabled=""><span class="material-symbols-outlined text-[20px]">search</span></button>
+<button class="p-space-xs bg-surface-container-high rounded-lg text-secondary cursor-not-allowed" disabled=""><span class="material-symbols-outlined text-[20px]">filter_alt</span></button>
+<button class="p-space-xs bg-surface-container-high rounded-lg text-secondary cursor-not-allowed" disabled=""><span class="material-symbols-outlined text-[20px]">shopping_cart</span></button>
+</div>
+</td>
+<td class="p-space-sm">
+<button class="p-space-xs bg-surface-container-low rounded-lg text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px] animate-spin">refresh</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- Section 5: Form Controls & Inputs -->
+<section class="flex flex-col gap-space-lg">
+<div class="flex flex-col">
+<span class="font-label-mono-sku text-label-mono-sku text-primary uppercase">04 / Data Capture</span>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Form Controls &amp; Input Schemas</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Validated industrial inputs with units of measurement, fast-dial category pickers, and precision numerical steppers.</p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-lg">
+<!-- Standard Inputs -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-md">
+<span class="font-title-md text-title-md text-on-surface">Standard Text Fields</span>
+<!-- Default -->
+<div class="flex flex-col gap-1">
+<label class="font-label-md text-label-md text-on-surface font-semibold">Contractor Purchase Order ID</label>
+<input class="h-10 bg-surface-container-low px-space-sm font-body-md text-body-md text-on-surface rounded-lg outline-none placeholder:text-secondary focus:bg-surface-container-lowest shadow-sm" placeholder="e.g. PO-2025-994" type="text"/>
+<span class="font-body-sm text-body-sm text-secondary">Default resting state</span>
+</div>
+<!-- Focused -->
+<div class="flex flex-col gap-1">
+<label class="font-label-md text-label-md text-primary font-semibold">Job-Site Delivery Location</label>
+<div class="relative">
+<input class="w-full h-10 bg-surface-container-lowest px-space-sm font-body-md text-body-md text-on-surface rounded-lg outline-none shadow-[0_0_0_3px_#FEEDE3]" type="text" value="Bangalore East - Phase 2 Yard"/>
+<span class="material-symbols-outlined absolute right-3 top-2.5 text-primary text-[20px]">location_on</span>
+</div>
+<span class="font-body-sm text-body-sm text-primary">Focused with token active glow</span>
+</div>
+<!-- Error State -->
+<div class="flex flex-col gap-1">
+<label class="font-label-md text-label-md text-error font-semibold">GSTIN Tax Identification</label>
+<input class="h-10 bg-surface-container-lowest px-space-sm font-body-md text-body-md text-error rounded-lg outline-none shadow-[0_0_0_2px_#BA1A1A]" type="text" value="29 INVALID FORMAT"/>
+<span class="font-body-sm text-body-sm text-error flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">error</span> Must follow 15-digit alphanumeric standard
+            </span>
+</div>
+</div>
+<!-- Embedded Search & Select -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-md">
+<span class="font-title-md text-title-md text-on-surface">Catalog Selectors &amp; Quantities</span>
+<!-- Embedded Search Bar -->
+<div class="flex flex-col gap-1">
+<label class="font-label-md text-label-md text-on-surface font-semibold">Embedded Category Search</label>
+<div class="flex items-center bg-surface-container-low rounded-lg p-1 shadow-sm">
+<select class="bg-transparent font-label-md text-label-md text-on-surface px-2 outline-none">
+<option>All SKUs</option>
+<option>Fasteners</option>
+<option>Motors</option>
+</select>
+<input class="w-full bg-transparent px-2 font-body-sm text-body-sm outline-none placeholder:text-secondary" placeholder="Search..." type="text"/>
+<button class="bg-primary-container text-on-primary p-1.5 rounded-lg flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">search</span>
+</button>
+</div>
+</div>
+<!-- Custom Select -->
+<div class="flex flex-col gap-1">
+<label class="font-label-md text-label-md text-on-surface font-semibold">Measurement Metric Variant</label>
+<div class="relative">
+<select class="w-full h-10 bg-surface-container-low px-space-sm font-body-md text-body-md text-on-surface rounded-lg appearance-none outline-none cursor-pointer">
+<option>100 Meter Drum (Standard Yard Pack)</option>
+<option>250 Meter Spool (Trade Tier)</option>
+<option>500 Meter Industrial Roll</option>
+</select>
+<span class="material-symbols-outlined absolute right-3 top-2.5 text-secondary pointer-events-none">expand_more</span>
+</div>
+</div>
+<!-- Quantity Stepper -->
+<div class="flex flex-col gap-1">
+<label class="font-label-md text-label-md text-on-surface font-semibold">Pack Precision Stepper</label>
+<div class="flex items-center bg-surface-container-low rounded-lg p-1 w-full justify-between shadow-sm">
+<button class="w-9 h-9 bg-surface-container-lowest rounded-lg flex items-center justify-center font-bold text-on-surface hover:bg-surface-container-high transition-colors" onclick="const input = this.parentNode.querySelector('input'); input.value = Math.max(1, parseInt(input.value) - 1);">−</button>
+<div class="flex items-center gap-1 font-label-lg text-label-lg">
+<input class="w-16 text-center bg-transparent font-bold text-on-surface outline-none" min="1" type="number" value="12"/>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">BOXES</span>
+</div>
+<button class="w-9 h-9 bg-primary-container text-on-primary rounded-lg flex items-center justify-center font-bold hover:bg-primary transition-colors" onclick="const input = this.parentNode.querySelector('input'); input.value = parseInt(input.value) + 1;">+</button>
+</div>
+</div>
+</div>
+<!-- Toggles, Checkboxes & Radios -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-md">
+<span class="font-title-md text-title-md text-on-surface">Selection States</span>
+<!-- Checkboxes -->
+<div class="flex flex-col gap-2">
+<span class="font-label-md text-label-md text-secondary uppercase font-semibold">Checkboxes</span>
+<label class="flex items-center gap-space-xs cursor-pointer">
+<input checked="" class="w-4 h-4 accent-[#F26A1B] rounded cursor-pointer" type="checkbox"/>
+<span class="font-body-md text-body-md text-on-surface">Require Test Certificate (Checked)</span>
+</label>
+<label class="flex items-center gap-space-xs cursor-pointer">
+<input class="w-4 h-4 accent-[#F26A1B] rounded cursor-pointer" type="checkbox"/>
+<span class="font-body-md text-body-md text-on-surface-variant">Insurance Cover Dispatch (Unchecked)</span>
+</label>
+<div class="flex items-center gap-space-xs">
+<span class="w-4 h-4 rounded bg-primary-container text-on-primary flex items-center justify-center text-[12px] font-bold">−</span>
+<span class="font-body-md text-body-md text-on-surface">Mixed Commercial Lots (Indeterminate)</span>
+</div>
+</div>
+<!-- Radio Buttons -->
+<div class="flex flex-col gap-2">
+<span class="font-label-md text-label-md text-secondary uppercase font-semibold">Delivery Tier (Radio)</span>
+<div class="flex items-center gap-space-md">
+<label class="flex items-center gap-1.5 cursor-pointer">
+<input checked="" class="accent-[#F26A1B] cursor-pointer" name="del_tier" type="radio"/>
+<span class="font-body-sm text-body-sm text-on-surface font-semibold">Standard Freight</span>
+</label>
+<label class="flex items-center gap-1.5 cursor-pointer">
+<input class="accent-[#F26A1B] cursor-pointer" name="del_tier" type="radio"/>
+<span class="font-body-sm text-body-sm text-secondary">Express Yard Van</span>
+</label>
+</div>
+</div>
+<!-- Switch / Toggle -->
+<div class="flex flex-col gap-1">
+<span class="font-label-md text-label-md text-secondary uppercase font-semibold">Commercial Features</span>
+<div class="flex items-center justify-between p-2 rounded-lg bg-surface-container-low">
+<span class="font-body-sm text-body-sm text-on-surface font-semibold">Auto-Draft Net-30 Invoices</span>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-container"></div>
+</label>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 6: Status & Inventory Badges -->
+<section class="flex flex-col gap-space-lg">
+<div class="flex flex-col">
+<span class="font-label-mono-sku text-label-mono-sku text-primary uppercase">05 / Status Taxonomies</span>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Inventory &amp; CRM Status Badges</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Color-coded indicators for instant warehouse picking verification and contractor job tracking.</p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-lg">
+<!-- Stock Status Pills -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<span class="font-title-md text-title-md text-on-surface">Storefront &amp; Warehouse Inventory Badges</span>
+<p class="font-body-sm text-body-sm text-secondary">Display instantaneous bin availability to builders before dispatch.</p>
+<div class="flex flex-wrap items-center gap-space-sm pt-space-xs">
+<!-- In Stock -->
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#DCFCE7] text-[#16A34A] font-label-md text-label-md font-semibold">
+<span class="w-2 h-2 rounded-full bg-[#16A34A]"></span>
+              In Stock (3,400+ Units)
+            </span>
+<!-- Low Stock -->
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FEF3C7] text-[#B45309] font-label-md text-label-md font-semibold">
+<span class="w-2 h-2 rounded-full bg-[#F59E0B] animate-ping"></span>
+              Low Stock (4 left in bin)
+            </span>
+<!-- Out of Stock -->
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FEE2E2] text-[#DC2626] font-label-md text-label-md font-semibold">
+<span class="w-2 h-2 rounded-full bg-[#DC2626]"></span>
+              Out of Stock (Backorder 3 Days)
+            </span>
+</div>
+</div>
+<!-- CRM Order Status Pipeline -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<span class="font-title-md text-title-md text-on-surface">Trade Order Lifecycle Flow</span>
+<p class="font-body-sm text-body-sm text-secondary">Order dispatch stages across Contractor &amp; POS terminals.</p>
+<div class="flex flex-wrap items-center gap-space-xs pt-space-xs">
+<span class="px-2.5 py-1 rounded-full bg-surface-container-high text-secondary font-label-md text-label-md font-medium">Pending PO</span>
+<span class="px-2.5 py-1 rounded-full bg-[#DBEAFE] text-[#1D4ED8] font-label-md text-label-md font-semibold">Confirmed</span>
+<span class="px-2.5 py-1 rounded-full bg-purple-100 text-purple-700 font-label-md text-label-md font-semibold">Packed Yard #3</span>
+<span class="px-2.5 py-1 rounded-full bg-primary-fixed text-primary font-label-md text-label-md font-bold">Shipped (En Route)</span>
+<span class="px-2.5 py-1 rounded-full bg-[#DCFCE7] text-[#16A34A] font-label-md text-label-md font-semibold">Delivered Site</span>
+<span class="px-2.5 py-1 rounded-full bg-[#FEE2E2] text-[#DC2626] font-label-md text-label-md font-semibold">Cancelled</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 7: Core Components Showcase -->
+<section class="flex flex-col gap-space-lg">
+<div class="flex flex-col">
+<span class="font-label-mono-sku text-label-mono-sku text-primary uppercase">06 / Application Patterns</span>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Core Component Showcase</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Live implementations of customer storefront listings, admin KPI analytics, picking tables, and system dialogs.</p>
+</div>
+<!-- Grid 1: Product Card & KPI Stat -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-space-lg">
+<!-- Product Storefront Card -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow group">
+<div>
+<div class="relative w-full aspect-square bg-surface-container-low rounded-lg overflow-hidden flex items-center justify-center p-space-md">
+<span class="absolute top-2 left-2 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#DCFCE7] text-[#16A34A] font-label-md text-label-md font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-[#16A34A]"></span> In Stock
+              </span>
+<button class="absolute top-2 right-2 p-1.5 rounded-full bg-surface-container-lowest/80 text-secondary hover:text-error transition-colors" title="Add to Trade Favorites">
+<span class="material-symbols-outlined text-[20px]">favorite</span>
+</button>
+<img class="object-cover w-full h-full mix-blend-multiply group-hover:scale-105 transition-transform duration-300" data-alt="Bosch 18V Cordless Impact Drill heavy hardware tool resting on a clean concrete workshop slab, sharp studio contrast with industrial safety orange brand hints" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBPNCv5zFpeOg878__e1910OdEzhi0cuv9Q4o8y9zPXbFPoOzvPGhrueFJXSMpMzIo8LVQ6m4HhWNbnF96eV8fB3BFPGDvFjDdvWYQJKjSeyu0DOSIhJcMh5Iw4abikB4GdCMN3q7CcYLqRJtMNmqZ6Ue8VW55IwYmj-PPEhDrTJCGNQLr79WWKAHsNEmWqAomWwSwm1XVNKO1FpMdnsLgfQ9pxJi9TSoPyp1p8Qsjar21H_B4J7dzV"/>
+</div>
+<div class="flex flex-col gap-1 pt-space-sm">
+<span class="font-label-mono-sku text-label-mono-sku text-secondary uppercase">SKU: BSH-DRL-09 • BOSCH HEAVY DUTY</span>
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-semibold line-clamp-1">Bosch GSB 18V Cordless Combi Drill</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">High performance brushless motor, 65Nm torque, complete kit with dual 4.0Ah Li-Ion packs and fast charger.</p>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-md mt-space-sm border-t border-surface-container-low">
+<div class="flex flex-col">
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">CONTRACTOR PRO TIER</span>
+<div class="flex items-baseline gap-1">
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">₹6,499</span>
+<span class="font-body-sm text-body-sm text-secondary line-through">₹7,899</span>
+</div>
+</div>
+<button class="bg-primary-container hover:bg-primary text-on-primary font-label-md text-label-md px-space-md py-space-xs rounded-lg flex items-center gap-1 shadow-sm transition-colors">
+<span class="material-symbols-outlined text-[18px]">shopping_cart</span>
+<span>Add</span>
+</button>
+</div>
+</div>
+<!-- Admin KPI Stat Card -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<div class="w-10 h-10 rounded-lg bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[24px]">payments</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-mono-sku text-label-mono-sku text-secondary uppercase">CRM Financial Metric</span>
+<span class="font-title-md text-title-md text-on-surface font-bold">Total Gross Revenue</span>
+</div>
+</div>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#DCFCE7] text-[#16A34A] font-label-md text-label-md font-bold">
+<span class="material-symbols-outlined text-[16px]">trending_up</span> +14.8%
+              </span>
+</div>
+<div class="flex flex-col pt-space-xs">
+<span class="font-display-hero text-display-hero text-on-surface font-extrabold tracking-tight">₹4,82,500</span>
+<span class="font-body-sm text-body-sm text-secondary">30-day cumulative trade billing across 48 contractor accounts</span>
+</div>
+</div>
+<!-- Inline Sparkline Visual -->
+<div class="pt-space-md flex flex-col gap-2">
+<div class="flex justify-between items-center font-label-md text-label-md text-secondary">
+<span>Weekly Trend Index</span>
+<span class="text-on-surface font-semibold">98.4% Dispatched</span>
+</div>
+<div class="w-full h-16 flex items-end gap-1.5 bg-surface-container-low p-2 rounded-lg">
+<div class="flex-1 bg-primary-fixed rounded-t h-[35%]"></div>
+<div class="flex-1 bg-primary-fixed rounded-t h-[50%]"></div>
+<div class="flex-1 bg-primary-fixed rounded-t h-[42%]"></div>
+<div class="flex-1 bg-primary-fixed rounded-t h-[65%]"></div>
+<div class="flex-1 bg-primary-fixed rounded-t h-[58%]"></div>
+<div class="flex-1 bg-primary-container rounded-t h-[85%]"></div>
+<div class="flex-1 bg-primary rounded-t h-[100%]"></div>
+</div>
+</div>
+</div>
+<!-- Modal Dialog Preview -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<span class="font-label-mono-sku text-label-mono-sku text-primary uppercase">Modal Dialog Pattern</span>
+<span class="material-symbols-outlined text-secondary cursor-pointer">close</span>
+</div>
+<h4 class="font-title-md text-title-md text-on-surface font-bold">Confirm Bulk Order Quote #BQ-881</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">You are locking Net-30 discounted contractor pricing for 1,200kg Structural Steel Rebar. This reserves yard bay slot 4.</p>
+</div>
+<div class="bg-surface-container-low p-space-sm rounded-lg flex flex-col gap-1 my-space-sm">
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-secondary">Line Items Subtotal:</span>
+<span class="font-semibold text-on-surface">₹1,18,000.00</span>
+</div>
+<div class="flex justify-between font-body-sm text-body-sm">
+<span class="text-secondary">Commercial Bulk Rebate (8%):</span>
+<span class="font-semibold text-primary">−₹9,440.00</span>
+</div>
+<div class="flex justify-between font-label-md text-label-md font-bold pt-1 border-t border-surface-container-high">
+<span class="text-on-surface">Final Invoice Total:</span>
+<span class="text-on-surface">₹1,08,560.00</span>
+</div>
+</div>
+<div class="flex items-center gap-space-xs justify-end">
+<button class="px-space-sm py-space-xs rounded-lg text-secondary font-label-md text-label-md hover:bg-surface-container-low">Decline</button>
+<button class="px-space-md py-space-xs rounded-lg bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary shadow-sm font-semibold">Authorize Quote</button>
+</div>
+</div>
+</div>
+<!-- Data Table Row Showcase -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm overflow-x-auto">
+<div class="flex items-center justify-between min-w-[700px]">
+<div class="flex flex-col">
+<span class="font-label-mono-sku text-label-mono-sku text-primary uppercase">Dense CRM Matrix</span>
+<span class="font-title-md text-title-md text-on-surface font-bold">Inventory Management Table Row</span>
+</div>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary uppercase">ROW HEIGHT: 48PX / OPTICAL HORIZONTAL CADENCE</span>
+</div>
+<div class="w-full min-w-[800px] bg-surface-container-low rounded-lg p-space-2xs">
+<div class="grid grid-cols-12 gap-space-xs px-space-sm py-2 font-label-md text-label-md text-secondary uppercase">
+<span class="col-span-2">SKU Code</span>
+<span class="col-span-4">Product &amp; Specification</span>
+<span class="col-span-2">Category</span>
+<span class="col-span-2">Stock Capacity</span>
+<span class="col-span-1 text-right">Unit Rate</span>
+<span class="col-span-1 text-center">Actions</span>
+</div>
+<div class="grid grid-cols-12 gap-space-xs px-space-sm py-3 bg-surface-container-lowest rounded items-center shadow-sm hover:bg-surface-container-high/40 transition-colors">
+<span class="col-span-2 font-label-mono-sku text-label-mono-sku font-semibold text-primary">ELC-COP-250</span>
+<div class="col-span-4 flex flex-col">
+<span class="font-title-md text-title-md text-on-surface font-semibold truncate">Havells 2.5 sq mm Flame Retardant Wire</span>
+<span class="font-body-sm text-body-sm text-secondary truncate">Red Single Core Pure Copper 90m Roll</span>
+</div>
+<span class="col-span-2 font-label-md text-label-md text-on-surface bg-surface-container-low px-2 py-0.5 rounded w-max">Electrical Mains</span>
+<div class="col-span-2 flex flex-col gap-1 pr-2">
+<div class="flex justify-between font-label-md text-label-md">
+<span class="text-on-surface font-semibold">142 Rolls</span>
+<span class="text-secondary">71%</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="bg-[#16A34A] h-full rounded-full" style="width: 71%;"></div>
+</div>
+</div>
+<span class="col-span-1 text-right font-title-md text-title-md font-bold text-on-surface">₹2,150</span>
+<div class="col-span-1 flex items-center justify-center gap-1">
+<button class="p-1 hover:bg-surface-container rounded text-secondary hover:text-on-surface" title="Edit Inventory"><span class="material-symbols-outlined text-[18px]">edit</span></button>
+<button class="p-1 hover:bg-surface-container rounded text-secondary hover:text-on-surface" title="Bin Location"><span class="material-symbols-outlined text-[18px]">warehouse</span></button>
+</div>
+</div>
+</div>
+</div>
+<!-- Navigation & Notification Widgets -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-lg">
+<!-- Toast Notification -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<span class="font-label-mono-sku text-label-mono-sku text-secondary uppercase">Feedback Mechanism</span>
+<div class="bg-inverse-surface text-on-primary rounded-lg p-space-sm flex items-center justify-between gap-space-sm shadow-md">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[#16A34A] text-[22px]">check_circle</span>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md font-bold">Added to Yard Cart</span>
+<span class="font-body-sm text-body-sm text-surface-variant">2.5mm Copper Wire Roll (3x)</span>
+</div>
+</div>
+<button class="text-primary-fixed hover:text-white font-label-md text-label-md font-semibold underline uppercase">Undo</button>
+</div>
+</div>
+<!-- Breadcrumbs & Segmented Tabs -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm justify-between">
+<div class="flex flex-col gap-1">
+<span class="font-label-mono-sku text-label-mono-sku text-secondary uppercase">Breadcrumbs Trail</span>
+<nav class="flex items-center gap-1 font-body-sm text-body-sm text-secondary">
+<a class="hover:text-primary transition-colors" href="#">Home</a>
+<span class="material-symbols-outlined text-[14px]">chevron_right</span>
+<a class="hover:text-primary transition-colors" href="#">Electrical</a>
+<span class="material-symbols-outlined text-[14px]">chevron_right</span>
+<span class="text-on-surface font-semibold">Switchgear &amp; MCBs</span>
+</nav>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-label-mono-sku text-label-mono-sku text-secondary uppercase">Segmented Role Switcher</span>
+<div class="flex items-center bg-surface-container-low p-1 rounded-lg">
+<button class="flex-1 py-1 text-center font-label-md text-label-md rounded-md bg-surface-container-lowest text-on-surface font-semibold shadow-sm">Storefront</button>
+<button class="flex-1 py-1 text-center font-label-md text-label-md rounded-md text-secondary hover:text-on-surface">Contractor Desk</button>
+<button class="flex-1 py-1 text-center font-label-md text-label-md rounded-md text-secondary hover:text-on-surface">Inventory CRM</button>
+</div>
+</div>
+</div>
+<!-- Pagination & Skeleton Preview -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between gap-space-sm">
+<div class="flex flex-col gap-1">
+<span class="font-label-mono-sku text-label-mono-sku text-secondary uppercase">Catalog Pagination</span>
+<div class="flex items-center justify-between bg-surface-container-low p-1 rounded-lg">
+<button class="p-1 text-secondary hover:text-on-surface"><span class="material-symbols-outlined text-[18px]">chevron_left</span></button>
+<div class="flex items-center gap-1 font-label-md text-label-md font-semibold">
+<span class="w-7 h-7 flex items-center justify-center rounded bg-primary-container text-on-primary">1</span>
+<span class="w-7 h-7 flex items-center justify-center rounded hover:bg-surface-container-high text-on-surface cursor-pointer">2</span>
+<span class="w-7 h-7 flex items-center justify-center rounded hover:bg-surface-container-high text-on-surface cursor-pointer">3</span>
+<span class="text-secondary px-1">…</span>
+<span class="w-7 h-7 flex items-center justify-center rounded hover:bg-surface-container-high text-on-surface cursor-pointer">42</span>
+</div>
+<button class="p-1 text-secondary hover:text-on-surface"><span class="material-symbols-outlined text-[18px]">chevron_right</span></button>
+</div>
+</div>
+<!-- Pulsing Skeleton Loader -->
+<div class="flex flex-col gap-1.5 pt-2">
+<span class="font-label-mono-sku text-label-mono-sku text-secondary uppercase">Skeleton Shimmer Loader</span>
+<div class="flex items-center gap-space-xs animate-pulse">
+<div class="w-10 h-10 rounded-lg bg-surface-container-high"></div>
+<div class="flex-1 flex flex-col gap-1">
+<div class="h-3 w-3/4 rounded bg-surface-container-high"></div>
+<div class="h-2.5 w-1/2 rounded bg-surface-container-high"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Empty State Card -->
+<div class="bg-surface-container-lowest rounded-xl p-space-xl shadow-sm flex flex-col items-center justify-center text-center gap-space-sm">
+<div class="w-14 h-14 rounded-full bg-surface-container-low flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[32px]">inventory_2</span>
+</div>
+<div class="flex flex-col max-w-sm">
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-semibold">No Orders Found in This Date Range</h4>
+<p class="font-body-sm text-body-sm text-secondary">Try adjusting the calendar filter or check pending quotes under your Contractor Net-30 credit account.</p>
+</div>
+<button class="bg-surface-container-low hover:bg-surface-container-high text-on-surface font-label-md text-label-md px-space-md py-space-xs rounded-lg transition-colors font-semibold">
+          Reset Filter Parameters
+        </button>
+</div>
+</section>
+<!-- Section 8: Grid, Spacing, Radius & Shadows Scale -->
+<section class="flex flex-col gap-space-lg">
+<div class="flex flex-col">
+<span class="font-label-mono-sku text-label-mono-sku text-primary uppercase">07 / Structural Tokens</span>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Spatial Cadence, Radii &amp; Elevation Scale</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">The 8pt linear rhythm guarantees seamless alignment between high-density stock lists and generous marketing heroes.</p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-lg">
+<!-- Spacing Cadence -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<span class="font-title-md text-title-md text-on-surface">8px Base Spacing Scale</span>
+<div class="flex flex-col gap-2 pt-space-xs">
+<div class="flex items-center justify-between p-2 bg-surface-container-low rounded">
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">space-xs / 8px</span>
+<div class="w-8 h-3 bg-primary-container rounded-sm"></div>
+</div>
+<div class="flex items-center justify-between p-2 bg-surface-container-low rounded">
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">space-sm / 16px</span>
+<div class="w-16 h-3 bg-primary-container rounded-sm"></div>
+</div>
+<div class="flex items-center justify-between p-2 bg-surface-container-low rounded">
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">space-md / 24px</span>
+<div class="w-24 h-3 bg-primary-container rounded-sm"></div>
+</div>
+<div class="flex items-center justify-between p-2 bg-surface-container-low rounded">
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">space-lg / 32px</span>
+<div class="w-32 h-3 bg-primary-container rounded-sm"></div>
+</div>
+<div class="flex items-center justify-between p-2 bg-surface-container-low rounded">
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">space-xl / 48px</span>
+<div class="w-40 h-3 bg-primary-container rounded-sm"></div>
+</div>
+</div>
+</div>
+<!-- Radius Hierarchy -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<span class="font-title-md text-title-md text-on-surface">Radius System</span>
+<div class="grid grid-cols-2 gap-space-sm pt-space-xs">
+<div class="p-space-sm bg-surface-container-low rounded-[8px] flex flex-col items-center text-center">
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">8px</span>
+<span class="font-label-md text-label-md text-secondary">Controls &amp; Inputs</span>
+</div>
+<div class="p-space-sm bg-surface-container-low rounded-[12px] flex flex-col items-center text-center">
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">12px</span>
+<span class="font-label-md text-label-md text-secondary">Product Cards</span>
+</div>
+<div class="p-space-sm bg-surface-container-low rounded-[16px] flex flex-col items-center text-center">
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">16px</span>
+<span class="font-label-md text-label-md text-secondary">Modals &amp; Banners</span>
+</div>
+<div class="p-space-sm bg-surface-container-low rounded-full flex flex-col items-center text-center justify-center">
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">9999px</span>
+<span class="font-label-md text-label-md text-secondary">Status Pills</span>
+</div>
+</div>
+</div>
+<!-- Shadow Elevation -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<span class="font-title-md text-title-md text-on-surface">Elevation Depth Layers</span>
+<div class="flex flex-col gap-space-sm pt-space-xs">
+<div class="p-space-sm bg-surface-container-lowest shadow-sm rounded-lg flex items-center justify-between">
+<span class="font-label-md text-label-md font-semibold text-on-surface">Level 1 (Card Default)</span>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">shadow-sm</span>
+</div>
+<div class="p-space-sm bg-surface-container-lowest shadow-md rounded-lg flex items-center justify-between">
+<span class="font-label-md text-label-md font-semibold text-on-surface">Level 2 (Hover Popover)</span>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">shadow-md</span>
+</div>
+<div class="p-space-sm bg-surface-container-lowest shadow-xl rounded-lg flex items-center justify-between">
+<span class="font-label-md text-label-md font-semibold text-on-surface">Level 3 (Modal / Alert)</span>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">shadow-xl</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 9: Lucide-Style Hardware Icon Set Preview -->
+<section class="flex flex-col gap-space-lg mb-space-xl">
+<div class="flex flex-col">
+<span class="font-label-mono-sku text-label-mono-sku text-primary uppercase">08 / Iconography</span>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Hardware &amp; Industrial Glyph Set</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Uniform 24px optical bounding box matching trade physical equipment categories and operational verbs.</p>
+</div>
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm">
+<div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-space-md">
+<!-- Icon 1: Cart -->
+<div class="flex flex-col items-center justify-center p-space-sm bg-surface-container-low hover:bg-surface-container-high rounded-xl gap-2 transition-colors group cursor-pointer">
+<span class="material-symbols-outlined text-[28px] text-on-surface group-hover:text-primary transition-colors">shopping_cart</span>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">Cart</span>
+</div>
+<!-- Icon 2: Search -->
+<div class="flex flex-col items-center justify-center p-space-sm bg-surface-container-low hover:bg-surface-container-high rounded-xl gap-2 transition-colors group cursor-pointer">
+<span class="material-symbols-outlined text-[28px] text-on-surface group-hover:text-primary transition-colors">search</span>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">Search</span>
+</div>
+<!-- Icon 3: Bell -->
+<div class="flex flex-col items-center justify-center p-space-sm bg-surface-container-low hover:bg-surface-container-high rounded-xl gap-2 transition-colors group cursor-pointer">
+<span class="material-symbols-outlined text-[28px] text-on-surface group-hover:text-primary transition-colors">notifications</span>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">Bell</span>
+</div>
+<!-- Icon 4: Wrench -->
+<div class="flex flex-col items-center justify-center p-space-sm bg-surface-container-low hover:bg-surface-container-high rounded-xl gap-2 transition-colors group cursor-pointer">
+<span class="material-symbols-outlined text-[28px] text-on-surface group-hover:text-primary transition-colors">build</span>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">Wrench</span>
+</div>
+<!-- Icon 5: Bolt -->
+<div class="flex flex-col items-center justify-center p-space-sm bg-surface-container-low hover:bg-surface-container-high rounded-xl gap-2 transition-colors group cursor-pointer">
+<span class="material-symbols-outlined text-[28px] text-on-surface group-hover:text-primary transition-colors">bolt</span>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">Bolt</span>
+</div>
+<!-- Icon 6: Droplet -->
+<div class="flex flex-col items-center justify-center p-space-sm bg-surface-container-low hover:bg-surface-container-high rounded-xl gap-2 transition-colors group cursor-pointer">
+<span class="material-symbols-outlined text-[28px] text-on-surface group-hover:text-primary transition-colors">water_drop</span>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">Droplet</span>
+</div>
+<!-- Icon 7: Box -->
+<div class="flex flex-col items-center justify-center p-space-sm bg-surface-container-low hover:bg-surface-container-high rounded-xl gap-2 transition-colors group cursor-pointer">
+<span class="material-symbols-outlined text-[28px] text-on-surface group-hover:text-primary transition-colors">package_2</span>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">Box</span>
+</div>
+<!-- Icon 8: Truck -->
+<div class="flex flex-col items-center justify-center p-space-sm bg-surface-container-low hover:bg-surface-container-high rounded-xl gap-2 transition-colors group cursor-pointer">
+<span class="material-symbols-outlined text-[28px] text-on-surface group-hover:text-primary transition-colors">local_shipping</span>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">Truck</span>
+</div>
+<!-- Icon 9: User -->
+<div class="flex flex-col items-center justify-center p-space-sm bg-surface-container-low hover:bg-surface-container-high rounded-xl gap-2 transition-colors group cursor-pointer">
+<span class="material-symbols-outlined text-[28px] text-on-surface group-hover:text-primary transition-colors">person</span>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">User</span>
+</div>
+<!-- Icon 10: Chart -->
+<div class="flex flex-col items-center justify-center p-space-sm bg-surface-container-low hover:bg-surface-container-high rounded-xl gap-2 transition-colors group cursor-pointer">
+<span class="material-symbols-outlined text-[28px] text-on-surface group-hover:text-primary transition-colors">query_stats</span>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">Chart</span>
+</div>
+<!-- Icon 11: Settings -->
+<div class="flex flex-col items-center justify-center p-space-sm bg-surface-container-low hover:bg-surface-container-high rounded-xl gap-2 transition-colors group cursor-pointer">
+<span class="material-symbols-outlined text-[28px] text-on-surface group-hover:text-primary transition-colors">settings</span>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">Settings</span>
+</div>
+<!-- Icon 12: Shield Check -->
+<div class="flex flex-col items-center justify-center p-space-sm bg-surface-container-low hover:bg-surface-container-high rounded-xl gap-2 transition-colors group cursor-pointer">
+<span class="material-symbols-outlined text-[28px] text-on-surface group-hover:text-primary transition-colors">verified_user</span>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">Shield Check</span>
+</div>
+<!-- Icon 13: RefreshCw -->
+<div class="flex flex-col items-center justify-center p-space-sm bg-surface-container-low hover:bg-surface-container-high rounded-xl gap-2 transition-colors group cursor-pointer">
+<span class="material-symbols-outlined text-[28px] text-on-surface group-hover:text-primary transition-colors">sync</span>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">RefreshCw</span>
+</div>
+<!-- Icon 14: Warehouse Pin -->
+<div class="flex flex-col items-center justify-center p-space-sm bg-surface-container-low hover:bg-surface-container-high rounded-xl gap-2 transition-colors group cursor-pointer">
+<span class="material-symbols-outlined text-[28px] text-on-surface group-hover:text-primary transition-colors">warehouse</span>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">Warehouse</span>
+</div>
+</div>
+</div>
+</section>
+</div>
+</div></main><footer class="w-full bg-surface-container-low mt-space-2xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="bg-surface-container py-space-md px-margin-desktop"><div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-space-md"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-primary text-[28px]">verified</span><div><p class="font-label-lg text-label-lg text-on-surface">100% Genuine Quality Guarantee</p><p class="font-body-sm text-body-sm text-on-surface-variant">Direct-from-manufacturer supplies with test certifications</p></div></div><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-primary text-[28px]">headset_mic</span><div><p class="font-label-lg text-label-lg text-on-surface">Contractor Desk Helpline</p><p class="font-body-sm text-body-sm text-on-surface-variant">+91 98765 43210 (6 AM - 10 PM IST)</p></div></div><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-primary text-[28px]">local_shipping</span><div><p class="font-label-lg text-label-lg text-on-surface">Same-Day Yard Dispatch</p><p class="font-body-sm text-body-sm text-on-surface-variant">Free delivery on bulk commercial invoices over ₹15,000</p></div></div></div></div><div class="max-w-7xl mx-auto px-margin-desktop py-space-xl grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-space-lg"><div class="lg:col-span-2 flex flex-col gap-space-sm"><div class="flex items-center gap-space-sm"><img alt="Smart Hardware Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1UcFKrFPVrUNNxLaHdvPcynuG17_bP0diwo4F4p80dnJ_2iBMbKWsCuF3t3pjWUrBHRWPCbbuqXTuD-lTGea7DVkSg7JIfzLXpELxb-Zq-dSGauvwwZB8bjPb0of6Yug0D-PDdU0xUgd9big1He7Pa_he4aFC1RKkMlceIpznVxcR6QEGiGux6okuaGeWaLhNZ-dDLSB7PsOn3XozOLwgNbPAoeTd0lkzwfu25NI02dF2guwU8VcYadCcY"/><span class="font-title-md text-title-md text-on-surface font-bold">SMART HARDWARE</span></div><p class="font-body-md text-body-md text-on-surface-variant max-w-sm">Comprehensive hardware, industrial tools, electrical mains, and heavy plumbing systems built for high-tempo construction projects and trade specialists.</p><div class="flex items-center gap-space-xs text-on-surface-variant pt-space-xs"><span class="material-symbols-outlined text-[20px] text-primary">pin_drop</span><span class="font-body-sm text-body-sm">Yard 4B, Metro Industrial Hub, Bangalore East</span></div></div><div class="flex flex-col gap-space-xs"><span class="font-title-md text-title-md text-on-surface font-semibold mb-space-2xs">Catalog Categories</span><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="categories" href="#">Heavy Power Tools</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="categories" href="#">Industrial Electricals</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="categories" href="#">Commercial Plumbing</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="categories" href="#">Hydraulic Pumps &amp; Motors</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="categories" href="#">Fasteners &amp; Anchor Bolts</a></div><div class="flex flex-col gap-space-xs"><span class="font-title-md text-title-md text-on-surface font-semibold mb-space-2xs">Contractor Services</span><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="commercial-credit" href="#">Net-30 Commercial Credit</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="deals-bulk-discounts" href="#">Wholesale Bill of Quantities</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="track-order" href="#">Job-Site Delivery Tracking</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="shop-all" href="#">Material Safety Data Sheets</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="commercial-credit" href="#">Tax Exemption Portal</a></div><div class="flex flex-col gap-space-sm"><span class="font-title-md text-title-md text-on-surface font-semibold">Contractor Newsletter</span><p class="font-body-sm text-body-sm text-on-surface-variant">Weekly trade pricing updates, copper index quotes, and bulk clearances.</p><div class="flex flex-col gap-space-xs"><input class="bg-surface-container-lowest font-body-sm text-body-sm text-on-surface px-space-sm py-space-xs rounded-lg outline-none shadow-[0_1px_2px_rgba(31,41,51,0.04)]" placeholder="trade@contractor.in" type="email"/><button class="bg-primary-container text-on-primary font-label-md text-label-md py-space-xs px-space-sm rounded-lg hover:bg-primary transition-colors">Subscribe to Dispatch</button></div></div></div><div class="bg-surface-container py-space-md px-margin-desktop"><div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-space-md"><p class="font-label-md text-label-md text-on-surface-variant">© 2025 Smart Hardware Co. All trade rights reserved. Standard commercial terms apply.</p><div class="flex items-center gap-space-md"><span class="font-label-mono-sku text-label-mono-sku text-secondary uppercase">Payment Partners:</span><div class="flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant"><span class="bg-surface-container-lowest px-space-xs py-space-2xs rounded-lg">UPI Auto</span><span class="bg-surface-container-lowest px-space-xs py-space-2xs rounded-lg">RTGS / NEFT</span><span class="bg-surface-container-lowest px-space-xs py-space-2xs rounded-lg">Corporate Visa</span><span class="bg-surface-container-lowest px-space-xs py-space-2xs rounded-lg">GST Invoicing</span></div></div></div></div></footer></body></html>

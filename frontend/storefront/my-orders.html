@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Orders — Smart Hardware</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/tokens.css">
+    <link rel="stylesheet" href="../assets/css/base.css">
+    <link rel="stylesheet" href="../assets/css/components.css">
+    <link rel="stylesheet" href="../assets/css/layout.css">
+    <link rel="stylesheet" href="../assets/css/orders.css">
+</head>
+<body>
+    <div id="site-header"></div>
+
+    <main class="orders-page">
+        <div class="container">
+            <div class="orders-header">
+                <h1>My Orders</h1>
+                <p>Track your order status and delivery timeline</p>
+            </div>
+
+            <!-- Order Filters -->
+            <div class="orders-filters">
+                <button class="filter-chip active" data-filter="all">All Orders</button>
+                <button class="filter-chip" data-filter="pending">Pending</button>
+                <button class="filter-chip" data-filter="confirmed">Confirmed</button>
+                <button class="filter-chip" data-filter="shipped">Shipped</button>
+                <button class="filter-chip" data-filter="delivered">Delivered</button>
+                <button class="filter-chip" data-filter="cancelled">Cancelled</button>
+            </div>
+
+            <!-- Orders List -->
+            <div class="orders-list" id="orders-list">
+                <!-- Orders loaded via JS -->
+            </div>
+        </div>
+    </main>
+
+    <div id="site-footer"></div>
+
+    <script type="module">
+        import { initLayout } from '../assets/js/header.js';
+        import { requireAuthPage } from '../assets/js/auth-guard.js';
+        import api from '../assets/js/api.js';
+        import { formatCurrency, formatDate } from '../assets/js/utils.js';
+
+        // Order history belongs to one customer.
+        if (requireAuthPage('my-orders.html')) {
+
+        initLayout();
+
+        let currentFilter = 'all';
+
+        const statusLabels = {
+            pending: 'Pending',
+            confirmed: 'Confirmed',
+            packed: 'Packed',
+            shipped: 'Shipped',
+            delivered: 'Delivered',
+            cancelled: 'Cancelled'
+        };
+
+        const statusIcons = {
+            pending: 'schedule',
+            confirmed: 'check_circle',
+            packed: 'inventory_2',
+            shipped: 'local_shipping',
+            delivered: 'task_alt',
+            cancelled: 'cancel'
+        };
+
+        async function loadOrders() {
+            const container = document.getElementById('orders-list');
+
+            try {
+                const data = await api.getOrders();
+                const orders = currentFilter === 'all'
+                    ? data.results
+                    : data.results.filter(o => o.status === currentFilter);
+
+                if (orders.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">
+                                <span class="material-symbols-outlined">receipt_long</span>
+                            </div>
+                            <h3 class="empty-state-title">No orders found</h3>
+                            <p class="empty-state-text">You don't have any orders matching this filter.</p>
+                            <a href="products.html" class="btn btn-primary">Start Shopping</a>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = orders.map(order => `
+                    <div class="order-card card">
+                        <div class="order-card-header">
+                            <div class="order-id-section">
+                                <span class="order-number">Order #${order.order_number}</span>
+                                <span class="order-date">${formatDate(order.created_at)}</span>
+                            </div>
+                            <span class="badge badge-${order.status}">${statusLabels[order.status] || order.status}</span>
+                        </div>
+
+                        <div class="order-items">
+                            ${order.items.map(item => `
+                                <div class="order-item">
+                                    <div class="order-item-image">
+                                        <img src="${item.product.image}" alt="${item.product.name}">
+                                    </div>
+                                    <div class="order-item-info">
+                                        <span class="product-card-sku">${item.product.sku}</span>
+                                        <span class="order-item-name">${item.product.name}</span>
+                                        <span class="order-item-qty">Qty: ${item.quantity}</span>
+                                    </div>
+                                    <span class="order-item-price">${formatCurrency(item.line_total)}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <div class="order-card-footer">
+                            <div class="order-total">
+                                <span>Total (incl. VAT)</span>
+                                <strong>${formatCurrency(order.total)}</strong>
+                            </div>
+                            <div class="order-actions">
+                                <button class="btn btn-outline btn-sm" onclick="window.trackOrder(${order.id})">
+                                    <span class="material-symbols-outlined">location_on</span>
+                                    Track Order
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Status Timeline -->
+                        <div class="order-timeline">
+                            <div class="timeline">
+                                ${['pending', 'confirmed', 'packed', 'shipped', 'delivered'].map((step, i) => {
+                                    const steps = ['pending', 'confirmed', 'packed', 'shipped', 'delivered'];
+                                    const currentIdx = steps.indexOf(order.status);
+                                    const isCompleted = order.status === 'cancelled' ? false : i <= currentIdx;
+                                    const isCurrent = order.status === 'cancelled' ? false : i === currentIdx;
+                                    return `
+                                        <div class="timeline-item ${isCompleted ? 'completed' : ''} ${isCurrent ? 'current' : ''}">
+                                            <div class="timeline-dot"></div>
+                                            <div class="timeline-title">${statusLabels[step]}</div>
+                                            <div class="timeline-date">${isCompleted ? formatDate(order.created_at) : 'Pending'}</div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                container.innerHTML = '<p>Failed to load orders.</p>';
+            }
+        }
+
+        window.trackOrder = function(orderId) {
+            window.location.href = `order-confirmation.html?order_id=${orderId}`;
+        };
+
+        // Filter chips
+        document.querySelectorAll('.filter-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+                chip.classList.add('active');
+                currentFilter = chip.dataset.filter;
+                loadOrders();
+            });
+        });
+
+        loadOrders();
+        }
+    </script>
+</body>
+</html>

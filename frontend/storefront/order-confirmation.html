@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Confirmation — Smart Hardware</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/tokens.css">
+    <link rel="stylesheet" href="../assets/css/base.css">
+    <link rel="stylesheet" href="../assets/css/components.css">
+    <link rel="stylesheet" href="../assets/css/layout.css">
+    <link rel="stylesheet" href="../assets/css/order-confirmation.css">
+</head>
+<body>
+    <div id="site-header"></div>
+
+    <main class="confirmation-page" id="confirmation-content">
+        <!-- Content loaded via JS -->
+    </main>
+
+    <div id="site-footer"></div>
+
+    <script type="module">
+        import { initLayout } from '../assets/js/header.js';
+        import api from '../assets/js/api.js';
+        import { formatCurrency, formatDate } from '../assets/js/utils.js';
+
+        initLayout();
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const orderId = urlParams.get('order_id');
+
+        async function loadConfirmation() {
+            const container = document.getElementById('confirmation-content');
+
+            if (!orderId) {
+                container.innerHTML = '<div class="empty-state"><h3>Order not found</h3></div>';
+                return;
+            }
+
+            try {
+                const order = await api.getOrder(orderId);
+                if (!order) {
+                    container.innerHTML = '<div class="empty-state"><h3>Order not found</h3></div>';
+                    return;
+                }
+
+                document.title = `Order #${order.order_number} — Smart Hardware`;
+
+                const steps = ['pending', 'confirmed', 'packed', 'shipped', 'delivered'];
+                const currentStepIdx = steps.indexOf(order.status);
+
+                container.innerHTML = `
+                    <div class="confirmation-layout">
+                        <!-- Step Tracker -->
+                        <nav class="confirmation-stepper" aria-label="Checkout flow">
+                            <div class="confirmation-stepper-track">
+                                <div class="confirmation-stepper-fill"></div>
+                            </div>
+                            <div class="confirmation-step completed">
+                                <div class="confirmation-step-circle">
+                                    <span class="material-symbols-outlined">check_circle</span>
+                                </div>
+                                <span class="confirmation-step-label">Step 01</span>
+                                <span class="confirmation-step-title">Delivery Site</span>
+                            </div>
+                            <div class="confirmation-step completed">
+                                <div class="confirmation-step-circle">
+                                    <span class="material-symbols-outlined">check_circle</span>
+                                </div>
+                                <span class="confirmation-step-label">Step 02</span>
+                                <span class="confirmation-step-title">Payment Verified</span>
+                            </div>
+                            <div class="confirmation-step current">
+                                <div class="confirmation-step-circle">
+                                    <span class="material-symbols-outlined">task_alt</span>
+                                </div>
+                                <span class="confirmation-step-label">Step 03</span>
+                                <span class="confirmation-step-title">Confirmed</span>
+                            </div>
+                        </nav>
+
+                        <!-- Success Hero Card -->
+                        <section class="confirmation-hero">
+                            <div class="confirmation-hero-glow"></div>
+                            <div class="confirmation-hero-content">
+                                <div class="confirmation-icon-wrapper">
+                                    <div class="confirmation-icon">
+                                        <span class="material-symbols-outlined">verified</span>
+                                    </div>
+                                    <div class="confirmation-icon-badge">✓</div>
+                                </div>
+                                <div class="confirmation-hero-text">
+                                    <div class="confirmation-badges">
+                                        <span class="badge badge-packed">Immediate Material Release</span>
+                                        <span class="confirmation-order-chip">
+                                            ORDER #${order.order_number}
+                                            <button class="copy-btn" onclick="window.copyOrderNumber('${order.order_number}')" title="Copy Order ID">
+                                                <span class="material-symbols-outlined">content_copy</span>
+                                            </button>
+                                            <span class="copy-tip" id="copy-tip">Copied!</span>
+                                        </span>
+                                    </div>
+                                    <h1>Thank you! Your order is placed</h1>
+                                    <p class="confirmation-hero-desc">
+                                        An authoritative VAT invoice and secure live site gate-pass OTP have been issued to your registered email and SMS.
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="confirmation-dispatch-badge">
+                                <div class="dispatch-icon">
+                                    <span class="material-symbols-outlined">local_shipping</span>
+                                    <span class="dispatch-label">Yard Fleet Dispatch</span>
+                                </div>
+                                <span class="dispatch-time">Today by 6:00 PM</span>
+                                <span class="dispatch-location">Kathmandu South Depot · Bay 4B</span>
+                            </div>
+                            <div class="confirmation-actions">
+                                <a href="my-orders.html" class="btn btn-primary btn-lg">
+                                    <span class="material-symbols-outlined">local_shipping</span>
+                                    Track Order
+                                </a>
+                                <a href="products.html" class="btn btn-secondary btn-lg">
+                                    Continue Shopping
+                                </a>
+                            </div>
+                        </section>
+
+                        <!-- Order Summary + Timeline -->
+                        <div class="confirmation-details">
+                            <div class="confirmation-summary card">
+                                <h3>Order Summary</h3>
+                                <div class="summary-row">
+                                    <span>Items (${order.items.length})</span>
+                                    <span class="tabular">${formatCurrency(order.subtotal)}</span>
+                                </div>
+                                <div class="summary-row">
+                                    <span>Delivery</span>
+                                    <span class="tabular">${formatCurrency(order.delivery_fee)}</span>
+                                </div>
+                                <div class="summary-row">
+                                    <span>VAT (13%)</span>
+                                    <span class="tabular">${formatCurrency(parseFloat(order.subtotal) * 0.13)}</span>
+                                </div>
+                                <div class="summary-row summary-total">
+                                    <span>Total</span>
+                                    <span class="tabular">${formatCurrency(order.total)}</span>
+                                </div>
+                                <div class="summary-row">
+                                    <span>Payment</span>
+                                    <span>${order.payment.method === 'cod' ? 'Cash on Delivery' : order.payment.method === 'bank' ? 'Bank Transfer' : 'eSewa / Khalti'}</span>
+                                </div>
+                            </div>
+
+                            <div class="confirmation-timeline card">
+                                <h3>Order Status</h3>
+                                <div class="timeline">
+                                    ${steps.map((step, i) => `
+                                        <div class="timeline-item ${i <= currentStepIdx ? 'completed' : ''} ${i === currentStepIdx ? 'current' : ''}">
+                                            <div class="timeline-dot"></div>
+                                            <div class="timeline-title">${step.charAt(0).toUpperCase() + step.slice(1)}</div>
+                                            <div class="timeline-date">${i <= currentStepIdx ? formatDate(order.created_at) : 'Pending'}</div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } catch (err) {
+                container.innerHTML = '<div class="empty-state"><h3>Failed to load order</h3></div>';
+            }
+        }
+
+        window.copyOrderNumber = function(orderNumber) {
+            navigator.clipboard.writeText(orderNumber);
+            const tip = document.getElementById('copy-tip');
+            if (tip) {
+                tip.style.opacity = '1';
+                setTimeout(() => tip.style.opacity = '0', 1800);
+            }
+        };
+
+        loadConfirmation();
+    </script>
+</body>
+</html>

@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login — Smart Hardware</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/tokens.css">
+    <link rel="stylesheet" href="../assets/css/base.css">
+    <link rel="stylesheet" href="../assets/css/components.css">
+    <link rel="stylesheet" href="../assets/css/auth.css">
+</head>
+<body>
+    <main class="auth-page">
+        <a href="index.html" class="auth-back-link">
+            <span class="material-symbols-outlined">arrow_back</span>
+            Back to store
+        </a>
+        <div class="auth-container">
+            <!-- Left Panel: Brand & Benefits -->
+            <div class="auth-panel">
+                <div class="auth-brand">
+                    <div class="auth-logo">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                        </svg>
+                    </div>
+                    <div class="auth-brand-text">
+                        <h2>Smart Hardware</h2>
+                        <span>Industrial & Builder Supply</span>
+                    </div>
+                </div>
+                <ul class="auth-benefits">
+                    <li>
+                        <span class="benefit-icon">
+                            <span class="material-symbols-outlined">track_changes</span>
+                        </span>
+                        <span>Track your orders in real-time</span>
+                    </li>
+                    <li>
+                        <span class="benefit-icon">
+                            <span class="material-symbols-outlined">shopping_bag</span>
+                        </span>
+                        <span>Faster checkout with saved addresses</span>
+                    </li>
+                    <li>
+                        <span class="benefit-icon">
+                            <span class="material-symbols-outlined">person</span>
+                        </span>
+                        <span>Access to exclusive deals</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Right Panel: Forms -->
+            <div class="auth-forms">
+                <p id="auth-notice" class="input-hint hidden" style="margin-bottom: var(--space-4);"></p>
+                <div class="auth-tabs">
+                    <button class="auth-tab active" data-tab="login">Login</button>
+                    <button class="auth-tab" data-tab="register">Register</button>
+                </div>
+
+                <!-- Login Form -->
+                <form class="auth-form" id="login-form" onsubmit="window.handleLogin(event)">
+                    <h1>Welcome Back</h1>
+                    <p class="auth-subtitle">Sign in to your account</p>
+
+                    <div class="input-group">
+                        <label class="input-label">Email</label>
+                        <input type="email" inputmode="email" autocomplete="email" class="input-field" id="login-email" placeholder="you@gmail.com" required>
+                        <p class="input-hint">Google account only (@gmail.com)</p>
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label">Password</label>
+                        <div class="password-input">
+                            <input type="password" class="input-field" id="login-password" placeholder="Enter your password" required>
+                            <button type="button" class="password-toggle" onclick="window.togglePassword('login-password')">
+                                <span class="material-symbols-outlined">visibility</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="auth-options">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="remember-me">
+                            <span>Remember me</span>
+                        </label>
+                        <a href="#" class="forgot-link">Forgot password?</a>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg" style="width:100%">Sign In</button>
+
+                    <p class="auth-error" id="login-error"></p>
+                </form>
+
+                <!-- Register Form -->
+                <form class="auth-form hidden" id="register-form" onsubmit="window.handleRegister(event)">
+                    <h1>Create Account</h1>
+                    <p class="auth-subtitle">Join Smart Hardware today</p>
+
+                    <div class="input-group">
+                        <label class="input-label">Full Name</label>
+                        <input type="text" class="input-field" id="reg-name" placeholder="Your full name" required>
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label">Email</label>
+                        <input type="email" inputmode="email" autocomplete="email" class="input-field" id="reg-email" placeholder="you@gmail.com" required>
+                        <p class="input-hint">Google account only (@gmail.com)</p>
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label">Phone</label>
+                        <input type="tel" inputmode="numeric" class="input-field" id="reg-phone"
+                               placeholder="98XXXXXXXX or 01-XXXXXXX" autocomplete="tel-national" required>
+                        <p class="input-hint">Nepali mobile (97/98) or landline number</p>
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label">Password</label>
+                        <div class="password-input">
+                            <input type="password" class="input-field" id="reg-password" placeholder="Create a password" required>
+                            <button type="button" class="password-toggle" onclick="window.togglePassword('reg-password')">
+                                <span class="material-symbols-outlined">visibility</span>
+                            </button>
+                        </div>
+                        <div class="password-strength" id="password-strength">
+                            <div class="strength-bar"></div>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label">Confirm Password</label>
+                        <input type="password" class="input-field" id="reg-confirm" placeholder="Confirm your password" required>
+                    </div>
+
+                    <label class="checkbox-label" style="margin-bottom:var(--space-4)">
+                        <input type="checkbox" id="terms" required>
+                        <span>I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a></span>
+                    </label>
+
+                    <button type="submit" class="btn btn-primary btn-lg" style="width:100%">Create Account</button>
+
+                    <p class="auth-error" id="register-error"></p>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <script type="module">
+        import { showToast, isValidPhone, isValidEmail, emailErrorMessage, phoneErrorMessage } from '../assets/js/utils.js';
+        import { setToken } from '../assets/js/api.js';
+        import { redirectIfLoggedIn, getRedirectAfterLogin } from '../assets/js/auth-guard.js';
+
+        // Already signed in? No reason to be here.
+        redirectIfLoggedIn();
+
+        // Tell the user why they landed here (e.g. "Sign in to continue").
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('next') && params.get('next') !== 'login.html') {
+            const notice = document.getElementById('auth-notice');
+            if (notice) {
+                notice.textContent = 'Please sign in or create an account to continue.';
+                notice.classList.remove('hidden');
+            }
+        }
+
+        // --- Tab switching ---------------------------------------------------------
+const authTabs = [...document.querySelectorAll('.auth-tab')];
+const loginForm = document.getElementById('login-form');
+const registerForm = document.getElementById('register-form');
+
+/**
+ * Wipe anything the *other* form was complaining about.
+ * Without this, a failed login error and a full green strength bar stay on
+ * screen when you switch tabs, which reads as a broken form.
+ */
+function resetFormState() {
+    document.getElementById('login-error').textContent = '';
+    document.getElementById('register-error').textContent = '';
+    document.querySelectorAll('.field-error').forEach(el => { el.textContent = ''; });
+    document.querySelectorAll('.input-field.invalid, .input-field.error').forEach(el => {
+        el.classList.remove('invalid', 'error');
+    });
+    const bar = document.querySelector('.strength-bar');
+    if (bar) {
+        bar.style.width = '0';
+        bar.style.backgroundColor = '';
+    }
+}
+
+function switchTab(which) {
+    const isLogin = which === 'login';
+
+    authTabs.forEach(t => t.classList.toggle('active', t.dataset.tab === which));
+    loginForm.classList.toggle('hidden', !isLogin);
+    registerForm.classList.toggle('hidden', isLogin);
+
+    resetFormState();
+
+    // Keep the tab across a refresh / shared link, without dropping ?next=.
+    window.history.replaceState(null, '', window.location.pathname + window.location.search + '#' + which);
+
+    (isLogin ? loginForm : registerForm).querySelector('input')?.focus();
+}
+
+authTabs.forEach(tab => {
+    tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+});
+
+// Honour #login / #register on load so a refresh keeps the same tab.
+const initialTab = window.location.hash.replace('#', '');
+if (initialTab === 'register' || initialTab === 'login') switchTab(initialTab);
+
+        // Password toggle
+        window.togglePassword = function(inputId) {
+            const input = document.getElementById(inputId);
+            const icon = input.parentElement.querySelector('.material-symbols-outlined');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.textContent = 'visibility_off';
+            } else {
+                input.type = 'password';
+                icon.textContent = 'visibility';
+            }
+        };
+
+        // Password strength
+        const strengthBar = document.querySelector('.strength-bar');
+        document.getElementById('reg-password')?.addEventListener('input', (e) => {
+            const val = e.target.value;
+            let strength = 0;
+            if (val.length >= 8) strength++;
+            if (/[A-Z]/.test(val)) strength++;
+            if (/[a-z]/.test(val)) strength++;
+            if (/\d/.test(val)) strength++;
+            if (!strengthBar) return;
+            strengthBar.style.width = `${strength * 25}%`;
+            strengthBar.style.backgroundColor = strength <= 1 ? 'var(--color-danger)' : strength <= 2 ? 'var(--color-warning)' : 'var(--color-success)';
+        });
+
+        // Mock auth (works without backend)
+        function mockAuth(name, email, phone) {
+            const token = 'mock_' + Math.random().toString(36).substring(2);
+            setToken(token, token);
+            localStorage.setItem('user_role', 'customer');
+            localStorage.setItem('user_name', name);
+            localStorage.setItem('user_email', email);
+            localStorage.setItem('user_phone', phone || '');
+            return { access: token, refresh: token, user: { name, email, phone, role: 'customer' } };
+        }
+
+        // Login handler
+        window.handleLogin = function(e) {
+            e.preventDefault();
+            const errorEl = document.getElementById('login-error');
+            errorEl.textContent = '';
+
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+
+            if (!email || !password) {
+                errorEl.textContent = 'Please enter both email and password';
+                return;
+            }
+
+            if (!isValidEmail(email)) {
+                errorEl.textContent = emailErrorMessage(email);
+                return;
+            }
+
+            // Mock: accept any valid Google email/password combination
+            const name = email.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+            mockAuth(name, email, null);
+            showToast('Welcome back!', 'success');
+            window.location.href = getRedirectAfterLogin();
+        };
+
+        // Register handler
+        window.handleRegister = function(e) {
+            e.preventDefault();
+            const errorEl = document.getElementById('register-error');
+            errorEl.textContent = '';
+
+            const name = document.getElementById('reg-name').value.trim();
+            const email = document.getElementById('reg-email').value.trim();
+            const phone = document.getElementById('reg-phone').value.trim();
+            const password = document.getElementById('reg-password').value;
+            const confirm = document.getElementById('reg-confirm').value;
+
+            if (!name || !email || !phone || !password) {
+                errorEl.textContent = 'Please fill in all required fields';
+                return;
+            }
+
+            if (!isValidEmail(email)) {
+                errorEl.textContent = emailErrorMessage(email);
+                return;
+            }
+
+            if (!isValidPhone(phone)) {
+                errorEl.textContent = phoneErrorMessage(phone);
+                return;
+            }
+
+            if (password !== confirm) {
+                errorEl.textContent = 'Passwords do not match';
+                return;
+            }
+
+            if (password.length < 8) {
+                errorEl.textContent = 'Password must be at least 8 characters';
+                return;
+            }
+
+            // Mock: accept registration
+            mockAuth(name, email, phone);
+            showToast('Account created!', 'success');
+            window.location.href = getRedirectAfterLogin();
+        };
+    </script>
+</body>
+</html>

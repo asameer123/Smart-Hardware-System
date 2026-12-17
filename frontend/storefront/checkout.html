@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout — Smart Hardware</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/tokens.css">
+    <link rel="stylesheet" href="../assets/css/base.css">
+    <link rel="stylesheet" href="../assets/css/components.css">
+    <link rel="stylesheet" href="../assets/css/layout.css">
+    <link rel="stylesheet" href="../assets/css/checkout.css">
+</head>
+<body>
+    <div id="site-header"></div>
+
+    <main class="checkout-page">
+        <div class="container">
+            <!-- Step Progress Stepper -->
+            <div class="checkout-stepper">
+                <div class="step-item active">
+                    <div class="step-circle">
+                        <span class="material-symbols-outlined">local_shipping</span>
+                    </div>
+                    <div class="step-info">
+                        <span class="step-label">Step 01</span>
+                        <span class="step-title">Delivery Job Site</span>
+                    </div>
+                </div>
+                <div class="step-connector"></div>
+                <div class="step-item upcoming">
+                    <div class="step-circle">
+                        <span class="material-symbols-outlined">payments</span>
+                    </div>
+                    <div class="step-info">
+                        <span class="step-label">Step 02</span>
+                        <span class="step-title">Payment Method</span>
+                    </div>
+                </div>
+                <div class="step-connector pending"></div>
+                <div class="step-item pending">
+                    <div class="step-circle">
+                        <span class="material-symbols-outlined">task_alt</span>
+                    </div>
+                    <div class="step-info">
+                        <span class="step-label">Step 03</span>
+                        <span class="step-title">Order Confirmation</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="checkout-layout">
+                <!-- Left: Forms -->
+                <div class="checkout-forms">
+                    <!-- Step 1: Address -->
+                    <div class="checkout-step" id="step-address">
+                        <h2>Deliver to Saved Job Site</h2>
+                        <button class="btn btn-ghost btn-sm" style="margin-bottom:var(--space-4)">
+                            <span class="material-symbols-outlined">add_circle</span>
+                            New Job Site
+                        </button>
+
+                        <!-- Saved Addresses -->
+                        <div class="saved-addresses">
+                            <div class="address-card active">
+                                <div class="address-card-header">
+                                    <div class="address-radio">
+                                        <span class="material-symbols-outlined">radio_button_checked</span>
+                                        <span class="address-name">Kathmandu Metro Hub - Yard 4B</span>
+                                    </div>
+                                    <span class="badge" style="background:var(--color-primary);color:#fff">Default</span>
+                                </div>
+                                <div class="address-details">
+                                    <p><span class="material-symbols-outlined">person</span> Anil Sharma (Site Supervisor)</p>
+                                    <p><span class="material-symbols-outlined">call</span> 9841234567</p>
+                                    <p><span class="material-symbols-outlined">location_on</span> House 12, Street 5, New Road, Kathmandu</p>
+                                </div>
+                            </div>
+                            <div class="address-card">
+                                <div class="address-card-header">
+                                    <div class="address-radio">
+                                        <span class="material-symbols-outlined">radio_button_unchecked</span>
+                                        <span class="address-name">Budhanilkantha Warehouse</span>
+                                    </div>
+                                </div>
+                                <div class="address-details">
+                                    <p><span class="material-symbols-outlined">person</span> Bikash Thapa (Store Manager)</p>
+                                    <p><span class="material-symbols-outlined">call</span> 9833456789</p>
+                                    <p><span class="material-symbols-outlined">location_on</span> Plot 45, Budhanilkantha, Kathmandu</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- New Address Form -->
+                        <div class="address-form">
+                            <h3>Or Enter New Delivery Address</h3>
+                            <div class="form-grid">
+                                <div class="input-group">
+                                    <label class="input-label">Full Name</label>
+                                    <input type="text" class="input-field" id="full-name" placeholder="e.g. Sameer Ahmad">
+                                    <span class="field-error" id="err-full-name"></span>
+                                </div>
+                                <div class="input-group">
+                                    <label class="input-label">Phone Number</label>
+                                    <input type="tel" inputmode="numeric" class="input-field" id="phone"
+                                           placeholder="98XXXXXXXX or 01-XXXXXXX" autocomplete="tel-national">
+                                    <span class="field-hint">Nepali mobile (97/98XXXXXXXX) or landline (01-XXXXXXX).</span>
+                                    <span class="field-error" id="err-phone"></span>
+                                </div>
+                                <div class="input-group" style="grid-column:1/-1">
+                                    <label class="input-label">Address</label>
+                                    <input type="text" class="input-field" id="address" placeholder="House, Street, Area (not the city)">
+                                    <span class="field-error" id="err-address"></span>
+                                </div>
+                                <div class="input-group">
+                                    <label class="input-label">City</label>
+                                    <input type="text" class="input-field" id="city" placeholder="e.g. Kathmandu">
+                                    <span class="field-error" id="err-city"></span>
+                                </div>
+                                <div class="input-group">
+                                    <label class="input-label">Landmark (Optional)</label>
+                                    <input type="text" class="input-field" id="landmark" placeholder="Near...">
+                                </div>
+                                <div class="input-group" style="grid-column:1/-1">
+                                    <label class="input-label">Delivery Notes (Optional)</label>
+                                    <textarea class="input-field" id="notes" placeholder="Any special instructions..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-primary btn-lg" onclick="window.nextStep('payment')">Continue to Payment</button>
+                    </div>
+
+                    <!-- Step 2: Payment -->
+                    <div class="checkout-step hidden" id="step-payment">
+                        <h2>Payment Method</h2>
+                        <div class="payment-methods">
+                            <label class="payment-method selected">
+                                <input type="radio" name="payment" value="cod" checked>
+                                <div class="payment-icon">
+                                    <span class="material-symbols-outlined">payments</span>
+                                </div>
+                                <div class="payment-info">
+                                    <h4>Cash on Delivery</h4>
+                                    <p>Pay when your order arrives at the job site</p>
+                                </div>
+                            </label>
+                            <label class="payment-method">
+                                <input type="radio" name="payment" value="bank">
+                                <div class="payment-icon">
+                                    <span class="material-symbols-outlined">account_balance</span>
+                                </div>
+                                <div class="payment-info">
+                                    <h4>Bank Transfer</h4>
+                                    <p>Direct deposit to our NIC Asia account</p>
+                                </div>
+                            </label>
+                            <label class="payment-method">
+                                <input type="radio" name="payment" value="ewallet">
+                                <div class="payment-icon">
+                                    <span class="material-symbols-outlined">phone_android</span>
+                                </div>
+                                <div class="payment-info">
+                                    <h4>eSewa / Khalti</h4>
+                                    <p>Pay instantly with your mobile wallet</p>
+                                </div>
+                            </label>
+                        </div>
+                        <div class="step-actions">
+                            <button class="btn btn-secondary" onclick="window.prevStep('address')">Back</button>
+                            <button class="btn btn-primary btn-lg" onclick="window.nextStep('review')">Review Order</button>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Review -->
+                    <div class="checkout-step hidden" id="step-review">
+                        <h2>Review Your Order</h2>
+                        <div class="review-content" id="review-content">
+                            <!-- Populated by JS -->
+                        </div>
+                        <div class="step-actions">
+                            <button class="btn btn-secondary" onclick="window.prevStep('payment')">Back</button>
+                            <button class="btn btn-primary btn-lg" onclick="window.placeOrder()">Place Order</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Order Summary -->
+                <div class="order-summary card">
+                    <h3>Order Summary</h3>
+                    <div id="summary-items"></div>
+                    <div class="summary-divider"></div>
+                    <div class="summary-row">
+                        <span>Subtotal</span>
+                        <span id="summary-subtotal">NPR 0.00</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Delivery Fee</span>
+                        <span id="summary-delivery">NPR 200.00</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>VAT (13%)</span>
+                        <span id="summary-vat">NPR 0.00</span>
+                    </div>
+                    <div class="summary-row summary-total">
+                        <span>Total</span>
+                        <span id="summary-total">NPR 0.00</span>
+                    </div>
+                    <div class="secure-note">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        <span>Your payment information is secure</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="site-footer"></div>
+
+    <script type="module">
+        import { initLayout } from '../assets/js/header.js';
+        import { requireAuthPage } from '../assets/js/auth-guard.js';
+
+        // Checkout is the purchase step — no account, no checkout.
+        if (requireAuthPage('checkout.html')) {
+        import { getCart, clearCart } from '../assets/js/cart.js';
+        import { formatCurrency, showToast, isValidPhone, phoneErrorMessage } from '../assets/js/utils.js';
+        import api from '../assets/js/api.js';
+
+        initLayout();
+
+        const cart = getCart();
+        // Mirror api.calculateDelivery: free above NPR 5,000, else flat NPR 200.
+        const deliveryFee = parseFloat(cart.subtotal) >= 5000 ? 0 : 200;
+
+        // Render order summary
+        function renderSummary() {
+            const itemsContainer = document.getElementById('summary-items');
+            const subtotal = parseFloat(cart.subtotal) || 0;
+            const vat = subtotal * 0.13;
+            const total = subtotal + deliveryFee + vat;
+
+            itemsContainer.innerHTML = cart.items.map(item => `
+                <div class="summary-item">
+                    <div class="summary-item-info">
+                        <p class="summary-item-qty">Qty: ${item.quantity}</p>
+                    </div>
+                    <p class="summary-item-price">${formatCurrency(item.line_total)}</p>
+                </div>
+            `).join('');
+
+            document.getElementById('summary-subtotal').textContent = formatCurrency(cart.subtotal);
+            document.getElementById('summary-delivery').textContent = formatCurrency(deliveryFee);
+            document.getElementById('summary-vat').textContent = formatCurrency(vat);
+            document.getElementById('summary-total').textContent = formatCurrency(total);
+        }
+
+        // Render review content
+        function renderReview() {
+            const container = document.getElementById('review-content');
+            const fullName = document.getElementById('full-name').value || 'Not provided';
+            const phone = document.getElementById('phone').value || 'Not provided';
+            const address = document.getElementById('address').value || 'Not provided';
+            const city = document.getElementById('city').value || 'Not provided';
+
+            container.innerHTML = `
+                <div class="review-section">
+                    <h4>Delivery Address</h4>
+                    <p>${fullName}</p>
+                    <p>${phone}</p>
+                    <p>${address}, ${city}</p>
+                </div>
+                <div class="review-section">
+                    <h4>Payment Method</h4>
+                    <p>${document.querySelector('input[name="payment"]:checked')?.value === 'cod' ? 'Cash on Delivery' : document.querySelector('input[name="payment"]:checked')?.value === 'bank' ? 'Bank Transfer' : 'eSewa / Khalti'}</p>
+                </div>
+                <div class="review-section">
+                    <h4>Items (${cart.item_count})</h4>
+                    ${cart.items.map(item => `
+                        <p>Qty ${item.quantity} — ${formatCurrency(item.line_total)}</p>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // --- field validation ---
+        // Phone: Nepali mobile (97/98XXXXXXXX) or Nepali landline only.
+        // Logic lives in utils.js so every form agrees on the rule.
+
+        function setFieldError(id, message) {
+            const field = document.getElementById(id);
+            const err = document.getElementById('err-' + id);
+            if (field) field.classList.toggle('invalid', !!message);
+            if (err) err.textContent = message || '';
+        }
+
+        function clearFieldError(id) {
+            setFieldError(id, '');
+        }
+
+        function validateAddress() {
+            const name = document.getElementById('full-name').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+            const address = document.getElementById('address').value.trim();
+            const city = document.getElementById('city').value.trim();
+
+            let firstBad = null;
+
+            if (!name) { setFieldError('full-name', 'Full name is required'); firstBad ??= 'full-name'; }
+            else clearFieldError('full-name');
+
+            if (!phone) { setFieldError('phone', 'Phone number is required'); firstBad ??= 'phone'; }
+            else if (!isValidPhone(phone)) {
+                setFieldError('phone', phoneErrorMessage(phone));
+                firstBad ??= 'phone';
+            } else clearFieldError('phone');
+
+            if (!address) { setFieldError('address', 'Address is required'); firstBad ??= 'address'; }
+            else clearFieldError('address');
+
+            if (!city) { setFieldError('city', 'City is required'); firstBad ??= 'city'; }
+            else clearFieldError('city');
+
+            if (firstBad) {
+                const el = document.getElementById(firstBad);
+                el.focus();
+                el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                return false;
+            }
+            return true;
+        }
+
+        // clear a field's error as soon as the user edits it
+        ['full-name', 'phone', 'address', 'city'].forEach(id => {
+            document.getElementById(id)?.addEventListener('input', () => clearFieldError(id));
+        });
+
+        // Step navigation
+        window.nextStep = function(step) {
+            // Catch address problems now instead of at the final step
+            if (step === 'payment' && !validateAddress()) {
+                showToast('Please fix the highlighted fields', 'error');
+                return;
+            }
+            if (step === 'review') renderReview();
+            document.querySelectorAll('.checkout-step').forEach(s => s.classList.add('hidden'));
+            document.getElementById(`step-${step}`).classList.remove('hidden');
+
+            document.querySelectorAll('.step-item').forEach((el, i) => {
+                const steps = ['address', 'payment', 'review'];
+                const currentIdx = steps.indexOf(step);
+                el.classList.remove('upcoming');
+                el.classList.toggle('active', i <= currentIdx);
+                el.classList.toggle('pending', i > currentIdx);
+            });
+
+            document.querySelectorAll('.step-connector').forEach((el, i) => {
+                const steps = ['address', 'payment', 'review'];
+                const currentIdx = steps.indexOf(step);
+                el.classList.toggle('pending', i >= currentIdx);
+            });
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        window.prevStep = function(step) {
+            document.querySelectorAll('.checkout-step').forEach(s => s.classList.add('hidden'));
+            document.getElementById(`step-${step}`).classList.remove('hidden');
+
+            document.querySelectorAll('.step-item').forEach((el, i) => {
+                const steps = ['address', 'payment', 'review'];
+                const currentIdx = steps.indexOf(step);
+                el.classList.remove('upcoming');
+                el.classList.toggle('active', i <= currentIdx);
+                el.classList.toggle('pending', i > currentIdx);
+            });
+
+            document.querySelectorAll('.step-connector').forEach((el, i) => {
+                const steps = ['address', 'payment', 'review'];
+                const currentIdx = steps.indexOf(step);
+                el.classList.toggle('pending', i >= currentIdx);
+            });
+        };
+
+        // Place order
+        window.placeOrder = async function() {
+            if (!validateAddress()) {
+                // send them back to the address step so they can see the errors
+                window.prevStep('address');
+                showToast('Please fix the highlighted fields', 'error');
+                return;
+            }
+
+            const fullName = document.getElementById('full-name').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+            const address = document.getElementById('address').value.trim();
+            const city = document.getElementById('city').value.trim();
+
+            const orderData = {
+                shipping_address: {
+                    full_name: fullName,
+                    phone: phone,
+                    address: address,
+                    city: city,
+                    landmark: document.getElementById('landmark').value,
+                    notes: document.getElementById('notes').value,
+                },
+                payment_method: document.querySelector('input[name="payment"]:checked')?.value || 'cod',
+            };
+
+            try {
+                const order = await api.checkout(orderData);
+                clearCart();
+                window.location.href = `order-confirmation.html?order_id=${order.id}`;
+            } catch (err) {
+                showToast('Failed to place order: ' + err.message, 'error');
+            }
+        };
+
+        // Initialize
+        if (cart.items.length === 0) {
+            window.location.href = 'products.html';
+        } else {
+            renderSummary();
+        }
+        }
+    </script>
+</body>
+</html>

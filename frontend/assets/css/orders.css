@@ -1,0 +1,202 @@
+/* ============================================
+   Smart Hardware — Orders Page Styles
+   ============================================ */
+
+.orders-page {
+    padding: var(--space-8) 0 var(--space-16);
+}
+
+.orders-header {
+    margin-bottom: var(--space-6);
+}
+
+.orders-header h1 {
+    font-size: var(--text-3xl);
+    font-weight: 800;
+    color: var(--color-on-surface);
+    margin: 0 0 var(--space-2) 0;
+}
+
+.orders-header p {
+    font-size: var(--text-base);
+    color: var(--color-muted);
+    margin: 0;
+}
+
+/* ---------- Filters ---------- */
+.orders-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-bottom: var(--space-6);
+}
+
+.filter-chip {
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    color: var(--color-slate);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.filter-chip:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+}
+
+.filter-chip.active {
+    background-color: var(--color-charcoal);
+    border-color: var(--color-charcoal);
+    color: #FFFFFF;
+}
+
+/* ---------- Order Cards ---------- */
+.orders-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.order-card {
+    padding: var(--space-6);
+}
+
+.order-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-4);
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.order-id-section {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.order-number {
+    font-family: var(--font-heading);
+    font-size: var(--text-lg);
+    font-weight: 700;
+    color: var(--color-on-surface);
+}
+
+.order-date {
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+}
+
+/* ---------- Order Items ---------- */
+.order-items {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+}
+
+.order-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-3);
+    background-color: var(--color-surface-low);
+    border-radius: var(--radius-md);
+}
+
+.order-item-image {
+    width: 56px;
+    height: 56px;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background-color: var(--color-surface);
+    flex-shrink: 0;
+}
+
+.order-item-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.order-item-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.order-item-name {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--color-on-surface);
+}
+
+.order-item-qty {
+    font-size: var(--text-xs);
+    color: var(--color-muted);
+}
+
+.order-item-price {
+    font-size: var(--text-sm);
+    font-weight: 700;
+    color: var(--color-on-surface);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Order Card Footer ---------- */
+.order-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
+}
+
+.order-total {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.order-total span {
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+}
+
+.order-total strong {
+    font-size: var(--text-xl);
+    font-weight: 800;
+    color: var(--color-on-surface);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Order Timeline ---------- */
+.order-timeline {
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 768px) {
+    .order-card-footer {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-3);
+    }
+
+    .order-item {
+        flex-wrap: wrap;
+    }
+
+    .order-item-price {
+        width: 100%;
+        text-align: right;
+    }
+}

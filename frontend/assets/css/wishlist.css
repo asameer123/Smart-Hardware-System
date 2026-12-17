@@ -1,0 +1,60 @@
+/* ============================================
+   Smart Hardware — Wishlist Page Styles
+   ============================================ */
+
+.wishlist-page {
+    padding: var(--space-8) 0 var(--space-16);
+}
+
+.wishlist-header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-bottom: var(--space-8);
+}
+
+.wishlist-count {
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+    margin: 0;
+}
+
+/* ---------- Grid ---------- */
+.wishlist-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-4);
+}
+
+@media (min-width: 768px) {
+    .wishlist-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (min-width: 1024px) {
+    .wishlist-grid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+/* ---------- Wishlist Item ---------- */
+.wishlist-item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.wishlist-remove {
+    align-self: flex-end;
+}
+
+/* ---------- Empty State ---------- */
+.wishlist-page .empty-state {
+    grid-column: 1 / -1;
+}
+
+.wishlist-page .empty-state .material-symbols-outlined {
+    font-size: 48px;
+    color: var(--color-primary);
+}

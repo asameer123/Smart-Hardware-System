@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopping Cart — Smart Hardware</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/tokens.css">
+    <link rel="stylesheet" href="../assets/css/base.css">
+    <link rel="stylesheet" href="../assets/css/components.css">
+    <link rel="stylesheet" href="../assets/css/layout.css">
+    <link rel="stylesheet" href="../assets/css/cart.css">
+</head>
+<body>
+    <div id="site-header"></div>
+
+    <main class="cart-page">
+        <div class="container">
+            <!-- Breadcrumb & Step Indicator -->
+            <div class="cart-header">
+                <nav class="breadcrumb" aria-label="Breadcrumb">
+                    <a href="index.html">Home</a>
+                    <span class="breadcrumb-sep">/</span>
+                    <a href="products.html">Shop</a>
+                    <span class="breadcrumb-sep">/</span>
+                    <span class="breadcrumb-current">Shopping Cart</span>
+                </nav>
+                <div class="step-indicator">
+                    <div class="step-indicator-item active">
+                        <span class="step-indicator-num">1</span>
+                        <span>Cart & Review</span>
+                    </div>
+                    <div class="step-indicator-line"></div>
+                    <div class="step-indicator-item pending">
+                        <span class="step-indicator-num">2</span>
+                        <span class="step-text">Delivery Address</span>
+                    </div>
+                    <div class="step-indicator-line pending"></div>
+                    <div class="step-indicator-item pending">
+                        <span class="step-indicator-num">3</span>
+                        <span class="step-text">Payment</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cart Content -->
+            <div class="cart-layout" id="cart-container">
+                <!-- Left: Cart Items -->
+                <section class="cart-items">
+                    <!-- Cart Header & Dispatch Banner -->
+                    <div class="cart-banner">
+                        <div class="cart-banner-header">
+                            <h1>Your Cart <span class="cart-count" id="cart-count"></span></h1>
+                            <span class="po-ref">PO REF: PRO-2026-0891</span>
+                        </div>
+                        <div class="cart-dispatch-info">
+                            <span class="material-symbols-outlined">warehouse</span>
+                            <span>Kathmandu Metro Hub · Orders placed before <strong>5:30 PM</strong> dispatch today for same-day delivery</span>
+                        </div>
+                        <!-- Free Delivery Progress -->
+                        <div class="free-delivery-progress" id="free-delivery-section">
+                            <div class="free-delivery-header">
+                                <span class="free-delivery-label">
+                                    <span class="material-symbols-outlined">local_shipping</span>
+                                    <span id="free-delivery-label">Free Job-Site Dedicated Dispatch</span>
+                                </span>
+                                <span class="free-delivery-amount" id="free-delivery-amount">NPR 5,000 threshold</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-bar-fill" id="free-delivery-fill"></div>
+                            </div>
+                            <p class="free-delivery-note" id="free-delivery-note">Flatbed truck & yard vehicle handling charges waived on this order.</p>
+                        </div>
+                    </div>
+
+                    <!-- Bulk Actions -->
+                    <div class="cart-bulk-actions">
+                        <label class="select-all-label">
+                            <input type="checkbox" id="select-all" checked>
+                            <span>Select All (<span id="sku-count">0</span> SKUs)</span>
+                        </label>
+                        <div class="bulk-actions">
+                            <button class="bulk-action-btn" onclick="exportCSV()">
+                                <span class="material-symbols-outlined">file_download</span>
+                                <span>Export CSV</span>
+                            </button>
+                            <button class="bulk-action-btn bulk-action-danger" onclick="clearCart()">
+                                <span class="material-symbols-outlined">delete_sweep</span>
+                                <span>Clear Cart</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Cart Items List -->
+                    <div class="cart-items-list" id="cart-items-list">
+                        <!-- Items loaded via JS -->
+                    </div>
+                </section>
+
+                <!-- Right: Order Summary -->
+                <aside class="cart-summary card">
+                    <h3>Order Summary</h3>
+                    <div class="summary-rows" id="summary-rows">
+                        <!-- Summary rows loaded via JS -->
+                    </div>
+                    <a href="checkout.html" class="btn btn-primary btn-lg" style="width:100%;margin-top:var(--space-4)">Proceed to Checkout</a>
+                    <a href="products.html" class="btn btn-ghost" style="width:100%;margin-top:var(--space-2)">Continue Shopping</a>
+                </aside>
+            </div>
+        </div>
+    </main>
+
+    <div id="site-footer"></div>
+
+    <script type="module">
+        import { initLayout } from '../assets/js/header.js';
+        import { getCart, clearCart, updateCartItem, removeCartItem, renderCartPage } from '../assets/js/cart.js';
+        import { showToast, formatCurrency } from '../assets/js/utils.js';
+
+        initLayout();
+
+        const FREE_DELIVERY_THRESHOLD = 5000;
+        const DELIVERY_FEE = 200;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderCart();
+        });
+
+        function renderCart() {
+            const cart = getCart();
+            const container = document.getElementById('cart-items-list');
+            const summaryRows = document.getElementById('summary-rows');
+
+            // Update counts
+            document.getElementById('cart-count').textContent = cart.item_count ? `(${cart.item_count} items)` : '';
+            document.getElementById('sku-count').textContent = cart.items.length;
+
+            // Free delivery progress
+            const subtotal = parseFloat(cart.subtotal) || 0;
+            const progress = Math.min((subtotal / FREE_DELIVERY_THRESHOLD) * 100, 100);
+            const fill = document.getElementById('free-delivery-fill');
+            fill.style.width = progress + '%';
+
+            if (subtotal >= FREE_DELIVERY_THRESHOLD) {
+                document.getElementById('free-delivery-label').textContent = 'Free Job-Site Dispatch Unlocked';
+                document.getElementById('free-delivery-amount').textContent = 'NPR 5,000 threshold met';
+                fill.style.backgroundColor = 'var(--color-success)';
+            } else {
+                document.getElementById('free-delivery-label').textContent = 'Free Job-Site Dedicated Dispatch';
+                document.getElementById('free-delivery-amount').textContent = `${formatCurrency(FREE_DELIVERY_THRESHOLD - subtotal)} away`;
+                fill.style.backgroundColor = 'var(--color-primary)';
+            }
+
+            // Cart items
+            if (cart.items.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">
+                            <span class="material-symbols-outlined">shopping_cart</span>
+                        </div>
+                        <h3 class="empty-state-title">Your cart is empty</h3>
+                        <p class="empty-state-text">Looks like you haven't added anything yet.</p>
+                        <a href="products.html" class="btn btn-primary">Start Shopping</a>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = cart.items.map(item => `
+                    <div class="cart-item" data-item-id="${item.id}">
+                        <input type="checkbox" class="cart-item-checkbox" checked onchange="window.toggleItem(${item.id})">
+                        <div class="cart-item-image">
+                            <img src="${item.product.image}" alt="${item.product.name}">
+                        </div>
+                        <div class="cart-item-details">
+                            <span class="product-card-sku">${item.product.sku}</span>
+                            <h3 class="cart-item-name">${item.product.name}</h3>
+                            <p class="cart-item-price">${formatCurrency(item.product.price)}</p>
+                        </div>
+                        <div class="cart-item-actions">
+                            <div class="quantity-stepper">
+                                <button class="stepper-btn" onclick="window.updateQty(${item.id}, -1)">−</button>
+                                <input type="number" value="${item.quantity}" min="1" class="stepper-input" readonly>
+                                <button class="stepper-btn" onclick="window.updateQty(${item.id}, 1)">+</button>
+                            </div>
+                            <p class="cart-item-total">${formatCurrency(item.line_total)}</p>
+                            <button class="btn btn-ghost btn-icon btn-remove" onclick="window.removeItem(${item.id})" title="Remove">
+                                <span class="material-symbols-outlined">delete</span>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // Summary rows
+            const deliveryFee = subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE;
+            const vat = subtotal * 0.13;
+            const total = subtotal + deliveryFee + vat;
+
+            summaryRows.innerHTML = `
+                <div class="summary-row">
+                    <span>Subtotal (${cart.item_count} items)</span>
+                    <span class="tabular">${formatCurrency(cart.subtotal)}</span>
+                </div>
+                <div class="summary-row">
+                    <span>Delivery Fee</span>
+                    <span class="tabular">${deliveryFee === 0 ? '<span style="color:var(--color-success);font-weight:600">FREE</span>' : formatCurrency(deliveryFee)}</span>
+                </div>
+                <div class="summary-row">
+                    <span>VAT (13%)</span>
+                    <span class="tabular">${formatCurrency(vat)}</span>
+                </div>
+                <div class="summary-row summary-total">
+                    <span>Total</span>
+                    <span class="tabular">${formatCurrency(total)}</span>
+                </div>
+            `;
+        }
+
+        window.updateQty = async function(itemId, delta) {
+            const cart = getCart();
+            const item = cart.items.find(i => i.id === itemId);
+            if (!item) return;
+            const newQty = item.quantity + delta;
+            if (newQty < 1) return;
+            await updateCartItem(itemId, newQty);
+            renderCart();
+        };
+
+        window.removeItem = async function(itemId) {
+            await removeCartItem(itemId);
+            renderCart();
+            showToast('Item removed from cart', 'info');
+        };
+
+        window.toggleItem = function(itemId) {
+            // Placeholder for select/deselect individual items
+        };
+
+        window.clearCart = async function() {
+            clearCart();
+            renderCart();
+            showToast('Cart cleared', 'info');
+        };
+
+        window.exportCSV = function() {
+            const cart = getCart();
+            const rows = [
+                ['SKU', 'Product', 'Quantity', 'Unit Price', 'Line Total'],
+                ...cart.items.map(item => [
+                    item.product.sku,
+                    item.product.name,
+                    item.quantity,
+                    item.product.price,
+                    item.line_total
+                ])
+            ];
+            const csv = rows.map(r => r.join(',')).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'smart-hardware-cart.csv';
+            a.click();
+            showToast('Cart exported as CSV', 'success');
+        };
+    </script>
+</body>
+</html>

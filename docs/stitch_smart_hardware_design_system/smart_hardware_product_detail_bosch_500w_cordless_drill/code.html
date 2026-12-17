@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "primary-container": "#f26a1b", "on-secondary": "#ffffff", "surface-bright": "#faf9f6", "secondary-fixed-dim": "#bdc7d5", "on-primary-container": "#501c00", "secondary-fixed": "#d9e3f1", "surface-container-highest": "#e3e2df", "tertiary-fixed-dim": "#bac8d7", "primary-fixed-dim": "#ffb694", "surface-container-lowest": "#ffffff", "on-tertiary": "#ffffff", "error-container": "#ffdad6", "on-tertiary-fixed": "#0f1d28", "surface-dim": "#dbdad7", "on-secondary-fixed": "#121d26", "error": "#ba1a1a", "primary-fixed": "#ffdbcc", "outline": "#8d7165", "surface-container-low": "#f4f3f0", "outline-variant": "#e1c0b2", "tertiary": "#52606d", "secondary": "#555f6b", "inverse-surface": "#2f312f", "secondary-container": "#d9e3f1", "on-tertiary-container": "#202e39", "surface-variant": "#e3e2df", "primary": "#a14000", "on-surface-variant": "#594237", "surface-container-high": "#e9e8e5", "surface-tint": "#a14000", "on-tertiary-fixed-variant": "#3a4855", "tertiary-container": "#8795a3", "tertiary-fixed": "#d5e4f4", "on-primary": "#ffffff", "on-secondary-container": "#5b6571", "on-error-container": "#93000a", "surface-container": "#efeeeb", "on-primary-fixed-variant": "#7b2f00", "surface": "#faf9f6", "inverse-on-surface": "#f2f1ee", "on-surface": "#1b1c1a", "inverse-primary": "#ffb694", "on-secondary-fixed-variant": "#3e4853", "on-error": "#ffffff", "background": "#faf9f6", "on-background": "#1b1c1a", "on-primary-fixed": "#351000" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-xl": "2rem", "margin": "1rem", "space-lg": "1.5rem", "space-2xs": "0.25rem", "margin-desktop": "2.5rem", "gutter": "1.25rem", "space-sm": "0.75rem", "space-2xl": "3rem", "space-xs": "0.5rem", "margin-tablet": "1.5rem", "space-md": "1rem", "gutter-desktop": "1.5rem" }, "fontFamily": { "body-sm": ["Inter"], "headline-xl": ["Plus Jakarta Sans"], "body-md": ["Inter"], "headline-xl-mobile": ["Plus Jakarta Sans"], "headline-sm": ["Plus Jakarta Sans"], "display-hero-mobile": ["Plus Jakarta Sans"], "body-lg": ["Inter"], "headline-lg": ["Plus Jakarta Sans"], "label-lg": ["Inter"], "display-hero": ["Plus Jakarta Sans"], "title-md": ["Plus Jakarta Sans"], "headline-md": ["Plus Jakarta Sans"], "label-md": ["Inter"], "label-mono-sku": ["Inter"] }, "fontSize": { "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }], "headline-xl": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }], "headline-xl-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.015em", "fontWeight": "700" }], "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.005em", "fontWeight": "600" }], "display-hero-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "800" }], "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }], "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.015em", "fontWeight": "700" }], "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "600" }], "display-hero": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "800" }], "title-md": ["16px", { "lineHeight": "24px", "fontWeight": "600" }], "headline-md": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "600" }], "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" }], "label-mono-sku": ["12px", { "lineHeight": "16px", "letterSpacing": "0.04em", "fontWeight": "600" }] } } } };</script></head><body class="bg-background font-body-md text-on-surface antialiased"><header class="fixed top-0 left-0 right-0 z-50 bg-surface/95 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="bg-surface-container-high text-on-surface-variant font-label-md text-label-md py-space-2xs px-margin-desktop"><div class="max-w-7xl mx-auto flex items-center justify-between"> <div class="flex items-center gap-space-lg"> <span class="flex items-center gap-space-2xs"><span class="material-symbols-outlined text-[16px] text-primary">phone_in_talk</span> Support: +91 98765 43210</span> <span class="flex items-center gap-space-2xs"><span class="material-symbols-outlined text-[16px] text-secondary">warehouse</span> Store Locator: Metro Industrial Hub</span> </div> <div class="flex items-center gap-space-lg"> <a class="hover:text-on-surface flex items-center gap-space-2xs" data-path="track-order" href="#"><span class="material-symbols-outlined text-[16px]">local_shipping</span> Track Order</a> <span class="flex items-center gap-space-2xs text-primary font-label-lg"><span class="material-symbols-outlined text-[16px]">verified</span> Pro Trade Account Active</span> </div></div></div><div class="max-w-7xl mx-auto px-margin-desktop py-space-sm flex items-center justify-between gap-space-lg"><div class="flex items-center gap-space-sm"><img alt="Smart Hardware Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1UcFKrFPVrUNNxLaHdvPcynuG17_bP0diwo4F4p80dnJ_2iBMbKWsCuF3t3pjWUrBHRWPCbbuqXTuD-lTGea7DVkSg7JIfzLXpELxb-Zq-dSGauvwwZB8bjPb0of6Yug0D-PDdU0xUgd9big1He7Pa_he4aFC1RKkMlceIpznVxcR6QEGiGux6okuaGeWaLhNZ-dDLSB7PsOn3XozOLwgNbPAoeTd0lkzwfu25NI02dF2guwU8VcYadCcY"/><div class="flex flex-col"><span class="font-title-md text-title-md tracking-tight text-on-surface font-bold">SMART HARDWARE</span><span class="font-label-mono-sku text-label-mono-sku text-primary uppercase">Industrial &amp; Builder Supply</span></div></div><div class="flex-1 max-w-2xl flex items-center bg-surface-container-lowest rounded-lg p-space-2xs shadow-[0_1px_2px_rgba(31,41,51,0.04)]"><select class="bg-surface-container-low text-on-surface font-label-md text-label-md py-space-xs px-space-sm rounded-lg outline-none"><option>All Hardware Categories</option><option>Electrical</option><option>Plumbing</option><option>Power Tools</option><option>Pumps &amp; Motors</option></select><input class="flex-1 bg-transparent px-space-sm py-space-xs font-body-sm text-body-sm text-on-surface outline-none placeholder:text-secondary" placeholder="Search 45,000+ SKUs, model numbers, specifications..." type="text"/><button class="bg-primary-container text-on-primary font-label-lg text-label-lg px-space-md py-space-xs rounded-lg flex items-center gap-space-2xs hover:bg-primary transition-colors"><span class="material-symbols-outlined text-[20px]">search</span><span>Search</span></button></div><div class="flex items-center gap-space-md"><button aria-label="Notifications" class="relative p-space-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-lg transition-colors"><span class="material-symbols-outlined text-[24px]">notifications</span><span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-primary-container"></span></button><button aria-label="Wishlist" class="relative p-space-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-lg transition-colors"><span class="material-symbols-outlined text-[24px]">favorite</span></button><button class="flex items-center gap-space-xs bg-surface-container-low hover:bg-surface-container-high py-space-xs px-space-sm rounded-lg transition-colors"><span class="material-symbols-outlined text-primary text-[24px]">shopping_cart</span><div class="flex flex-col text-left"><span class="font-label-mono-sku text-label-mono-sku text-on-surface-variant">CART</span><span class="font-label-lg text-label-lg text-primary">3 items</span></div></button><div class="flex items-center gap-space-xs pl-space-xs"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><div class="flex flex-col text-left"><span class="font-label-md text-label-md text-on-surface font-semibold">Rajesh</span><span class="font-label-mono-sku text-label-mono-sku text-primary">Pro Tier</span></div></div></div></div><div class="bg-surface-container-lowest shadow-[0_1px_4px_rgba(31,41,51,0.02)]"><div class="max-w-7xl mx-auto px-margin-desktop flex items-center justify-between"><nav class="flex items-center gap-space-lg" data-active-classes="text-primary font-semibold border-b-2 border-primary-container"><a class="py-space-sm font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors" data-path="shop-all" href="#">Shop All</a><a class="py-space-sm font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors" data-path="categories" href="#">Categories</a><a class="py-space-sm font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors" data-path="deals-bulk-discounts" href="#">Deals &amp; Bulk Discounts</a><a class="py-space-sm font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors" data-path="track-order" href="#">Track Order</a><a class="py-space-sm font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors" data-path="commercial-credit" href="#">Commercial Credit</a></nav><div class="flex items-center gap-space-sm font-label-md text-label-md text-secondary"><span class="material-symbols-outlined text-[18px] text-primary">bolt</span><span>Instant Job-Site Delivery Available in Hub</span></div></div></div></header><main class="w-full pt-[172px] bg-background min-h-screen"><div class="flex flex-col w-full">
+<!-- Top Utility Context & Breadcrumbs -->
+<section class="w-full bg-surface-container-low py-space-sm px-margin-desktop">
+<div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-space-sm">
+<nav aria-label="Breadcrumb" class="flex items-center flex-wrap gap-space-2xs text-secondary font-body-sm text-body-sm">
+<a class="hover:text-primary transition-colors" href="#">Home</a>
+<span class="material-symbols-outlined text-[14px] text-tertiary">chevron_right</span>
+<a class="hover:text-primary transition-colors" href="#">Shop</a>
+<span class="material-symbols-outlined text-[14px] text-tertiary">chevron_right</span>
+<a class="hover:text-primary transition-colors" href="#">Power Tools &amp; Hand Kits</a>
+<span class="material-symbols-outlined text-[14px] text-tertiary">chevron_right</span>
+<a class="hover:text-primary transition-colors" href="#">Drills &amp; Drivers</a>
+<span class="material-symbols-outlined text-[14px] text-tertiary">chevron_right</span>
+<span class="text-on-surface font-semibold truncate max-w-[260px] md:max-w-none">Bosch 500W Cordless Drill</span>
+</nav>
+<div class="flex items-center gap-space-md font-label-md text-label-md">
+<div class="flex items-center gap-space-2xs bg-surface-container px-space-sm py-space-2xs rounded-lg text-secondary">
+<span class="material-symbols-outlined text-[16px] text-primary">warehouse</span>
+<span>Stock Location: <strong class="text-on-surface font-semibold">Bangalore Metro Hub (Aisle 4B)</strong></span>
+</div>
+<div class="flex items-center gap-space-2xs bg-surface-container px-space-sm py-space-2xs rounded-lg text-primary">
+<span class="material-symbols-outlined text-[16px]">receipt_long</span>
+<span class="font-semibold">GST Invoice Eligible</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Main Product Showcase Grid -->
+<section class="w-full py-space-xl px-margin-desktop">
+<div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-start">
+<!-- Left Column: Gallery & Technical Media (7 Cols) -->
+<div class="lg:col-span-7 flex flex-col gap-space-md">
+<!-- Main Stage Image Container -->
+<div class="relative bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col items-center justify-center overflow-hidden group">
+<!-- Badges Overlay -->
+<div class="absolute top-4 left-4 z-10 flex flex-col gap-space-2xs">
+<span class="inline-flex items-center gap-space-2xs bg-inverse-surface text-inverse-on-surface font-label-md text-label-md px-space-sm py-space-2xs rounded-full">
+<span class="material-symbols-outlined text-[14px] text-primary-container">verified</span>
+              Official Bosch Pro Warranty 3 Yrs
+            </span>
+<span class="inline-flex items-center gap-space-2xs bg-primary-container text-on-primary font-label-md text-label-md px-space-sm py-space-2xs rounded-full">
+<span class="material-symbols-outlined text-[14px]">construction</span>
+              Verified Contractor Grade
+            </span>
+</div>
+<div class="absolute top-4 right-4 z-10">
+<span class="inline-flex items-center gap-space-2xs bg-surface-container text-secondary font-label-md text-label-md px-space-sm py-space-2xs rounded-lg">
+<span class="material-symbols-outlined text-[16px]">zoom_in</span>
+              Hover to zoom (10x Optical Clarity)
+            </span>
+</div>
+<!-- Product Main Image -->
+<div class="w-full aspect-[4/3] max-h-[480px] flex items-center justify-center py-space-md transition-transform duration-300 group-hover:scale-105">
+<img alt="Bosch 500W Cordless Drill Full Kit" class="w-full h-full object-contain" data-alt="Heavy duty industrial Bosch 18V cordless impact drill driver with dark blue and matte black casing, ergonomic red accents, metal 13mm chuck, dual lithium ion battery packs resting nearby on a concrete builder surface, studio lighting with sharp detail, professional commercial hardware catalog photo." id="mainProductImg" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAFmUwMiIf8UhMxB3LcHxpJgHylAB6p3OPpA_BIAmcOh_AoYYEyOuabc5OFDZ4byfk1xvlC5wYPobfNPYOhl0ljAe7S4sqXEiI3YPFQGDWj2LI1ifeh4ZJ2Zeyq5exQGGKntVjkyUadAEeC6aNiZtZXlw7NBzD6Dh0zF1Q5DiAmVsL1234IGDJ3t5I2KLdMEuH10bkXQTO94oWHx6kgUkEx6DfHJj7wpI72RGUA8w-3zlJuOI_CkEK_"/>
+</div>
+<!-- Quick Micro Metric Pill -->
+<div class="w-full flex items-center justify-between pt-space-xs text-secondary font-label-mono-sku text-label-mono-sku">
+<span>HIGH-SPEED BRUSHLESS MOTOR</span>
+<span>PRO-CORE COMPATIBLE</span>
+</div>
+</div>
+<!-- Thumbnail Strip Selector -->
+<div class="grid grid-cols-4 gap-space-sm" id="thumbStrip">
+<button class="thumb-btn active-thumb bg-surface-container-lowest p-space-xs rounded-xl shadow-sm hover:shadow-md transition-all flex flex-col items-center gap-space-2xs bg-surface-container-high" onclick="setActiveThumb(0)" type="button">
+<div class="w-full aspect-square flex items-center justify-center">
+<img alt="Full angled kit view" class="w-full h-full object-contain" data-alt="Bosch cordless drill angled perspective showing dual compact 2.0Ah lithium ion battery packs on a slate gray textured studio background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBPbvi_CVZs9edq4TBr2dWWdHD43qu-O4zejBVz7ZmRNJGQr_oAHIe7dx3eFx9q9e1MWj-BUqx9eCCl-hQzfvIeAzpcSylLRBenEb_45LeKdsrDWE4Z5VEgnSJeshqd5UQOORGRR1zGmLxYA4VWwMCncRBRroydEVK1okK8b0fXmpmvbPIxaTh4iKl-uPlVb_uiWsW8RajkF7m1WfsGl6mh0fKITKObI83BhudjCL3UPJzcpHa1JRex"/>
+</div>
+<span class="font-label-mono-sku text-[11px] text-on-surface uppercase truncate w-full text-center">Full Drill &amp; Batteries</span>
+</button>
+<button class="thumb-btn bg-surface-container-lowest p-space-xs rounded-xl shadow-sm hover:shadow-md transition-all flex flex-col items-center gap-space-2xs" onclick="setActiveThumb(1)" type="button">
+<div class="w-full aspect-square flex items-center justify-center">
+<img alt="Chuck and torque collar view" class="w-full h-full object-contain" data-alt="Extreme macro closeup of the Bosch all-metal 13mm heavy duty chuck with numeric torque adjustment ring markings visible under precision warehouse lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD8KQIBDTcRo5O5YwaMfbrHEZc2d120kpzW4fu33sLX1qJV8AnMbcS3OsG5Qpyr_Lk-ajiGrMdLOnrkl13Eoik3ASeNysoRgpxVBM1GekIXUP7C5xc-sLO9NmmUwvLUQNCwjnoXU-9s_s57apeFrZbOqTtwf5SzilFXr8bQYcs0AIMkqANQ3_1E9cKF4NJEEC0iJ2ekhq3LszHPEI9b267cODDVA_xgWQwDckSl1EoGxehSA1GGWIq7"/>
+</div>
+<span class="font-label-mono-sku text-[11px] text-on-surface uppercase truncate w-full text-center">Chuck &amp; Torque Collar</span>
+</button>
+<button class="thumb-btn bg-surface-container-lowest p-space-xs rounded-xl shadow-sm hover:shadow-md transition-all flex flex-col items-center gap-space-2xs" onclick="setActiveThumb(2)" type="button">
+<div class="w-full aspect-square flex items-center justify-center">
+<img alt="Rugged carry case accessories" class="w-full h-full object-contain" data-alt="Rugged dark blue Bosch heavy-duty L-BOXX carrying case open revealing neatly molded compartments with a 40-piece industrial drill and screwdriver bit assortment." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBXYvac-d1v1lHMzCZ6LHl7_vO1PLrCndsYi_bz-8wozgtb1YA0a1SQlPaKXFve7K0E9W4M5ixGIB2KMcSZUDGlA9_-CnDqqQoBvd--DBSnEz-r54FgbMM5B9_FkSqvGhyapRGZHNSsNFFL6cXxCOx1TSG32sK2UvURl05hUuWQA4xsP4Tjn2LnPJvNconDohpXJ5WW3fdOIQYZsMCQN_ObQIFHhieJX2X9D2LUCwuqcbccDsrmztJf"/>
+</div>
+<span class="font-label-mono-sku text-[11px] text-on-surface uppercase truncate w-full text-center">L-BOXX Case &amp; Bits</span>
+</button>
+<button class="thumb-btn bg-surface-container-lowest p-space-xs rounded-xl shadow-sm hover:shadow-md transition-all flex flex-col items-center gap-space-2xs" onclick="setActiveThumb(3)" type="button">
+<div class="w-full aspect-square flex items-center justify-center">
+<img alt="Ergonomics and LED light demo" class="w-full h-full object-contain" data-alt="Close up action shot of a tradesperson's gloved hand holding the Bosch cordless impact drill with its bright white built-in LED illuminating a concrete wall mark." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB5OWR0FDnM4XKoBFj3usCRSTN0eCNn1RfusWmEZq2qqMWTAAY0x9QqXq-_BN6eB0Yn0fx2zcgmH3VZaNbC2gaAKKCsu3CunJd4ufGVYgj-y0wim6tzLw3TMgDcDFk0K64yMcL4b6k35ywxoq0ISm3kMk-lqOn_aVAl0qBowtg21UiiI6P-iUNeIFxUzImi72VuoXIJ1lJi9A5BqzkKVWDcJKtoWkn_Ms4kMH1t4cNn22385FNJ8oIP"/>
+</div>
+<span class="font-label-mono-sku text-[11px] text-on-surface uppercase truncate w-full text-center">Ergonomics &amp; LED Light</span>
+</button>
+</div>
+<!-- Technical Media Utilities -->
+<div class="flex flex-wrap items-center justify-between gap-space-sm bg-surface-container-low p-space-sm rounded-xl">
+<button class="flex items-center gap-space-2xs text-secondary hover:text-primary transition-colors font-label-lg text-label-lg" type="button">
+<span class="material-symbols-outlined text-[20px] text-primary">360</span>
+<span>360° Interactive View</span>
+</button>
+<a class="flex items-center gap-space-2xs text-secondary hover:text-primary transition-colors font-label-lg text-label-lg" href="#">
+<span class="material-symbols-outlined text-[20px] text-secondary">picture_as_pdf</span>
+<span>Download Spec Sheet (PDF, 2.4MB)</span>
+</a>
+<button class="flex items-center gap-space-2xs text-secondary hover:text-primary transition-colors font-label-lg text-label-lg" type="button">
+<span class="material-symbols-outlined text-[20px] text-primary">storefront</span>
+<span>Request Yard Demo</span>
+</button>
+</div>
+</div>
+<!-- Right Column: Purchasing & Technical Specifications Panel (5 Cols) -->
+<div class="lg:col-span-5 flex flex-col gap-space-md">
+<!-- Brand & Title Block -->
+<div class="flex flex-col gap-space-2xs">
+<div class="flex items-center gap-space-2xs">
+<span class="font-label-mono-sku text-label-mono-sku text-secondary uppercase font-bold tracking-wider">Bosch Professional Power Tools</span>
+<span class="material-symbols-outlined text-[16px] text-primary" style="font-variation-settings: 'FILL' 1;">verified</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface font-extrabold tracking-tight">
+            Bosch 500W Cordless Impact Drill &amp; Driver Kit (GSB 18V-50 Heavy Duty)
+          </h1>
+<div class="flex flex-wrap items-center gap-space-sm text-secondary font-body-sm text-body-sm pt-space-2xs">
+<span class="bg-surface-container px-space-2xs py-[2px] rounded font-label-mono-sku text-label-mono-sku text-on-surface">SKU: BSH-DRL-500-HD</span>
+<span class="text-tertiary">|</span>
+<span>Model: <strong>GSB 180-LI</strong></span>
+<span class="text-tertiary">|</span>
+<div class="flex items-center gap-[2px] text-primary">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-bold text-on-surface">4.8</span>
+<span class="text-secondary">(284 reviews)</span>
+</div>
+<span class="text-tertiary">|</span>
+<span class="text-secondary font-medium">1,420+ delivered</span>
+</div>
+</div>
+<!-- Pricing Card -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col gap-space-xs">
+<div class="flex items-baseline gap-space-sm flex-wrap">
+<span class="font-headline-xl text-headline-xl text-on-surface font-extrabold">₹8,450</span>
+<span class="text-secondary line-through font-headline-sm text-headline-sm">₹11,999</span>
+<span class="bg-primary-fixed text-on-primary-fixed-variant font-label-lg text-label-lg px-space-xs py-space-2xs rounded-md font-bold">
+              Save ₹3,549 (30% OFF)
+            </span>
+</div>
+<p class="font-body-sm text-body-sm text-secondary">
+            Excl. 18% GST (Net price: <strong class="text-on-surface">₹7,161.02</strong> for GST registered commercial buyers with ITC)
+          </p>
+</div>
+<!-- Live Stock & Dispatch Urgency Banner -->
+<div class="bg-surface-container p-space-sm rounded-xl flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-xs">
+<span class="relative flex h-3 w-3">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary-container opacity-75"></span>
+<span class="relative inline-flex rounded-full h-3 w-3 bg-primary-container"></span>
+</span>
+<span class="font-label-lg text-label-lg text-on-surface font-semibold">
+              In Stock — 14 units left in Bangalore Yard
+            </span>
+</div>
+<span class="hidden sm:inline-block font-label-md text-label-md text-secondary">
+            Order within <strong>2h 45m</strong> for Dispatch today
+          </span>
+</div>
+<!-- Engineered Bullet Highlights -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col gap-space-xs">
+<h2 class="font-title-md text-title-md text-on-surface font-bold">Key Industrial Highlights</h2>
+<ul class="space-y-space-2xs font-body-sm text-body-sm text-secondary pt-space-2xs">
+<li class="flex items-start gap-space-xs">
+<span class="material-symbols-outlined text-[18px] text-primary shrink-0">check_circle</span>
+<span><strong>Brushless EC Motor:</strong> Engineered for 100% extended operational lifetime and zero maintenance friction.</span>
+</li>
+<li class="flex items-start gap-space-xs">
+<span class="material-symbols-outlined text-[18px] text-primary shrink-0">check_circle</span>
+<span><strong>Robust 13mm Metal Chuck:</strong> Built for continuous industrial masonry, hardened concrete, and structural steel drilling.</span>
+</li>
+<li class="flex items-start gap-space-xs">
+<span class="material-symbols-outlined text-[18px] text-primary shrink-0">check_circle</span>
+<span><strong>2-Speed Planetary Gearbox:</strong> Dual range (0-460 / 0-1800 RPM) paired with precision 20+1 torque clutch settings.</span>
+</li>
+<li class="flex items-start gap-space-xs">
+<span class="material-symbols-outlined text-[18px] text-primary shrink-0">check_circle</span>
+<span><strong>Heavy Duty Bundle:</strong> Includes 2x 2.0Ah Li-ion battery packs, quick-charger, and impact-resistant hard L-BOXX.</span>
+</li>
+</ul>
+</div>
+<!-- Purchase Actions & Stepper Block -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col gap-space-md">
+<div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-space-sm">
+<!-- Stepper -->
+<div class="flex items-center">
+<div class="flex items-center bg-surface-container-low rounded-lg p-space-2xs">
+<button class="w-8 h-8 rounded-lg flex items-center justify-center bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors" onclick="adjustQty(-1)" type="button">
+<span class="material-symbols-outlined text-[18px]">remove</span>
+</button>
+<input class="w-12 text-center bg-transparent font-title-md text-title-md font-bold text-on-surface outline-none" id="itemQuantity" max="14" min="1" readonly="" type="number" value="1"/>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors" onclick="adjustQty(1)" type="button">
+<span class="material-symbols-outlined text-[18px]">add</span>
+</button>
+</div>
+<span class="ml-space-sm font-label-md text-label-md text-secondary">
+                Wholesale Tier: <strong>5+ units get extra 5%</strong>
+</span>
+</div>
+<!-- Wishlist & Share -->
+<div class="flex items-center gap-space-xs self-end sm:self-center">
+<button aria-label="Add to Wishlist" class="p-space-xs rounded-lg bg-surface-container-low hover:bg-surface-container-high text-secondary hover:text-primary transition-colors flex items-center gap-space-2xs" type="button">
+<span class="material-symbols-outlined text-[20px]">favorite</span>
+<span class="font-label-md text-label-md">112</span>
+</button>
+<button aria-label="Share" class="p-space-xs rounded-lg bg-surface-container-low hover:bg-surface-container-high text-secondary hover:text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">share</span>
+</button>
+</div>
+</div>
+<!-- CTAs -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-sm">
+<button class="w-full bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg py-space-sm px-space-md rounded-lg flex items-center justify-center gap-space-xs transition-colors shadow-sm" type="button">
+<span class="material-symbols-outlined text-[20px]">shopping_cart</span>
+<span>Add to Cart</span>
+</button>
+<button class="w-full bg-inverse-surface hover:bg-on-surface text-inverse-on-surface font-label-lg text-label-lg py-space-sm px-space-md rounded-lg flex items-center justify-center gap-space-xs transition-colors shadow-sm" type="button">
+<span class="material-symbols-outlined text-[20px]">bolt</span>
+<span>Buy Now — Checkout</span>
+</button>
+</div>
+</div>
+<!-- Trust Badges 3-Card Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-space-xs">
+<div class="bg-surface-container p-space-sm rounded-lg flex flex-col gap-space-2xs text-left">
+<span class="material-symbols-outlined text-[22px] text-primary">local_shipping</span>
+<span class="font-label-lg text-label-lg text-on-surface font-semibold">Express Delivery</span>
+<span class="font-body-sm text-body-sm text-secondary">Under 3 hrs to local site zones</span>
+</div>
+<div class="bg-surface-container p-space-sm rounded-lg flex flex-col gap-space-2xs text-left">
+<span class="material-symbols-outlined text-[22px] text-primary">published_with_changes</span>
+<span class="font-label-lg text-label-lg text-on-surface font-semibold">7-Day Swap Guarantee</span>
+<span class="font-body-sm text-body-sm text-secondary">Immediate job-site swap policy</span>
+</div>
+<div class="bg-surface-container p-space-sm rounded-lg flex flex-col gap-space-2xs text-left">
+<span class="material-symbols-outlined text-[22px] text-primary">verified_user</span>
+<span class="font-label-lg text-label-lg text-on-surface font-semibold">100% Genuine Bosch</span>
+<span class="font-body-sm text-body-sm text-secondary">Certified serialized warranty card</span>
+</div>
+</div>
+<!-- Commercial B2B Box -->
+<div class="bg-secondary-fixed/50 p-space-md rounded-xl flex items-center justify-between gap-space-md">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[28px] text-secondary">assignment_add</span>
+<div>
+<p class="font-title-md text-title-md text-on-surface font-bold">Buying for a large construction site?</p>
+<p class="font-body-sm text-body-sm text-secondary">Request custom Bulk BOQ quotation and GST ITC credits for orders over 10 units.</p>
+</div>
+</div>
+<button class="bg-surface-container-lowest text-on-surface font-label-lg text-label-lg px-space-md py-space-xs rounded-lg hover:bg-surface-container-high transition-colors shrink-0 shadow-sm" type="button">
+            Request BOQ Quote
+          </button>
+</div>
+</div>
+</div>
+</section>
+<!-- Product Technical Deep Dive Tabs Section -->
+<section class="w-full py-space-xl px-margin-desktop bg-surface-container-low">
+<div class="max-w-7xl mx-auto flex flex-col gap-space-lg">
+<!-- Tab Header Strip -->
+<div class="flex items-center gap-space-xs overflow-x-auto bg-surface-container p-space-2xs rounded-xl">
+<button class="spec-tab active bg-surface-container-lowest text-on-surface font-label-lg text-label-lg px-space-lg py-space-xs rounded-lg shadow-sm" id="tab-specs" onclick="switchSpecTab('specs')" type="button">
+          Technical Specifications
+        </button>
+<button class="spec-tab text-secondary hover:text-on-surface font-label-lg text-label-lg px-space-lg py-space-xs rounded-lg" id="tab-desc" onclick="switchSpecTab('desc')" type="button">
+          Description &amp; Applications
+        </button>
+<button class="spec-tab text-secondary hover:text-on-surface font-label-lg text-label-lg px-space-lg py-space-xs rounded-lg" id="tab-reviews" onclick="switchSpecTab('reviews')" type="button">
+          Contractor Reviews (284)
+        </button>
+<button class="spec-tab text-secondary hover:text-on-surface font-label-lg text-label-lg px-space-lg py-space-xs rounded-lg" id="tab-warranty" onclick="switchSpecTab('warranty')" type="button">
+          Warranty &amp; Compliance Downloads
+        </button>
+</div>
+<!-- Tab Content 1: Technical Specifications -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-xl" id="panel-specs">
+<!-- Spec Matrix (8 Cols) -->
+<div class="lg:col-span-8 bg-surface-container-lowest p-space-lg rounded-xl shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">Standard Machine Specifications</h2>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary uppercase">METRIC STANDARDS (EN 62841)</span>
+</div>
+<div class="flex flex-col rounded-lg overflow-hidden font-body-sm text-body-sm">
+<div class="grid grid-cols-1 md:grid-cols-2 bg-surface-container-low p-space-sm">
+<span class="text-secondary font-medium">Rated Equivalent Power</span>
+<span class="text-on-surface font-semibold text-right md:text-left">500W Equivalent EC Brushless Engine</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 bg-surface-container-lowest p-space-sm">
+<span class="text-secondary font-medium">Battery Voltage &amp; Chemistry</span>
+<span class="text-on-surface font-semibold text-right md:text-left">18V / 2.0 Ah Lithium-Ion (2x packs included)</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 bg-surface-container-low p-space-sm">
+<span class="text-secondary font-medium">Torque Range (Hard / Soft joint)</span>
+<span class="text-on-surface font-semibold text-right md:text-left">54 Nm / 21 Nm (Dynamic load verified)</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 bg-surface-container-lowest p-space-sm">
+<span class="text-secondary font-medium">Chuck Capacity &amp; Type</span>
+<span class="text-on-surface font-semibold text-right md:text-left">1.5 - 13 mm Heavy-Duty All-Metal Keyless Auto-lock</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 bg-surface-container-low p-space-sm">
+<span class="text-secondary font-medium">Impact Rate at Rated Speed</span>
+<span class="text-on-surface font-semibold text-right md:text-left">0 - 27,000 BPM (Masonry drilling ready)</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 bg-surface-container-lowest p-space-sm">
+<span class="text-secondary font-medium">Max Drilling Diameter (Wood / Concrete / Steel)</span>
+<span class="text-on-surface font-semibold text-right md:text-left">35 mm (Wood) / 13 mm (Masonry) / 10 mm (Steel)</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 bg-surface-container-low p-space-sm">
+<span class="text-secondary font-medium">Weight with Battery Pack</span>
+<span class="text-on-surface font-semibold text-right md:text-left">1.60 kg (Precision balanced ergonomics)</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 bg-surface-container-lowest p-space-sm">
+<span class="text-secondary font-medium">Standard Compliance &amp; Certifications</span>
+<span class="text-on-surface font-semibold text-right md:text-left">IS/IEC 60745, CE Certified, RoHS Compliant</span>
+</div>
+</div>
+</div>
+<!-- Box Contents Card (4 Cols) -->
+<div class="lg:col-span-4 bg-surface-container-lowest p-space-lg rounded-xl shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center gap-space-2xs">
+<span class="material-symbols-outlined text-primary text-[24px]">inventory_2</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">Included in the Kit Box</h2>
+</div>
+<p class="font-body-sm text-body-sm text-secondary">
+            Factory-sealed commercial supply package configured for immediate job-site operations:
+          </p>
+<ul class="space-y-space-sm pt-space-xs font-body-sm text-body-sm">
+<li class="flex items-center gap-space-sm bg-surface-container-low p-space-xs rounded-lg">
+<span class="material-symbols-outlined text-primary text-[20px]">check</span>
+<span class="text-on-surface font-medium">1x Bosch GSB 18V-50 Combi Drill</span>
+</li>
+<li class="flex items-center gap-space-sm bg-surface-container-low p-space-xs rounded-lg">
+<span class="material-symbols-outlined text-primary text-[20px]">check</span>
+<span class="text-on-surface font-medium">2x 18V 2.0Ah Li-Ion Batteries</span>
+</li>
+<li class="flex items-center gap-space-sm bg-surface-container-low p-space-xs rounded-lg">
+<span class="material-symbols-outlined text-primary text-[20px]">check</span>
+<span class="text-on-surface font-medium">1x GAL 18V-20 Fast Intelligent Charger</span>
+</li>
+<li class="flex items-center gap-space-sm bg-surface-container-low p-space-xs rounded-lg">
+<span class="material-symbols-outlined text-primary text-[20px]">check</span>
+<span class="text-on-surface font-medium">1x Heavy-Duty L-Case Carry Box</span>
+</li>
+<li class="flex items-center gap-space-sm bg-surface-container-low p-space-xs rounded-lg">
+<span class="material-symbols-outlined text-primary text-[20px]">check</span>
+<span class="text-on-surface font-medium">1x Manual &amp; 3-Year Extended Warranty Card</span>
+</li>
+</ul>
+<div class="bg-surface-container p-space-sm rounded-lg mt-auto flex items-center gap-space-xs text-secondary font-label-md text-label-md">
+<span class="material-symbols-outlined text-[18px] text-primary">build</span>
+<span>Compatible with all Bosch Professional 18V batteries (2.0Ah up to 8.0Ah ProCORE).</span>
+</div>
+</div>
+</div>
+<!-- Tab Content 2: Description & Applications (Hidden initially for demo, switchable via JS) -->
+<div class="hidden bg-surface-container-lowest p-space-lg rounded-xl shadow-sm" id="panel-desc">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold mb-space-sm">Field Applications &amp; Performance Profile</h2>
+<p class="font-body-md text-body-md text-secondary leading-relaxed mb-space-md">
+          The Bosch GSB 18V-50 is engineered to handle heavy commercial tasks from metal framing assembly to dense masonry penetration. Featuring an intelligent electronic motor protection (EMP) module, the drill automatically regulates torque spikes to prevent armature burnouts during prolonged hole-saw or spade-bit drilling.
+        </p>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-md">
+<div class="bg-surface-container-low p-space-md rounded-lg">
+<h3 class="font-title-md text-title-md text-on-surface font-semibold mb-space-2xs">Masonry &amp; Brickwork</h3>
+<p class="font-body-sm text-body-sm text-secondary">Up to 13mm anchor holes with integrated impact hammer mechanism generating 27,000 impacts per minute.</p>
+</div>
+<div class="bg-surface-container-low p-space-md rounded-lg">
+<h3 class="font-title-md text-title-md text-on-surface font-semibold mb-space-2xs">Structural Metal &amp; Conduit</h3>
+<p class="font-body-sm text-body-sm text-secondary">Fast driving and tapping in electrical steel plates up to 10mm thickness without bit slippage.</p>
+</div>
+<div class="bg-surface-container-low p-space-md rounded-lg">
+<h3 class="font-title-md text-title-md text-on-surface font-semibold mb-space-2xs">Carpentry &amp; Cabinetry</h3>
+<p class="font-body-sm text-body-sm text-secondary">Fine control clutch with 20 incremental torque levels prevents stripping screws in hardwood veneers.</p>
+</div>
+</div>
+</div>
+<!-- Tab Content 3: Contractor Reviews -->
+<div class="hidden bg-surface-container-lowest p-space-lg rounded-xl shadow-sm" id="panel-reviews">
+<div class="flex items-center justify-between mb-space-md">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">Verified Contractor Testimonials</h2>
+<span class="bg-surface-container px-space-sm py-space-2xs rounded-lg font-label-md text-label-md text-primary font-semibold">4.8 / 5.0 (284 Reviews)</span>
+</div>
+<div class="space-y-space-md">
+<div class="bg-surface-container-low p-space-md rounded-lg flex flex-col gap-space-2xs">
+<div class="flex items-center justify-between">
+<span class="font-title-md text-title-md text-on-surface font-semibold">Kishore Builders &amp; Interiors (Bangalore Hub)</span>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary">2 days ago</span>
+</div>
+<div class="flex items-center text-primary text-[14px]">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+<p class="font-body-sm text-body-sm text-secondary">"Purchased 6 units for our Whitefield residential electrical contractor team. Batteries hold all-day charges and the metal chuck doesn't wobble even under heavy masonry hammering."</p>
+</div>
+</div>
+</div>
+<!-- Tab Content 4: Warranty -->
+<div class="hidden bg-surface-container-lowest p-space-lg rounded-xl shadow-sm" id="panel-warranty">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold mb-space-sm">Warranty Registration &amp; Official Downloads</h2>
+<p class="font-body-sm text-body-sm text-secondary mb-space-md">All Bosch Professional tools purchased via Smart Hardware qualify for immediate digital registration extending the standard 1-year coverage to 3 full years under Bosch BeConnected Pro terms.</p>
+<div class="flex flex-wrap gap-space-md">
+<button class="bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md px-space-md py-space-sm rounded-lg flex items-center gap-space-2xs" type="button">
+<span class="material-symbols-outlined text-[18px] text-primary">download</span>
+<span>Exploded Spare Parts Diagram (PDF)</span>
+</button>
+<button class="bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md px-space-md py-space-sm rounded-lg flex items-center gap-space-2xs" type="button">
+<span class="material-symbols-outlined text-[18px] text-primary">verified</span>
+<span>CE Material Safety Data Sheet (MSDS)</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Complementary / Frequently Bought Together Carousel Grid -->
+<section class="w-full py-space-xl px-margin-desktop">
+<div class="max-w-7xl mx-auto flex flex-col gap-space-lg">
+<div class="flex items-center justify-between">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface font-bold tracking-tight">
+            Frequently Bought Together
+          </h2>
+<p class="font-body-sm text-body-sm text-secondary">Complementary drill accessories and commercial grade site protection packs.</p>
+</div>
+<a class="font-label-lg text-label-lg text-primary hover:text-on-primary-fixed-variant flex items-center gap-space-2xs transition-colors" href="#">
+<span>View All Power Accessories</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</a>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
+<!-- Product 1 -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between">
+<div class="flex flex-col gap-space-xs">
+<div class="w-full aspect-square bg-surface-container-low rounded-lg p-space-sm flex items-center justify-center">
+<img alt="Bosch 33-Piece X-Line Set" class="w-full h-full object-contain" data-alt="Bosch 33 piece X-Line screwdriver and high speed steel HSS-R drill bit set in an olive green plastic case on a hardware workbench." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCAQZF7PiMsg9_mgbupVm5nGjzEZWnACO8QwQOY8RiNQ5NAcPf6VFXhQ86D-d4OsD9qIl9xKtbW_93vUHMlZCtcTRjBgq9cIjBQM_rei_Pl7n2yys59wsGYb3dJmAjv_kp_WN4wHrIqpI2a-eX6WI9YKjVAaDS33PkIvOq--hl_iJ8vhX_UhBrSDI3gm8hKRiu33OtJT6tcOJHpw-XsXXSYkn67w9AEKBeSwwEkXS_r1o4nhkra2n11"/>
+</div>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary uppercase">SKU: BSH-ACC-X33</span>
+<h3 class="font-title-md text-title-md text-on-surface font-bold line-clamp-2">
+              Bosch 33-Piece X-Line HSS-R Drill &amp; Screwdriver Bit Set
+            </h3>
+<div class="flex items-center gap-space-2xs text-primary font-label-md text-label-md">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-semibold text-on-surface">4.7</span>
+<span class="text-secondary">(512 reviews)</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-md mt-space-xs">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">₹1,250</span>
+<span class="text-secondary font-label-mono-sku text-[11px]">IN STOCK</span>
+</div>
+<button class="bg-surface-container hover:bg-primary-container hover:text-on-primary text-on-surface font-label-md text-label-md px-space-sm py-space-xs rounded-lg transition-colors flex items-center gap-space-2xs" type="button">
+<span class="material-symbols-outlined text-[16px]">add</span>
+<span>Add</span>
+</button>
+</div>
+</div>
+<!-- Product 2 -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between">
+<div class="flex flex-col gap-space-xs">
+<div class="w-full aspect-square bg-surface-container-low rounded-lg p-space-sm flex items-center justify-center">
+<img alt="Bosch 18V 4.0Ah Battery Pack" class="w-full h-full object-contain" data-alt="Bosch 18V 4.0Ah ProCORE high capacity lithium ion battery pack with bright red heat dissipating cooling fins on a gray table." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBqhumdKl-c4adVJ8xkC5PehCFhqTKK3tE6QX42UOLbsKVL3RNdMeKbO38k4sXfRkhKP-OsBcYVIEEXcqm1iMtGxgsG3H9MZUTHtITLIcqjx7ccg9_YxcYzfx7MG7WSAjunLjKT4wioUHyF0oZQm8YQoWYqcYF-RT5lLu_0ZuAs6tQt6N5z8r5qmEQenL6QuTmYcSgP_uWGS4xtzULvbnjTLrhaZsWu3SC3g_KwjFpnqd8EJ6BwnsGm"/>
+</div>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary uppercase">SKU: BSH-BAT-18V4</span>
+<h3 class="font-title-md text-title-md text-on-surface font-bold line-clamp-2">
+              Bosch 18V 4.0Ah ProCORE High-Capacity Battery Pack
+            </h3>
+<div class="flex items-center gap-space-2xs text-primary font-label-md text-label-md">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-semibold text-on-surface">4.9</span>
+<span class="text-secondary">(190 reviews)</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-md mt-space-xs">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">₹3,890</span>
+<span class="text-secondary font-label-mono-sku text-[11px]">IN STOCK</span>
+</div>
+<button class="bg-surface-container hover:bg-primary-container hover:text-on-primary text-on-surface font-label-md text-label-md px-space-sm py-space-xs rounded-lg transition-colors flex items-center gap-space-2xs" type="button">
+<span class="material-symbols-outlined text-[16px]">add</span>
+<span>Add</span>
+</button>
+</div>
+</div>
+<!-- Product 3 -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between">
+<div class="flex flex-col gap-space-xs">
+<div class="w-full aspect-square bg-surface-container-low rounded-lg p-space-sm flex items-center justify-center">
+<img alt="Stanley 5m Tape Measure" class="w-full h-full object-contain" data-alt="Stanley 5m heavy duty metric contractor tape measure with bright yellow impact-resistant casing and black rubber grip on concrete." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBKGD7DtV3IhpZpAc2uNxB6FDaDhndHo_4hLxjw0VSxJQWFYMqNj3pSfZuhkDeNsLkVgSv2xV04c5gLJLJ1YXDjwONhsqoCrpo5TQvIt5uM6nEXXRXjwO45lf5UbUUWxzh1B1cMSVwa5Ih6kUB8_I-b9lySY8O3eS-4wNpa9NUeUuxoqNtuwZv6KZm1PYVSFLBN34zvwM0S-yukiB3BPqwVuyWV-ow3F9sVu8_ZYM9i-abBQPF37RWc"/>
+</div>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary uppercase">SKU: STN-TAP-5M-HD</span>
+<h3 class="font-title-md text-title-md text-on-surface font-bold line-clamp-2">
+              Stanley 5m Heavy Duty Metric Tape Measure
+            </h3>
+<div class="flex items-center gap-space-2xs text-primary font-label-md text-label-md">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-semibold text-on-surface">4.6</span>
+<span class="text-secondary">(840 reviews)</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-md mt-space-xs">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">₹380</span>
+<span class="text-secondary font-label-mono-sku text-[11px]">IN STOCK</span>
+</div>
+<button class="bg-surface-container hover:bg-primary-container hover:text-on-primary text-on-surface font-label-md text-label-md px-space-sm py-space-xs rounded-lg transition-colors flex items-center gap-space-2xs" type="button">
+<span class="material-symbols-outlined text-[16px]">add</span>
+<span>Add</span>
+</button>
+</div>
+</div>
+<!-- Product 4 -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between">
+<div class="flex flex-col gap-space-xs">
+<div class="w-full aspect-square bg-surface-container-low rounded-lg p-space-sm flex items-center justify-center">
+<img alt="3M Safety Combo Kit" class="w-full h-full object-contain" data-alt="3M industrial polycarbonate clear safety goggles paired with high-visibility orange corded earplugs on an architectural blueprint." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB5555nyd5H8MfIKedKJgKAi5pr1eZVFlIyiQEzVLskDBSTDiuD0eEmOuLWvThicf_VYY-njndoqbtCyZ2vOhacuRYNZm0WMC9qg45I-7A2zmDHEczauzR8sKPDj7N0_q8LcmkBEHyEa6mOfu-Gki_KD0fZpQAbnoR7cUD9XEwVqfBt2eMpPYmOK2lGMb6ToCjVxY7CMn4S_dYavmlgrY9IyeLb4Osdw9ctyYjlgW9vXNaorXu84O0z"/>
+</div>
+<span class="font-label-mono-sku text-label-mono-sku text-secondary uppercase">SKU: 3M-PPE-GOG-SET</span>
+<h3 class="font-title-md text-title-md text-on-surface font-bold line-clamp-2">
+              3M Industrial Safety Goggles &amp; Earplugs Combo
+            </h3>
+<div class="flex items-center gap-space-2xs text-primary font-label-md text-label-md">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-semibold text-on-surface">4.8</span>
+<span class="text-secondary">(310 reviews)</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-md mt-space-xs">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">₹450</span>
+<span class="text-secondary font-label-mono-sku text-[11px]">IN STOCK</span>
+</div>
+<button class="bg-surface-container hover:bg-primary-container hover:text-on-primary text-on-surface font-label-md text-label-md px-space-sm py-space-xs rounded-lg transition-colors flex items-center gap-space-2xs" type="button">
+<span class="material-symbols-outlined text-[16px]">add</span>
+<span>Add</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Sticky Conversion Mini Bar -->
+<aside class="sticky bottom-0 left-0 right-0 z-40 bg-surface-container-lowest/95 backdrop-blur-md shadow-xl py-space-xs px-margin-desktop">
+<div class="max-w-7xl mx-auto flex items-center justify-between gap-space-md">
+<!-- Mini Product Info Left -->
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-12 h-12 bg-surface-container-low rounded-lg p-space-2xs shrink-0 flex items-center justify-center">
+<img alt="Mini Bosch Drill" class="w-full h-full object-contain" data-alt="Compact thumbnail of Bosch 18V cordless impact drill kit on white backdrop." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAVgwhw4uk0VefQBs7vukpEnORTIGBo_WF_MnxlYinqU0K936d5bZ4YnUg-7ueSpBzc0ZF4L-FxVbAOFSjn__eDu4pOxOeSbMoepXOnWp1O9bIojZ_L09XKVUuaqAEYyYuX_uTx4Tq8BB5Uxjaq-_qcNWAJhxiKbzz3NsX2vloI1XL8AaMGTFrFCBtGDbq2vH9pae9FNFTnEMO7PN2n1mf96s1VTuUW2TMjfUK8IOKCri8CipVUzOBN"/>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-title-md text-title-md text-on-surface font-bold truncate">Bosch 500W Cordless Impact Drill &amp; Driver Kit</span>
+<div class="flex items-center gap-space-xs">
+<span class="font-label-mono-sku text-label-mono-sku text-secondary uppercase">SKU: BSH-DRL-500-HD</span>
+<span class="text-tertiary">|</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">₹8,450</span>
+</div>
+</div>
+</div>
+<!-- Center Stock Notification -->
+<div class="hidden md:flex items-center gap-space-2xs font-label-md text-label-md text-on-surface">
+<span class="h-2.5 w-2.5 rounded-full bg-primary-container"></span>
+<span>14 units available in yard</span>
+</div>
+<!-- Right Add-to-Cart Action Set -->
+<div class="flex items-center gap-space-sm shrink-0">
+<div class="hidden sm:flex items-center bg-surface-container-low rounded-lg p-space-2xs">
+<button class="w-7 h-7 rounded flex items-center justify-center text-on-surface hover:bg-surface-container" onclick="adjustQty(-1)" type="button">
+<span class="material-symbols-outlined text-[16px]">remove</span>
+</button>
+<span class="w-8 text-center font-title-md text-title-md font-bold text-on-surface" id="miniQty">1</span>
+<button class="w-7 h-7 rounded flex items-center justify-center text-on-surface hover:bg-surface-container" onclick="adjustQty(1)" type="button">
+<span class="material-symbols-outlined text-[16px]">add</span>
+</button>
+</div>
+<button class="bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg py-space-xs px-space-md rounded-lg flex items-center gap-space-2xs transition-colors shadow-sm" type="button">
+<span class="material-symbols-outlined text-[20px]">shopping_cart</span>
+<span>Add to Cart (₹8,450)</span>
+</button>
+</div>
+</div>
+</aside>
+<!-- Interactive Logic for Tabs, Stepper, and Gallery -->
+<script>
+    function adjustQty(change) {
+      const input = document.getElementById('itemQuantity');
+      const miniQty = document.getElementById('miniQty');
+      let val = parseInt(input.value) || 1;
+      val = Math.max(1, Math.min(14, val + change));
+      input.value = val;
+      if (miniQty) miniQty.innerText = val;
+    }
+
+    function setActiveThumb(index) {
+      const buttons = document.querySelectorAll('#thumbStrip .thumb-btn');
+      buttons.forEach((btn, i) => {
+        if (i === index) {
+          btn.classList.add('bg-surface-container-high');
+        } else {
+          btn.classList.remove('bg-surface-container-high');
+        }
+      });
+    }
+
+    function switchSpecTab(tabId) {
+      const tabs = ['specs', 'desc', 'reviews', 'warranty'];
+      tabs.forEach(t => {
+        const btn = document.getElementById('tab-' + t);
+        const panel = document.getElementById('panel-' + t);
+        if (t === tabId) {
+          btn.classList.add('bg-surface-container-lowest', 'text-on-surface', 'shadow-sm');
+          btn.classList.remove('text-secondary');
+          if (panel) panel.classList.remove('hidden');
+        } else {
+          btn.classList.remove('bg-surface-container-lowest', 'text-on-surface', 'shadow-sm');
+          btn.classList.add('text-secondary');
+          if (panel) panel.classList.add('hidden');
+        }
+      });
+    }
+  </script>
+</div></main><footer class="w-full bg-surface-container-low mt-space-2xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="bg-surface-container py-space-md px-margin-desktop"><div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-space-md"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-primary text-[28px]">verified</span><div><p class="font-label-lg text-label-lg text-on-surface">100% Genuine Quality Guarantee</p><p class="font-body-sm text-body-sm text-on-surface-variant">Direct-from-manufacturer supplies with test certifications</p></div></div><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-primary text-[28px]">headset_mic</span><div><p class="font-label-lg text-label-lg text-on-surface">Contractor Desk Helpline</p><p class="font-body-sm text-body-sm text-on-surface-variant">+91 98765 43210 (6 AM - 10 PM IST)</p></div></div><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-primary text-[28px]">local_shipping</span><div><p class="font-label-lg text-label-lg text-on-surface">Same-Day Yard Dispatch</p><p class="font-body-sm text-body-sm text-on-surface-variant">Free delivery on bulk commercial invoices over ₹15,000</p></div></div></div></div><div class="max-w-7xl mx-auto px-margin-desktop py-space-xl grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-space-lg"><div class="lg:col-span-2 flex flex-col gap-space-sm"><div class="flex items-center gap-space-sm"><img alt="Smart Hardware Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1UcFKrFPVrUNNxLaHdvPcynuG17_bP0diwo4F4p80dnJ_2iBMbKWsCuF3t3pjWUrBHRWPCbbuqXTuD-lTGea7DVkSg7JIfzLXpELxb-Zq-dSGauvwwZB8bjPb0of6Yug0D-PDdU0xUgd9big1He7Pa_he4aFC1RKkMlceIpznVxcR6QEGiGux6okuaGeWaLhNZ-dDLSB7PsOn3XozOLwgNbPAoeTd0lkzwfu25NI02dF2guwU8VcYadCcY"/><span class="font-title-md text-title-md text-on-surface font-bold">SMART HARDWARE</span></div><p class="font-body-md text-body-md text-on-surface-variant max-w-sm">Comprehensive hardware, industrial tools, electrical mains, and heavy plumbing systems built for high-tempo construction projects and trade specialists.</p><div class="flex items-center gap-space-xs text-on-surface-variant pt-space-xs"><span class="material-symbols-outlined text-[20px] text-primary">pin_drop</span><span class="font-body-sm text-body-sm">Yard 4B, Metro Industrial Hub, Bangalore East</span></div></div><div class="flex flex-col gap-space-xs"><span class="font-title-md text-title-md text-on-surface font-semibold mb-space-2xs">Catalog Categories</span><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="categories" href="#">Heavy Power Tools</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="categories" href="#">Industrial Electricals</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="categories" href="#">Commercial Plumbing</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="categories" href="#">Hydraulic Pumps &amp; Motors</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="categories" href="#">Fasteners &amp; Anchor Bolts</a></div><div class="flex flex-col gap-space-xs"><span class="font-title-md text-title-md text-on-surface font-semibold mb-space-2xs">Contractor Services</span><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="commercial-credit" href="#">Net-30 Commercial Credit</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="deals-bulk-discounts" href="#">Wholesale Bill of Quantities</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="track-order" href="#">Job-Site Delivery Tracking</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="shop-all" href="#">Material Safety Data Sheets</a><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="commercial-credit" href="#">Tax Exemption Portal</a></div><div class="flex flex-col gap-space-sm"><span class="font-title-md text-title-md text-on-surface font-semibold">Contractor Newsletter</span><p class="font-body-sm text-body-sm text-on-surface-variant">Weekly trade pricing updates, copper index quotes, and bulk clearances.</p><div class="flex flex-col gap-space-xs"><input class="bg-surface-container-lowest font-body-sm text-body-sm text-on-surface px-space-sm py-space-xs rounded-lg outline-none shadow-[0_1px_2px_rgba(31,41,51,0.04)]" placeholder="trade@contractor.in" type="email"/><button class="bg-primary-container text-on-primary font-label-md text-label-md py-space-xs px-space-sm rounded-lg hover:bg-primary transition-colors">Subscribe to Dispatch</button></div></div></div><div class="bg-surface-container py-space-md px-margin-desktop"><div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-space-md"><p class="font-label-md text-label-md text-on-surface-variant">© 2025 Smart Hardware Co. All trade rights reserved. Standard commercial terms apply.</p><div class="flex items-center gap-space-md"><span class="font-label-mono-sku text-label-mono-sku text-secondary uppercase">Payment Partners:</span><div class="flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant"><span class="bg-surface-container-lowest px-space-xs py-space-2xs rounded-lg">UPI Auto</span><span class="bg-surface-container-lowest px-space-xs py-space-2xs rounded-lg">RTGS / NEFT</span><span class="bg-surface-container-lowest px-space-xs py-space-2xs rounded-lg">Corporate Visa</span><span class="bg-surface-container-lowest px-space-xs py-space-2xs rounded-lg">GST Invoicing</span></div></div></div></div></footer></body></html>

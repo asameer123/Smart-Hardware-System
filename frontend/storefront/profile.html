@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile — Smart Hardware</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/tokens.css">
+    <link rel="stylesheet" href="../assets/css/base.css">
+    <link rel="stylesheet" href="../assets/css/components.css">
+    <link rel="stylesheet" href="../assets/css/layout.css">
+    <link rel="stylesheet" href="../assets/css/profile.css">
+</head>
+<body>
+    <div id="site-header"></div>
+
+    <main class="profile-page">
+        <div class="container">
+            <div class="profile-header">
+                <div class="profile-avatar">
+                    <span class="material-symbols-outlined">person</span>
+                </div>
+                <div class="profile-info">
+                    <h1 id="profile-name">Anil Sharma</h1>
+                    <p id="profile-email">anil@example.com</p>
+                    <span class="badge badge-confirmed">Contractor Pro Tier</span>
+                </div>
+            </div>
+
+            <div class="profile-grid">
+                <!-- Account Details -->
+                <div class="profile-section card">
+                    <h3>Account Details</h3>
+                    <div class="profile-field">
+                        <label>Full Name</label>
+                        <span id="detail-name">Anil Sharma</span>
+                    </div>
+                    <div class="profile-field">
+                        <label>Email</label>
+                        <span id="detail-email">anil@example.com</span>
+                    </div>
+                    <div class="profile-field">
+                        <label>Phone</label>
+                        <span id="detail-phone">9841234567</span>
+                    </div>
+                    <div class="profile-field">
+                        <label>Account Type</label>
+                        <span>Commercial Contractor</span>
+                    </div>
+                </div>
+
+                <!-- Saved Addresses -->
+                <div class="profile-section card">
+                    <h3>Saved Job Sites</h3>
+                    <div class="saved-address-list">
+                        <div class="saved-address-item">
+                            <div class="saved-address-info">
+                                <strong>Kathmandu Metro Hub - Yard 4B</strong>
+                                <span>House 12, Street 5, New Road, Kathmandu</span>
+                                <span>9841234567</span>
+                            </div>
+                            <span class="badge" style="background:var(--color-primary);color:#fff">Default</span>
+                        </div>
+                        <div class="saved-address-item">
+                            <div class="saved-address-info">
+                                <strong>Budhanilkantha Warehouse</strong>
+                                <span>Plot 45, Budhanilkantha, Kathmandu</span>
+                                <span>9833456789</span>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn btn-outline btn-sm" style="margin-top:var(--space-4)">
+                        <span class="material-symbols-outlined">add</span>
+                        Add New Address
+                    </button>
+                </div>
+
+                <!-- Order Stats -->
+                <div class="profile-section card">
+                    <h3>Order Summary</h3>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <span class="stat-value">5</span>
+                            <span class="stat-label">Total Orders</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value">NPR 45,250</span>
+                            <span class="stat-label">Total Spent</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value">2</span>
+                            <span class="stat-label">Active Quotes</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Trade Credit -->
+                <div class="profile-section card">
+                    <h3>Trade Credit</h3>
+                    <div class="credit-info">
+                        <div class="credit-status">
+                            <span class="material-symbols-outlined" style="color:var(--color-success)">verified</span>
+                            <div>
+                                <strong>Net-30 Account Active</strong>
+                                <p>Credit limit: NPR 500,000</p>
+                            </div>
+                        </div>
+                        <div class="credit-usage">
+                            <div class="credit-usage-header">
+                                <span>Credit Used</span>
+                                <span>NPR 45,250 / NPR 500,000</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-bar-fill" style="width:9%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="site-footer"></div>
+
+    <script type="module">
+        import { initLayout } from '../assets/js/header.js';
+        import { requireAuthPage } from '../assets/js/auth-guard.js';
+
+        // Account details are personal — sign in first.
+        if (requireAuthPage('profile.html')) {
+
+        initLayout();
+
+        // Populate from localStorage
+        const userName = localStorage.getItem('user_name');
+        if (userName) {
+            document.getElementById('profile-name').textContent = userName;
+            document.getElementById('detail-name').textContent = userName;
+        }
+        }
+    </script>
+</body>
+</html>

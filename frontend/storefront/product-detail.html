@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Detail — Smart Hardware</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/tokens.css">
+    <link rel="stylesheet" href="../assets/css/base.css">
+    <link rel="stylesheet" href="../assets/css/components.css">
+    <link rel="stylesheet" href="../assets/css/layout.css">
+    <link rel="stylesheet" href="../assets/css/product-detail.css">
+</head>
+<body>
+    <div id="site-header"></div>
+
+    <main class="product-detail-page" id="product-detail">
+        <!-- Content loaded via JS -->
+    </main>
+
+    <div id="site-footer"></div>
+
+    <script type="module">
+        import { initLayout } from '../assets/js/header.js';
+        import api from '../assets/js/api.js';
+        import { formatCurrency, getQueryParam, showToast } from '../assets/js/utils.js';
+        import { addToCart, updateCartBadge } from '../assets/js/cart.js';
+        import { renderProductCard } from '../assets/js/product-card.js';
+
+        initLayout('shop');
+
+        const productId = getQueryParam('id') || '1';
+
+        async function loadProduct() {
+            const container = document.getElementById('product-detail');
+            container.innerHTML = '<div class="skeleton" style="height: 500px"></div>';
+
+            try {
+                const product = await api.getProduct(productId);
+                if (!product) {
+                    container.innerHTML = '<div class="empty-state"><h3>Product not found</h3></div>';
+                    return;
+                }
+
+                document.title = `${product.name} — Smart Hardware`;
+
+                const stock = product.stock || {};
+                const stockStatus = stock.status || (stock.quantity > 0 ? 'in_stock' : 'out_of_stock');
+                const stockBadge = getStockBadge(stockStatus, stock.quantity);
+                const savings = product.old_price
+                    ? formatCurrency(parseFloat(product.old_price) - parseFloat(product.price))
+                    : null;
+                const rating = product.rating || 0;
+                const reviewCount = product.review_count || 0;
+                const discount = product.old_price
+                    ? Math.round((1 - parseFloat(product.price) / parseFloat(product.old_price)) * 100)
+                    : null;
+
+                container.innerHTML = `
+                    <!-- Breadcrumb & Context -->
+                    <div class="context-bar">
+                        <div class="container">
+                            <div class="context-bar-inner">
+                                <nav class="breadcrumb" aria-label="Breadcrumb">
+                                    <a href="index.html">Home</a>
+                                    <span class="breadcrumb-sep material-symbols-outlined">chevron_right</span>
+                                    <a href="products.html">Shop</a>
+                                    <span class="breadcrumb-sep material-symbols-outlined">chevron_right</span>
+                                    <a href="products.html?category=${product.category.id}">${product.category.name}</a>
+                                    <span class="breadcrumb-sep material-symbols-outlined">chevron_right</span>
+                                    <span class="breadcrumb-current">${product.name}</span>
+                                </nav>
+                                <div class="context-badges">
+                                    <span class="context-badge">
+                                        <span class="material-symbols-outlined">warehouse</span>
+                                        Stock Location: <strong>Kathmandu Metro Hub (Aisle 4B)</strong>
+                                    </span>
+                                    <span class="context-badge context-badge-primary">
+                                        <span class="material-symbols-outlined">receipt_long</span>
+                                        VAT Invoice Eligible
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Product Showcase -->
+                    <div class="container">
+                        <div class="product-layout">
+                            <!-- Gallery -->
+                            <div class="product-gallery">
+                                <div class="gallery-main">
+                                    <div class="gallery-badges">
+                                        <span class="badge badge-out-of-stock" style="background:var(--color-charcoal);color:#fff">
+                                            <span class="material-symbols-outlined">verified</span>
+                                            Official ${product.supplier.name.split(' ')[0]} Pro Warranty 3 Yrs
+                                        </span>
+                                        ${discount ? `<span class="badge" style="background:var(--color-primary);color:#fff">
+                                            <span class="material-symbols-outlined">construction</span>
+                                            Verified Contractor Grade
+                                        </span>` : ''}
+                                    </div>
+                                    <div class="gallery-zoom-hint">
+                                        <span class="material-symbols-outlined">zoom_in</span>
+                                        Hover to zoom
+                                    </div>
+                                    <img id="mainProductImg" src="${product.images[0] || product.image}" alt="${product.name}">
+                                    <div class="gallery-micro-pills">
+                                        <span>HIGH-SPEED BRUSHLESS MOTOR</span>
+                                        <span>PRO-CORE COMPATIBLE</span>
+                                    </div>
+                                </div>
+                                <div class="gallery-thumbs" id="thumbStrip">
+                                    ${(product.images || [product.image]).map((img, i) => `
+                                        <button class="thumb-btn ${i === 0 ? 'active' : ''}" data-index="${i}" onclick="window.setActiveThumb(${i})">
+                                            <img src="${img}" alt="Thumbnail ${i + 1}">
+                                            <span class="thumb-label">View ${i + 1}</span>
+                                        </button>
+                                    `).join('')}
+                                </div>
+                                <div class="gallery-utilities">
+                                    <button class="gallery-utility-btn">
+                                        <span class="material-symbols-outlined">360</span>
+                                        <span>360° Interactive View</span>
+                                    </button>
+                                    <a href="#" class="gallery-utility-btn">
+                                        <span class="material-symbols-outlined">picture_as_pdf</span>
+                                        <span>Download Spec Sheet (PDF)</span>
+                                    </a>
+                                    <button class="gallery-utility-btn">
+                                        <span class="material-symbols-outlined">storefront</span>
+                                        <span>Request Yard Demo</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Purchase Panel -->
+                            <div class="product-panel">
+                                <div class="product-brand">
+                                    <span>${product.supplier.name} ${product.category.name}</span>
+                                    <span class="material-symbols-outlined" style="color:var(--color-primary)">verified</span>
+                                </div>
+                                <h1>${product.name}</h1>
+
+                                <div class="product-price-row">
+                                    <span class="product-price">${formatCurrency(product.price)}</span>
+                                    ${product.old_price ? `<span class="product-old-price">${formatCurrency(product.old_price)}</span>` : ''}
+                                    ${savings ? `<span class="product-savings">Save ${savings}</span>` : ''}
+                                </div>
+
+                                <div class="product-rating-row">
+                                    <div class="product-card-rating">
+                                        <span class="material-symbols-outlined" style="color:var(--color-warning)">star</span>
+                                        <span>${rating}</span>
+                                        <span class="reviews">(${reviewCount} verified reviews)</span>
+                                    </div>
+                                </div>
+
+                                <div class="product-stock">${stockBadge}</div>
+
+                                <p class="product-description">${product.description}</p>
+
+                                <div class="product-actions">
+                                    <div class="quantity-stepper">
+                                        <button class="stepper-btn" onclick="window.changeQty(-1)">−</button>
+                                        <input type="number" value="1" min="1" max="${stock.quantity}" class="stepper-input" id="qty-input" readonly>
+                                        <button class="stepper-btn" onclick="window.changeQty(1)">+</button>
+                                    </div>
+                                    <button class="btn btn-primary btn-lg" onclick="window.addToCartDetail()" ${stock.quantity === 0 ? 'disabled' : ''}>
+                                        <span class="material-symbols-outlined">shopping_cart</span>
+                                        Add to Cart
+                                    </button>
+                                    <button class="btn btn-secondary btn-lg" onclick="window.buyNow()" ${stock.quantity === 0 ? 'disabled' : ''}>
+                                        Buy Now
+                                    </button>
+                                </div>
+
+                                <div class="delivery-info">
+                                    <div class="delivery-item">
+                                        <span class="material-symbols-outlined">local_shipping</span>
+                                        <span>Free delivery on orders above NPR 5,000</span>
+                                    </div>
+                                    <div class="delivery-item">
+                                        <span class="material-symbols-outlined">assignment_return</span>
+                                        <span>7-day easy returns</span>
+                                    </div>
+                                    <div class="delivery-item">
+                                        <span class="material-symbols-outlined">bolt</span>
+                                        <span>Same-day dispatch for orders before 2 PM</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tabs -->
+                        <div class="product-tabs">
+                            <div class="tabs">
+                                <button class="tab active" data-tab="description">Description</button>
+                                <button class="tab" data-tab="specifications">Specifications</button>
+                                <button class="tab" data-tab="reviews">Reviews</button>
+                            </div>
+                            <div class="tab-content" id="tab-description">
+                                <p>${product.description}</p>
+                            </div>
+                            <div class="tab-content hidden" id="tab-specifications">
+                                <table class="spec-table">
+                                    ${Object.entries(product.specifications || {}).map(([key, value]) => `
+                                        <tr><th>${key}</th><td>${value}</td></tr>
+                                    `).join('')}
+                                </table>
+                            </div>
+                            <div class="tab-content hidden" id="tab-reviews">
+                                <p>No reviews yet. Be the first to review this product!</p>
+                            </div>
+                        </div>
+
+                        <!-- Related Products -->
+                        <section class="section">
+                            <div class="section-header">
+                                <div>
+                                    <div class="section-eyebrow">You May Also Need</div>
+                                    <h2 class="section-title">Related Products</h2>
+                                </div>
+                                <a href="products.html?category=${product.category.id}" class="section-link">
+                                    <span>View all ${product.category.name.toLowerCase()}</span>
+                                    <span class="material-symbols-outlined">chevron_right</span>
+                                </a>
+                            </div>
+                            <div class="product-grid" id="related-products">
+                                <!-- Related products loaded via JS -->
+                            </div>
+                        </section>
+                    </div>
+                `;
+
+                // Load related products
+                loadRelatedProducts(product.related_products);
+
+                // Tab functionality
+                container.querySelectorAll('.tab').forEach(tab => {
+                    tab.addEventListener('click', () => {
+                        container.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                        container.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+                        tab.classList.add('active');
+                        document.getElementById(`tab-${tab.dataset.tab}`).classList.remove('hidden');
+                    });
+                });
+            } catch (err) {
+                container.innerHTML = '<div class="empty-state"><h3>Failed to load product</h3></div>';
+            }
+        }
+
+        async function loadRelatedProducts(ids) {
+            const container = document.getElementById('related-products');
+            try {
+                const products = await Promise.all(ids.map(id => api.getProduct(id)));
+                container.innerHTML = products.filter(Boolean).map(product => renderProductCard(product)).join('');
+            } catch (err) {
+                container.innerHTML = '<p>Failed to load related products.</p>';
+            }
+        }
+
+        function getStockBadge(status, quantity) {
+            switch (status) {
+                case 'in_stock':
+                    return `<span class="badge badge-in-stock">In Stock — ${quantity} available</span>`;
+                case 'low_stock':
+                    return `<span class="badge badge-low-stock">Low Stock — ${quantity} left</span>`;
+                case 'out_of_stock':
+                    return `<span class="badge badge-out-of-stock">Out of Stock</span>`;
+                default:
+                    return '';
+            }
+        }
+
+        // Global handlers
+        window.setActiveThumb = function(index) {
+            const product = mockData.products.find(p => p.id === parseInt(productId));
+            if (!product) return;
+            const images = product.images || [product.image];
+            document.getElementById('mainProductImg').src = images[index];
+            document.querySelectorAll('.thumb-btn').forEach((btn, i) => {
+                btn.classList.toggle('active', i === index);
+            });
+        };
+
+        window.changeQty = function(delta) {
+            const input = document.getElementById('qty-input');
+            const newVal = parseInt(input.value) + delta;
+            const max = parseInt(input.max);
+            if (newVal >= 1 && newVal <= max) input.value = newVal;
+        };
+
+        window.addToCartDetail = async function() {
+            const qty = parseInt(document.getElementById('qty-input').value);
+            try {
+                const cart = await addToCart(parseInt(productId), qty);
+                // addToCart redirects to login when signed out.
+                if (!cart) return;
+                updateCartBadge();
+                showToast('Added to cart!', 'success');
+            } catch (err) {
+                showToast('Failed to add to cart', 'error');
+            }
+        };
+
+        window.buyNow = async function() {
+            const qty = parseInt(document.getElementById('qty-input').value);
+            try {
+                await addToCart(parseInt(productId), qty);
+                window.location.href = 'checkout.html';
+            } catch (err) {
+                showToast('Failed to add to cart', 'error');
+            }
+        };
+
+        window.addToCartHandler = async function(productId) {
+            try {
+                await addToCart(productId, 1);
+                updateCartBadge();
+                showToast('Added to cart!', 'success');
+            } catch (err) {
+                showToast('Failed to add to cart', 'error');
+            }
+        };
+
+        // Import mock data for thumbnail switching
+        import { mockData } from '../assets/js/mock-data.js';
+
+        loadProduct();
+    </script>
+</body>
+</html>
