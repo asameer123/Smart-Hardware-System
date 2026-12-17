@@ -117,6 +117,7 @@
 
     <script type="module">
         import { initLayout } from '../assets/js/header.js';
+        import { requireAuthPage } from '../assets/js/auth-guard.js';
         import { getCart, clearCart, updateCartItem, removeCartItem, renderCartPage } from '../assets/js/cart.js';
         import { showToast, formatCurrency } from '../assets/js/utils.js';
 
@@ -125,7 +126,9 @@
         const FREE_DELIVERY_THRESHOLD = 5000;
         const DELIVERY_FEE = 200;
 
+        // The cart is personal data — gate the page before rendering it.
         document.addEventListener('DOMContentLoaded', () => {
+            if (!requireAuthPage('cart.html')) return;
             renderCart();
         });
 

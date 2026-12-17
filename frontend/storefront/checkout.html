@@ -223,12 +223,13 @@
     <script type="module">
         import { initLayout } from '../assets/js/header.js';
         import { requireAuthPage } from '../assets/js/auth-guard.js';
-
-        // Checkout is the purchase step — no account, no checkout.
-        if (requireAuthPage('checkout.html')) {
         import { getCart, clearCart } from '../assets/js/cart.js';
         import { formatCurrency, showToast, isValidPhone, phoneErrorMessage } from '../assets/js/utils.js';
         import api from '../assets/js/api.js';
+
+        // Checkout is the purchase step — no account, no checkout.
+        // (ES imports must stay top-level; gating wraps the executable body.)
+        if (requireAuthPage('checkout.html')) {
 
         initLayout();
 
