@@ -12,7 +12,7 @@ function KpiCard({ label, value, icon, hint }: Kpi) {
       <div className="flex items-start justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-neutral-400">{label}</p>
-          <p className="mt-1.5 font-display text-[26px] font-extrabold leading-none text-ink">{value}</p>
+          <p className="mt-1.5 font-display text-[26px] font-extrabold leading-none text-ink" data-testid={`kpi-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}>{value}</p>
           {hint ? <p className="mt-2 text-xs text-neutral-400">{hint}</p> : null}
         </div>
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-brand">
@@ -138,25 +138,25 @@ export default function DashboardPage() {
             <p className="py-14 text-center text-sm text-neutral-400">No sales in this range yet.</p>
           ) : (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
-              <div className="h-64 lg:col-span-3">
+              <div className="h-64 min-w-0 lg:col-span-3">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={series} margin={{ top: 5, right: 5, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#eceff2" vertical={false} />
                     <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#8a929c' }} axisLine={false} tickLine={false} />
                     <YAxis tick={{ fontSize: 11, fill: '#8a929c' }} axisLine={false} tickLine={false} width={64} tickFormatter={(v: any) => `Rs ${Number(v).toLocaleString('en-IN')}`} />
-                    <Tooltip formatter={(v: any, name: any) => [name === 'revenue' ? formatCurrency(v) : v, name === 'revenue' ? 'Revenue' : 'Orders']} />
-                    <Area type="monotone" dataKey="revenue" stroke="#F26A1B" strokeWidth={2.5} fill="#F26A1B" fillOpacity={0.12} />
+                    <Tooltip itemStyle={{ color: '#A63E00' }} formatter={(v: any, name: any) => [name === 'revenue' ? formatCurrency(v) : v, name === 'revenue' ? 'Revenue' : 'Orders']} />
+                    <Area type="monotone" dataKey="revenue" isAnimationActive={false} stroke="#F26A1B" strokeWidth={2.5} fill="#F26A1B" fillOpacity={0.12} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
-              <div className="h-64 lg:col-span-2">
+              <div className="h-64 min-w-0 lg:col-span-2">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={series} margin={{ top: 5, right: 5, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#eceff2" vertical={false} />
                     <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#8a929c' }} axisLine={false} tickLine={false} />
                     <YAxis tick={{ fontSize: 11, fill: '#8a929c' }} axisLine={false} tickLine={false} width={36} />
-                    <Tooltip formatter={(v: any) => [v, 'Orders']} />
-                    <Bar dataKey="orders" fill="#23272b" radius={[6, 6, 0, 0]} />
+                    <Tooltip itemStyle={{ color: '#A63E00' }} formatter={(v: any) => [v, 'Orders']} />
+                    <Bar dataKey="orders" isAnimationActive={false} fill="#23272b" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -172,11 +172,11 @@ export default function DashboardPage() {
           ) : (
             <ul className="mt-4 space-y-3">
               {alerts.map((a: any, i: number) => (
-                <li key={i} className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm text-amber-900">
+                <li key={i} className="flex flex-wrap gap-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm text-amber-900">
                   <span className="material-symbols-outlined shrink-0 text-[20px] text-amber-500" aria-hidden="true">
                     {a.type === 'low_stock' || a.type === 'out_of_stock' ? 'inventory_2' : a.type === 'pending_returns' ? 'undo' : 'pending_actions'}
                   </span>
-                  <span className="flex-1">{a.message}</span>
+                  <span className="min-w-0 flex-1 break-words">{a.message}</span>
                   {a.product_id ? <Link className="shrink-0 font-medium text-brand hover:underline" to="/inventory">Stock</Link> : null}
                 </li>
               ))}

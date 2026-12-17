@@ -16,6 +16,9 @@ export class ApiError extends Error {
 }
 
 function resolveApiBase(): string {
+  // Runtime override (e.g. E2E against an isolated backend) wins over build-time config.
+  const runtimeOverride = typeof window !== 'undefined' ? (window as any).SMART_HARDWARE_API_BASE : '';
+  if (runtimeOverride) return String(runtimeOverride).replace(/\/+$/, '');
   const override = (import.meta.env.VITE_API_BASE as string | undefined) ?? '';
   if (override) return override.replace(/\/+$/, '');
   if (typeof window !== 'undefined') {

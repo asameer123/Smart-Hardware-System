@@ -1176,3 +1176,149 @@ a.btn[aria-disabled="true"] {
     opacity: 0.6;
     pointer-events: none;
 }
+
+/* ---------- narrow-screen overflow fixes (320px+) ---------- */
+.search-bar {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.search-input {
+    min-width: 0;
+}
+
+@media (max-width: 480px) {
+    .search-bar {
+        width: 100%;
+    }
+
+    .search-category {
+        max-width: 104px;
+    }
+
+    .category-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Grid tracks must be allowed to shrink below content min-width on small screens. */
+.hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.hero-content,
+.hero-visual {
+    min-width: 0;
+}
+
+@media (min-width: 1024px) {
+    .hero-grid {
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    }
+}
+
+/* ---------- WCAG AA contrast corrections (axe-verified) ---------- */
+:root {
+    /* Secondary text: was #9AA5B1 (2.5:1 on white) */
+    --color-muted: #5B6672;
+}
+
+/* Primary buttons: white on #F26A1B is 3.06:1; #C2410C is 5.18:1. */
+.btn-primary,
+.btn-primary:hover,
+.btn-primary:focus-visible {
+    background-color: #C2410C;
+    border-color: #C2410C;
+}
+
+.btn-primary:hover {
+    background-color: #9A3412;
+}
+
+/* Orange text on light surfaces: 2.83:1 → 5.87:1 */
+.section-eyebrow,
+.section-link,
+.filter-clear-all,
+.auth-tab.active,
+.forgot-link,
+.breadcrumb-current,
+.promo-badge,
+.text-primary {
+    color: #A63E00;
+}
+
+/* Selected chips and pagination keep the brand fill but with enough contrast. */
+.filter-chip.active,
+.pagination-btn.active,
+.per-page-btn.active,
+.view-btn.active,
+.page-btn.active {
+    background-color: #C2410C;
+    border-color: #C2410C;
+    color: #FFFFFF;
+}
+
+.per-page-btn {
+    color: #5B6672;
+}
+
+/* Rating stars: #F59E0B on white is 2.14:1 */
+.product-card-rating .star.filled,
+.stars .star.filled {
+    color: #92400E;
+}
+
+/* Product-card meta text */
+.product-card-sku,
+.product-card-category,
+.product-card-old-price,
+.product-card-rating .reviews,
+.product-card-rating > span:not(.star),
+.filter-count,
+.delivery-badge-sub,
+.toolbar-label,
+.toolbar-select,
+.breadcrumb,
+.breadcrumb a,
+.auth-subtitle,
+.input-hint,
+.step-label,
+.product-card-desc {
+    color: #5B6672;
+}
+
+/* Badge on tinted background */
+.product-card-badge .badge,
+.badge-discount {
+    color: #9A3412;
+}
+
+/* Status badges: tinted backgrounds need darker foreground text. */
+.badge-in-stock {
+    color: #166534;
+    background-color: #DCFCE7;
+}
+
+.badge-out-of-stock {
+    color: #991B1B;
+    background-color: #FEE2E2;
+}
+
+.badge-low-stock {
+    color: #92400E;
+    background-color: #FEF3C7;
+}
+
+/* Light text on dark surfaces (footer / auth brand panel). */
+#site-footer a,
+.site-footer a,
+footer a,
+.auth-brand-text > span {
+    color: #CBD2D9;
+}
+
+#site-footer .footer-col li,
+#site-footer .footer-bottom,
+#site-footer .footer-bottom p {
+    color: #CBD2D9;
+}

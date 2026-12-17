@@ -347,9 +347,9 @@ export default function CardDesignerPage() {
                   <div className="absolute left-3 top-3 flex flex-col gap-1">
                     {draft.badge_text ? <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-white">{draft.badge_text}</span> : null}
                     {draft.show_discount_badge && Number(sample.discount_percent) > 0 ? (
-                      <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">-{sample.discount_percent}%</span>
+                      <span className="rounded-full bg-emerald-700 px-2 py-0.5 text-[10px] font-bold text-white">-{sample.discount_percent}%</span>
                     ) : null}
-                    {draft.show_new_badge ? <span className="rounded-full bg-sky-600 px-2 py-0.5 text-[10px] font-bold text-white">NEW</span> : null}
+                    {draft.show_new_badge ? <span className="rounded-full bg-sky-700 px-2 py-0.5 text-[10px] font-bold text-white">NEW</span> : null}
                   </div>
                   {draft.show_image ? (
                     <div style={{ aspectRatio: RATIO_CSS[String(draft.image_ratio)] ?? '1 / 1', borderRadius: Math.max(0, (Number(draft.border_radius) || 0) - 4) }} className="mb-3 overflow-hidden bg-neutral-100">
@@ -364,13 +364,13 @@ export default function CardDesignerPage() {
                     </div>
                   ) : null}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                    {draft.show_sku ? <span className="text-[11px] uppercase tracking-wide opacity-60">{sample.sku}</span> : null}
+                    {draft.show_sku ? <span className="text-[11px] uppercase tracking-wide opacity-70">{sample.sku}</span> : null}
                     {draft.show_title ? <p className="text-[15px] font-semibold leading-snug">{sample.name || 'Untitled product'}</p> : null}
                     {draft.show_rating ? (
                       <p className="flex items-center gap-1 text-xs">
                         <span className="material-symbols-outlined text-[16px] text-amber-500" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
                         {sample.rating ?? '0.0'}
-                        {draft.show_review_count ? <span className="opacity-60">({sample.review_count ?? 0} reviews)</span> : null}
+                        {draft.show_review_count ? <span className="opacity-70">({sample.review_count ?? 0} reviews)</span> : null}
                       </p>
                     ) : null}
                     {draft.show_short_description ? <p className="text-xs opacity-70">{sample.short_description}</p> : null}
@@ -378,7 +378,7 @@ export default function CardDesignerPage() {
                       <p className="flex flex-wrap items-baseline gap-2">
                         <span className="text-lg font-extrabold">{formatCurrency(sample.selling_price ?? sample.price)}</span>
                         {draft.show_original_price && sample.old_price ? (
-                          <span className="text-sm line-through opacity-50">{formatCurrency(sample.old_price)}</span>
+                          <span className="text-sm line-through opacity-70">{formatCurrency(sample.old_price)}</span>
                         ) : null}
                       </p>
                     ) : null}

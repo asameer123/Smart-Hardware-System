@@ -178,6 +178,20 @@ ENVIRONMENT = os.getenv('ENVIRONMENT', 'development').strip().lower()
 SITE_URL = os.getenv('SITE_URL', 'http://localhost:8000').rstrip('/')
 FRONTEND_URL = os.getenv('FRONTEND_URL', 'http://localhost:8080').rstrip('/')
 
+# HTTPS / cookie hardening for real deployments. Development keeps plain HTTP
+# so the local storefront (:8080) and dev server keep working.
+if ENVIRONMENT == 'production':
+    SECURE_SSL_REDIRECT = env_bool('SECURE_SSL_REDIRECT', True)
+    SESSION_COOKIE_SECURE = env_bool('SESSION_COOKIE_SECURE', True)
+    CSRF_COOKIE_SECURE = env_bool('CSRF_COOKIE_SECURE', True)
+    SECURE_HSTS_SECONDS = int(os.getenv('SECURE_HSTS_SECONDS', '31536000'))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = env_bool('SECURE_HSTS_INCLUDE_SUBDOMAINS', False)
+    SECURE_HSTS_PRELOAD = env_bool('SECURE_HSTS_PRELOAD', False)
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+    X_FRAME_OPTIONS = 'DENY'
+
 # Test-mode provider for automated tests and local demos. Off by default and
 # refused when ENVIRONMENT=production.
 PAYMENTS_TEST_MODE = env_bool('PAYMENTS_TEST_MODE', False)

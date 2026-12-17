@@ -1,7 +1,7 @@
 # Smart Hardware System — QA Report
 
 **Report date:** 2026-12-17
-**Scope:** Baseline (Phase 0), Phase 1, Phase 2 and Phase 3 verification of the backend and repository
+**Scope:** Baseline (Phase 0) through Phase 6 verification of the backend, storefront, CRM and Playwright E2E suite
 **Status legend:** PASS = executed and succeeded · FAIL = executed and failed · BLOCKED = could not execute (dependency/feature missing) · NOT RUN = not yet attempted
 
 > Only executed checks are marked PASS/FAIL. Planned E2E and payment tests are listed as
@@ -305,53 +305,83 @@ orders/returns, customers, marketing, finance/payments, CMS, settings/staff/audi
 
 ---
 
+### Phase 6 verification — QA, security, accessibility, performance (executed 2026-12-17)
+
+Playwright + Chromium installed in `frontend/crm`; the suite launches its own isolated backend
+(`:8001`, fresh seeded SQLite, `PAYMENTS_TEST_MODE=True`, known webhook secret) so the running
+dev server and its data are untouched. Frontend served by the repo static server on `:8080`.
+
+| # | Check | Command | Result | Status |
+|---|---|---|---|---|
+| P6-1 | Playwright E2E suite (matrix 1–25 + security + a11y) | `cd frontend/crm && npm run test:e2e` | **27 passed** in 41.7s, run repeatedly after fixes | **PASS** |
+| P6-2 | Responsive matrix (320/375/768/1024/1440) | E2E #25 | Storefront home/products/login and CRM login/dashboard: no horizontal overflow at any width. Found+fixed: hero grid `1fr` min-content overflow, header search width, CRM Material Symbols font missing, long dashboard-alert text not wrapping | **PASS** |
+| P6-3 | Accessibility (axe-core WCAG 2 A/AA) | E2E axe test + ad-hoc scans of all CRM modules | Zero serious/critical violations on storefront home/products/login, CRM login/dashboard/products (full-module ad-hoc scan also clean). Fixed contrast issues: orange text/buttons, muted text, stock badges, footer-on-dark text, CRM neutral text | **PASS** |
+| P6-4 | Security review (targeted, executed) | E2E security tests, `check --deploy`, secret grep | Public catalogue exposes no `cost_price`/`supplier`; customer gets 403 on `/crm/products/`; duplicate signed webhook is idempotent and commits stock once; stored-XSS product name renders as escaped text (no `<img>`, no execution); no real provider secrets in tracked files (test fixtures only). `check --deploy` (with production env + strong key): 2 warnings, both accepted by design — HSTS include-subdomains/preload are opt-in (`SECURE_HSTS_INCLUDE_SUBDOMAINS=false`, `SECURE_HSTS_PRELOAD=false`) because preload is irreversible. CSRF/upload/throttle/IDOR checks remain covered by the backend suite (SEC-04/15/17/19/20/22) | **PASS** (2 documented HSTS warnings) |
+| P6-5 | Performance / query audit | curl timing on dev server; code audit | Key endpoints 4–17 ms on local dev data (`/storefront/` 4 ms, products 17 ms, CRM dashboard 12 ms, inventory 5 ms, orders 10 ms); 51 `select_related`/`prefetch_related` usages; DRF pagination on list endpoints; storefront/CRM images lazy-loaded where lists render them. CRM JS bundle is a single ~915 kB chunk (250 kB gzip) — code-splitting is a documented optimisation, not a blocker for an internal tool | **PASS** (bundle advisory noted) |
+| P6-6 | Production build / static assets | `npm run build`; `manage.py check`; `collectstatic --noinput` | CRM build clean (`frontend/admin/`); Django check clean, no migration drift; 161 static files collected | **PASS** |
+
+**Honest gaps after Phase 6:**
+- Live Khalti/eSewa sandbox E2E still **BLOCKED** on merchant credentials; provider HTTP shapes are
+  mocked in tests. No live-PostgreSQL concurrency test (SQLite only).
+- No external penetration test; the security review is targeted and automated, backed by the
+  backend suite. HSTS subdomain/preload remain deliberately off by default.
+- No component/unit test runner for the frontend (Playwright E2E covers the flows); CRM bundle
+  code-splitting and image optimisation remain Phase 7 opportunities.
+
+---
+
 ## 3. End-to-end test matrix (brief §11, tests 1–25)
 
-**Overall status: NOT RUN / BLOCKED.** Playwright is not installed, the storefront is not wired
-to the backend, the React CRM UI does not exist, and payment providers are not implemented.
-These must be executed and recorded in later phases before the related acceptance criteria can be
-PASS. Phases 1–2 delivered backend models/services/APIs and passing backend API tests for the
-prerequisites (stock reservation, image upload endpoint, card-config API + resolution, CRM
-permissions, inventory/order/analytics endpoints), but **none of these end-to-end browser flows
-have been executed**. The matrix below is unchanged in status; notes show which *backend*
-prerequisite now exists.
+**Overall status: PASS for tests 1–25 (Playwright, 2026-12-17).** The committed suite is
+`frontend/crm/e2e/*.spec.ts` (run with `cd frontend/crm && npm run test:e2e`): 27 tests, all
+passing against an isolated freshly-seeded SQLite backend on `:8001` with the **test-mode**
+payment provider enabled (no live keys) and the static frontend on `:8080`. Tests 9, 10 and the
+payment parts of 24 use the signed test-mode provider/webhook, not live Khalti/eSewa sandbox
+credentials, so the live-provider variants remain **BLOCKED** (see Phase 3/6 notes). The
+registration/login, catalogue, cart, checkout, CRM, inventory and responsive flows are the real
+UI against the real API.
 
 | # | E2E Test | Phase required | Status |
 |---|---|---|---|
-| 1 | Customer registration and login | 1, 4 | NOT RUN |
-| 2 | Browse products | 2, 4 | NOT RUN |
-| 3 | Search and filter products | 2, 4 | NOT RUN |
-| 4 | Open product details | 2, 4 | NOT RUN |
-| 5 | Add a product to cart | 2, 4 | NOT RUN |
-| 6 | Change quantity | 2, 4 | NOT RUN |
-| 7 | Remove an item | 2, 4 | NOT RUN |
-| 8 | Complete checkout | 2, 3, 4 | NOT RUN |
-| 9 | Execute a sandbox payment | 3 | **BLOCKED** (no provider integration; no credentials) |
-| 10 | Verify payment on the backend | 3 | **BLOCKED** (no provider integration) |
-| 11 | Verify order confirmation | 2, 4 | NOT RUN |
-| 12 | Verify customer order history | 2, 4 | NOT RUN |
-| 13 | Verify inventory reservation and final stock | 2, 3 | NOT RUN |
-| 14 | Login as CRM administrator | 1, 5 | **BLOCKED** (staff auth/roles API exists; CRM UI not built) |
-| 15 | Create a new product | 2, 5 | **BLOCKED** (CRM product API tested; CRM UI not built) |
-| 16 | Upload product images | 2, 5 | **BLOCKED** (upload API validated & tested; CRM UI not built) |
-| 17 | Customize a product card | 2, 5 | **BLOCKED** (card-settings/card-config API tested; CRM UI not built) |
-| 18 | Publish its configuration | 2, 5 | **BLOCKED** (publish API tested; CRM UI not built) |
-| 19 | Confirm storefront reflects the change | 4, 5 | **BLOCKED** (public detail resolves `card_config` in API tests; storefront still mock, CRM UI not built) |
-| 20 | Update inventory | 2, 5 | **BLOCKED** (inventory adjust/ledger API tested; CRM UI not built) |
-| 21 | Change order status | 2, 5 | **BLOCKED** (status transition API tested; CRM UI not built) |
-| 22 | Verify reports and dashboard values | 2, 5 | **BLOCKED** (dashboard/analytics APIs tested with real aggregates; CRM UI not built) |
-| 23 | Verify unauthorized users cannot access CRM | 1, 2, 5 | **BLOCKED** (36-endpoint × role matrix API tests pass; browser-level check needs CRM UI) |
-| 24 | Verify payment failure, cancellation, duplicate callbacks | 3 | **BLOCKED** for browser E2E (no storefront/CRM UI); backend API behavior is executed in 51 payment tests with mocked providers and test-mode provider. Live provider sandbox E2E **BLOCKED** (no credentials) |
-| 25 | Verify responsive layouts | 4, 5, 6 | NOT RUN |
+| 1 | Customer registration and login | 1, 4 | **PASS** (E2E #1) |
+| 2 | Browse products | 2, 4 | **PASS** (E2E #2) |
+| 3 | Search and filter products | 2, 4 | **PASS** (E2E #3) |
+| 4 | Open product details | 2, 4 | **PASS** (E2E #4) |
+| 5 | Add a product to cart | 2, 4 | **PASS** (E2E #5) |
+| 6 | Change quantity | 2, 4 | **PASS** (E2E #6) |
+| 7 | Remove an item | 2, 4 | **PASS** (E2E #7) |
+| 8 | Complete checkout | 2, 3, 4 | **PASS** (E2E #8, COD) |
+| 9 | Execute a sandbox payment | 3 | **PASS** (E2E #9, test-mode wallet); live Khalti/eSewa sandbox **BLOCKED** (no credentials) |
+| 10 | Verify payment on the backend | 3 | **PASS** (E2E #10, signed test-mode webhook); live provider verification **BLOCKED** |
+| 11 | Verify order confirmation | 2, 4 | **PASS** (E2E #11) |
+| 12 | Verify customer order history | 2, 4 | **PASS** (E2E #12) |
+| 13 | Verify inventory reservation and final stock | 2, 3 | **PASS** (E2E #13: reservation held while pending, released on cancel) |
+| 14 | Login as CRM administrator | 1, 5 | **PASS** (E2E #14) |
+| 15 | Create a new product | 2, 5 | **PASS** (E2E #15) |
+| 16 | Upload product images | 2, 5 | **PASS** (E2E #16) |
+| 17 | Customize a product card | 2, 5 | **PASS** (E2E #17–19) |
+| 18 | Publish its configuration | 2, 5 | **PASS** (E2E #17–19: saved override is the published config) |
+| 19 | Confirm storefront reflects the change | 4, 5 | **PASS** (E2E #17–19: storefront card renders the saved border radius) |
+| 20 | Update inventory | 2, 5 | **PASS** (E2E #20: on-hand 5 → 7 + ledger entry) |
+| 21 | Change order status | 2, 5 | **PASS** (E2E #21: pending → confirmed, customer API agrees) |
+| 22 | Verify reports and dashboard values | 2, 5 | **PASS** (E2E #22: KPI matches `/crm/dashboard/`, charts + alerts render) |
+| 23 | Verify unauthorized users cannot access CRM | 1, 2, 5 | **PASS** (E2E #23: customer API 403, browser lands on CRM login with no sidebar) |
+| 24 | Verify payment failure, cancellation, duplicate callbacks | 3 | **PASS** (E2E #24: failed/cancelled server states, duplicate signed webhook idempotent, stock committed once); live provider sandbox **BLOCKED** |
+| 25 | Verify responsive layouts | 4, 5, 6 | **PASS** (E2E #25: 320/375/768/1024/1440, no horizontal overflow) |
 
 ---
 
 ## 4. Responsive testing report
 
-**Status: NOT RUN.** The storefront has responsive CSS media queries, and the login page was
-previously probed at 390×844 in an earlier session, but no systematic matrix has been executed
-for this audit. CRM does not exist. The matrix (320, 375, 768, 1024, 1280, 1440+) will be run
-with Playwright in Phase 6 and recorded here. Do not treat the UI as responsive-verified.
+**Status: PASS (executed).** Playwright E2E #25 checks widths **320, 375, 768, 1024 and 1440**
+(1280+ is covered by the 1440 desktop layout; the CRM sidebar breakpoint is 1024) on the
+storefront home, products and login pages and on the CRM login and dashboard. It asserts no
+horizontal page overflow (`scrollWidth <= innerWidth + 1`) after web fonts load, and that the
+storefront mobile menu toggle / CRM drawer button appear below their breakpoints.
+
+Fixes made from these checks: hero grid tracks now use `minmax(0, 1fr)` (min-content was forcing
+316px+ inside a 288px container), header search bar/input can shrink, Material Symbols is loaded
+in the CRM, and long dashboard alert text wraps instead of pushing a "Stock" link off-screen.
 
 ---
 
@@ -359,12 +389,12 @@ with Playwright in Phase 6 and recorded here. Do not treat the UI as responsive-
 
 | Area | Status | Notes |
 |---|---|---|
-| Component tests | BLOCKED | No JS test runner / package.json exists |
-| API client tests | BLOCKED | No test runner; `api.js` route mismatches discovered by manual probes |
-| Form validation tests | NOT RUN | Validators exist in `utils.js` (tested only indirectly via login browser probe) |
-| Cart interaction tests | NOT RUN | localStorage-only |
-| Product card config tests | BLOCKED | Feature does not exist |
-| Loading/error state tests | NOT RUN | — |
+| Component tests | NOT RUN | No component/unit runner (Vitest etc.) is set up; Playwright E2E covers user flows |
+| API client / E2E flows | **PASS** | 27 Playwright tests: `frontend/crm/e2e/{storefront,crm,payments,responsive}.spec.ts` |
+| Form validation tests | **PARTIAL** | Gmail-only registration + Nepali phone validation are enforced client- and server-side; the E2E suite exercises valid paths, not every invalid-input branch |
+| Cart interaction tests | **PASS** | E2E #5–#7 (add, quantity change, remove) against the server cart |
+| Product card config tests | **PASS** | E2E #17–#19 (CRM customize/save → storefront renders) + backend `card_config` tests |
+| Loading/error state tests | **PARTIAL** | Error/empty states render in normal flows and were scanned by axe; injected failure scenarios are not systematically E2E-tested |
 
 ---
 
@@ -407,21 +437,40 @@ with Playwright in Phase 6 and recorded here. Do not treat the UI as responsive-
 
 ---
 
-## 8. Next QA actions (Phase 6)
+## 8. Next QA actions (Phase 7)
 
-Phase 5 items completed and executed: React + TypeScript + Vite CRM scaffolded in
-`frontend/crm/` with all 12 modules, production build to `frontend/admin/` clean, backend
-277/277 passing, Chrome CDP browser probes 16/16 PASS (one real sidebar role bug found via the
-seeded superuser, fixed with an `is_superuser` profile field, and re-verified). See the Phase 5
-verification table above.
+Phase 6 items completed and executed: Playwright + Chromium installed; 27 E2E tests covering
+matrix 1–25 plus security and accessibility all passing in an isolated seeded test-mode backend;
+responsive matrix 320–1440 clean; axe WCAG A/AA clean on the verified pages; targeted security
+review and deploy check (2 accepted HSTS opt-in warnings); endpoint timings and query audit;
+CRM production build + 161 static files collected. Backend suite: 277/277 passing. See the
+Phase 6 verification table and section 3 above.
 
 Next:
-1. Phase 6: install Playwright + Chromium and execute E2E tests 1–25 (storefront + CRM),
-   responsive matrix 320–1440, accessibility pass, security review and performance checks.
+1. Phase 7: final README, API docs, environment/deployment guide and operations runbook; final
+   QA summary and completion report.
 2. Obtain Khalti/eSewa sandbox credentials and execute live sandbox E2E (initiate, callback,
    reconcile, refund) and record results here.
-3. Phase 5/6: scaffold React CRM (`frontend/crm` → `frontend/admin`), add npm workspace +
-   Playwright/Chromium, execute E2E tests 1–25 and responsive/accessibility checks.
-4. Obtain live PostgreSQL instance and add a concurrency test for stock reservations/callbacks.
-5. Generate machine-readable OpenAPI schema (or document as explicit non-requirement).
-6. Re-run full suite after each phase and update this report with actual outputs.
+3. Obtain a live PostgreSQL instance and add a concurrency test for stock reservations/callbacks.
+4. Generate a machine-readable OpenAPI schema (or document it as an explicit non-requirement).
+5. Optional frontend hardening: code-split the CRM bundle and set up component/unit tests.
+
+---
+
+## 9. Final status summary
+
+| Area | Result |
+|---|---|
+| Backend test suite | **277/277 PASS** (`manage.py test store`, 225.5s) |
+| Playwright E2E (matrix 1–25 + security + a11y) | **27/27 PASS** (`frontend/crm`, isolated test-mode backend) |
+| Responsive matrix 320–1440 | **PASS** (storefront + CRM) |
+| Accessibility (axe WCAG A/AA) | **PASS** on verified storefront + CRM pages (no serious/critical) |
+| Production build | CRM build clean; `frontend/admin/` committed; `collectstatic` 161 files |
+| Deployment check | Clean except HSTS subdomain/preload, intentionally opt-in |
+| CRM browser routes | All 12 modules render; full browser sweep 16/16 PASS |
+
+**Remaining blockers / honest limits**
+- Live Khalti/eSewa sandbox E2E: **BLOCKED** on merchant credentials (test-mode E2E is PASS).
+- No live PostgreSQL concurrency test (SQLite in this environment).
+- No external penetration test or manual screen-reader/keyboard audit recorded.
+- No machine-readable OpenAPI schema; CRM JS bundle is not code-split.

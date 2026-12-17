@@ -1,6 +1,6 @@
 # Smart Hardware System — Implementation Checklist
 
-**Last updated:** 2026-12-17 (Phase 5 React CRM completed and browser-verified; Phase 3 live sandbox E2E still blocked on credentials; Phase 6 next)
+**Last updated:** 2026-12-17 (Phase 6 QA/security/accessibility/E2E completed; Phase 3 live sandbox E2E still blocked on credentials; Phase 7 next)
 **Legend:** `[x]` DONE · `[~]` PARTIAL · `[ ]` TODO · `[!]` BLOCKED
 A `[x]` is only set when implementation **and** its test/verification actually executed and passed.
 Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** later.
@@ -191,24 +191,24 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 
 ## Phase 6 — QA, security, performance
 
-- [ ] **P0** Playwright E2E suite — tests 1–25 from brief (see `QA_REPORT.md` matrix)
-- [ ] **P0** Dedicated test DB + payment test-mode provider; no live keys/accounts
-- [ ] **P0** Security review: IDOR, XSS, CSRF, SQLi, upload validation, rate limits, headers, CORS, secrets scan
-- [ ] **P0** Performance: `select_related`/`prefetch_related`, indexes, pagination everywhere, image lazy-load/optimization
-- [ ] **P0** Responsive matrix screenshots/checks at 320/375/768/1024/1280/1440+
-- [ ] **P0** Accessibility: keyboard nav, focus indicators, contrast, semantic HTML
-- [ ] **P0** Production build succeeds (CRM build + Django collectstatic/check --deploy)
-- [ ] **P0** Full test run recorded in `QA_REPORT.md` with honest PASS/FAIL/BLOCKED
+- [x] **P0** Playwright E2E suite — tests 1–25 from brief (see `QA_REPORT.md` matrix) — `frontend/crm/e2e/*.spec.ts`; `npm run test:e2e` → **27 passed** (matrix 1–25 + security + a11y). Tests 9/10/24 use the signed test-mode provider; live Khalti/eSewa sandbox remains BLOCKED on credentials.
+- [x] **P0** Dedicated test DB + payment test-mode provider; no live keys/accounts — Playwright `webServer` boots an isolated backend on :8001 with a fresh seeded SQLite DB and `PAYMENTS_TEST_MODE=True`; the dev server/data on :8000 is untouched.
+- [x] **P0** Security review: IDOR, XSS, CSRF, SQLi, upload validation, rate limits, headers, CORS, secrets scan — executed targeted checks: public API no `cost_price`/supplier, customer CRM 403, duplicate signed webhook idempotent + stock once, stored-XSS name escaped (no execution), no real provider secrets tracked; `check --deploy` has only the 2 intentionally opt-in HSTS warnings. IDOR/CSRF/upload/throttle are covered by the 277-test backend suite. No external pentest.
+- [~] **P0** Performance: `select_related`/`prefetch_related`, indexes, pagination everywhere, image lazy-load/optimization — audited/timed: key endpoints 4–17 ms locally, 51 select_related/prefetch usages, DRF pagination on list endpoints, list images lazy-loaded. CRM ships as one ~915 kB chunk (250 kB gzip) and image optimisation/CDN work remains Phase 7.
+- [x] **P0** Responsive matrix screenshots/checks at 320/375/768/1024/1280/1440+ — Playwright #25 at 320/375/768/1024/1440 (1440 covers 1280+), no horizontal overflow; fixed hero-grid min-content, header search, CRM icon font and a long-alert wrap bug. Automated screenshots on failure only.
+- [~] **P0** Accessibility: keyboard nav, focus indicators, contrast, semantic HTML — axe-core WCAG 2 A/AA: zero serious/critical on storefront home/products/login and CRM login/dashboard/products (full module ad-hoc scan clean); contrast fixes applied, `:focus-visible` outline added, semantic landmarks/labels in place. Manual keyboard-only and screen-reader passes were not executed.
+- [x] **P0** Production build succeeds (CRM build + Django collectstatic/check --deploy) — CRM `npm run build` clean → `frontend/admin/`; Django check clean; 161 static files collected; `check --deploy` passes except the 2 documented HSTS opt-ins.
+- [x] **P0** Full test run recorded in `QA_REPORT.md` with honest PASS/FAIL/BLOCKED — backend `Ran 277 tests — OK` (225.5s); E2E 27/27; Phase 6 table + matrix statuses updated.
 
 ---
 
 ## Phase 7 — Documentation & deliverables
 
-- [ ] **P1** Update README (structure, run, credentials, env, API docs link)
-- [~] **P0** Update `docs/api-spec.md` to implemented contract (**Phase 1–2 contract done in Phase 2**); OpenAPI schema still TODO
-- [ ] **P0** Environment configuration guide; migration/backup/runbook
-- [ ] **P0** Production deployment checklist (DEBUG off, secrets, Postgres, static/media, HTTPS, allowed hosts, CORS, logging, backups)
-- [ ] **P0** Final architecture overview, test results, security findings, blockers in `QA_REPORT.md`
+- [x] **P1** Update README (structure, run, credentials, env, API docs link) — rewritten for the final system: highlights, stack, structure, quick start, seeded credentials, CRM dev/build, configuration table, testing, roles, production checklist, honest limitations.
+- [~] **P0** Update `docs/api-spec.md` to implemented contract (**Phase 1–2 contract done in Phase 2**); OpenAPI schema still TODO — contract includes Phase 3–5 endpoints; no machine-readable OpenAPI schema generated.
+- [x] **P0** Environment configuration guide; migration/backup/runbook — `backend/.env.example` + README table; `docs/operations-runbook.md` (deploy, SQLite/PostgreSQL backup/restore, expire payments, reconciliation, monitoring, incidents, rollback).
+- [x] **P0** Production deployment checklist (DEBUG off, secrets, Postgres, static/media, HTTPS, allowed hosts, CORS, logging, backups) — README checklist + runbook; production settings enable SSL redirect/secure cookies/HSTS when `ENVIRONMENT=production`; `check --deploy` clean except the 2 opt-in HSTS warnings; `collectstatic` 161 files.
+- [x] **P0** Final architecture overview, test results, security findings, blockers in `QA_REPORT.md` — Phase 4/5/6 verification tables, E2E matrix PASS, security findings, and a final status summary (section 9).
 
 ---
 

@@ -1,14 +1,30 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand: #f26a1b;
-  --color-brand-dark: #d9550d;
+  --color-brand: #c2410c;
+  --color-brand-dark: #9a3412;
   --color-ink: #1b1c1a;
   --color-charcoal: #23272b;
   --color-surface: #f6f7f8;
   --color-line: #e4e7eb;
   --font-sans: "Inter", ui-sans-system, system-ui, sans-serif;
   --font-display: "Plus Jakarta Sans", "Inter", ui-sans-system, sans-serif;
+}
+
+.material-symbols-outlined {
+  font-family: "Material Symbols Outlined";
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  font-feature-settings: "liga";
+  -webkit-font-smoothing: antialiased;
 }
 
 html {
@@ -34,4 +50,17 @@ body {
 input[type="color"] {
   padding: 2px;
   height: 2.5rem;
+}
+
+/* WCAG AA: secondary text inside the light workspace (main/header) needs a
+   darker tone than Tailwind's neutral-400/500. The dark sidebar keeps the
+   lighter values, so scope the overrides instead of changing the palette. */
+main .text-neutral-400,
+header .text-neutral-400 {
+  color: #5b6672;
+}
+
+main .text-neutral-500,
+header .text-neutral-500 {
+  color: #4b5563;
 }

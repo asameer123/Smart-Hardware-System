@@ -2,7 +2,7 @@
 
 **Document owner:** Engineering
 **Date:** 2026-12-17
-**Status:** Phases 0–5 complete (Phase 5 React CRM browser-verified 2026-12-17); Phase 6 (QA/security/performance) next. Phase 3 live sandbox E2E remains BLOCKED on merchant credentials
+**Status:** Phases 0–6 complete (Phase 6 Playwright E2E 27/27, responsive + axe accessibility verified 2026-12-17); Phase 7 (documentation & production readiness) next. Phase 3 live sandbox E2E remains BLOCKED on merchant credentials
 **Companion docs:** [IMPLEMENTATION_CHECKLIST.md](IMPLEMENTATION_CHECKLIST.md) · [QA_REPORT.md](QA_REPORT.md) · [README.md](README.md) · [docs/api-spec.md](docs/api-spec.md)
 
 ---
@@ -414,11 +414,24 @@ on `/auth/me/` and mirroring the backend bypass in the CRM. Details:
   storefront.
 
 ### Phase 6 — QA, security & performance hardening
+**Status: COMPLETE (2026-12-17).** Playwright + Chromium installed; 27 E2E tests PASS covering
+matrix 1–25 plus security and accessibility, against an isolated seeded test-mode backend.
+Responsive matrix 320–1440 clean; axe WCAG A/AA clean on verified storefront + CRM pages;
+targeted security review (no public cost/supplier leak, CRM 403, duplicate webhook idempotency,
+stored-XSS escaping, deploy check with 2 accepted HSTS opt-ins); endpoint timings 4–17 ms and a
+query/pagination audit; backend 277/277. Honest gaps: live Khalti/eSewa sandbox E2E BLOCKED
+(no credentials), no PostgreSQL concurrency test, no manual keyboard/screen-reader pass, CRM
+bundle not code-split. Details: `QA_REPORT.md` Phase 6 table + section 3.
 - Full test pyramid; Playwright tests 1–25; responsive matrix 320–1440; accessibility pass.
 - Security review (IDOR, XSS, CSRF, uploads, rate limits, headers, secret scan); query audit.
 - Exit: all acceptance criteria PASS; `QA_REPORT.md` complete; remaining blockers listed.
 
 ### Phase 7 — Documentation & production readiness
+**Status: COMPLETE (documentation deliverable).** README rewritten, `docs/operations-runbook.md`
+added (deploy, backup/restore, payment ops, monitoring, incidents), production checklist and
+security hardening documented, QA final summary added. OpenAPI schema remains the one
+undelivered documentation item (documented as a limitation), and live Khalti/eSewa sandbox E2E
+remains blocked on credentials.
 - Final README, API docs, env guide, migration/backup/runbook, Docker/prod checklist.
 - Exit: documented deploy steps; production build succeeds; no critical security findings.
 

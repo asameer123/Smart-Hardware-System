@@ -38,7 +38,7 @@ export default function LoginPage() {
           <div className="mb-8 text-center sm:text-left">
             <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-brand font-display text-lg font-extrabold text-white">SH</div>
             <h1 className="font-display text-3xl font-extrabold text-ink">Smart Hardware CRM</h1>
-            <p className="mt-1 text-sm text-neutral-500">Sign in with your staff account to manage products, orders, inventory and payments.</p>
+            <p className="mt-1 text-sm text-neutral-600">Sign in with your staff account to manage products, orders, inventory and payments.</p>
           </div>
 
           <form onSubmit={onSubmit} className="rounded-2xl border border-line bg-white p-6 shadow-sm" noValidate>
@@ -66,7 +66,7 @@ export default function LoginPage() {
             <Btn type="submit" disabled={submitting} className="mt-5 w-full py-2.5">
               {submitting ? 'Signing in…' : 'Sign in'}
             </Btn>
-            <p className="mt-4 text-center text-xs text-neutral-400">
+            <p className="mt-4 text-center text-xs text-neutral-500">
               Customer accounts cannot access the CRM. Contact an administrator if you need staff access.
             </p>
           </form>
@@ -74,7 +74,7 @@ export default function LoginPage() {
       </div>
       <aside className="hidden w-[38%] flex-col justify-between bg-charcoal p-10 text-white lg:flex" aria-hidden="true">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand">Smart Hardware</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-orange-300">Smart Hardware</p>
           <h2 className="mt-4 font-display text-4xl font-extrabold leading-tight">Run the whole store<br />from one workspace.</h2>
           <ul className="mt-8 space-y-3 text-sm text-neutral-300">
             {['Live sales, stock and payment controls', 'Product Card Designer with instant preview', 'Role-based access for every team', 'Server-verified Khalti, eSewa, bank and COD payments'].map((t) => (
@@ -84,7 +84,7 @@ export default function LoginPage() {
             ))}
           </ul>
         </div>
-        <p className="text-xs text-neutral-500">Internal tool — authorized staff only.</p>
+        <p className="text-xs text-neutral-400">Internal tool — authorized staff only.</p>
       </aside>
     </div>
   );
