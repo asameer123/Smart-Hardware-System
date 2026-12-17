@@ -1,7 +1,7 @@
 # Smart Hardware System — QA Report
 
 **Report date:** 2026-12-17
-**Scope:** Baseline (Phase 0) verification of the current repository
+**Scope:** Baseline (Phase 0), Phase 1 and Phase 2 verification of the backend and repository
 **Status legend:** PASS = executed and succeeded · FAIL = executed and failed · BLOCKED = could not execute (dependency/feature missing) · NOT RUN = not yet attempted
 
 > Only executed checks are marked PASS/FAIL. Planned E2E and payment tests are listed as
@@ -130,16 +130,69 @@ auth fixes (register/login/me/logout/refresh rotation/blacklist), role-based per
 - PostgreSQL connection was not exercised live (no server); only URL parsing is unit-tested.
 - Locking is tested sequentially on SQLite; a true multi-thread/PostgreSQL concurrency test is still required.
 
+### 2.6 Phase 2 verification results (executed 2026-12-17)
+
+**Scope delivered:** Public Phase 2 endpoints (reviews, wishlist, coupon validation, storefront
+content, order quote, HTML invoices, product filters incl. `min_rating` + category descendants,
+real category product counts), full role-protected CRM API at `/api/v1/crm/` (all 12 modules:
+dashboard/analytics, products + variants + images + CSV, categories/brands, inventory +
+warehouses + transfers, suppliers/purchasing + goods receipts + supplier payments, orders +
+returns + refunds, customers, marketing coupons/promotions/banners, finance payments/refunds/
+expenses/summary, website CMS, settings/shipping zones/notification templates/staff/audit logs,
+product card designer), migration `store.0005_orderitem_unit_cost_expense` (`OrderItem.unit_cost`
+snapshot + `Expense`), report aggregate service, audit service, upload validation service,
+`docs/api-spec.md` rewritten to the implemented Phase 1–2 contract.
+
+| # | Check | Command | Result | Status |
+|---|---|---|---|---|
+| P2-1 | Django system check | `./venv/bin/python manage.py check` | `System check identified no issues (0 silenced).` | **PASS** |
+| P2-2 | Migration drift | `./venv/bin/python manage.py makemigrations --check --dry-run` | `No changes detected` | **PASS** |
+| P2-3 | Dev DB migration state | `manage.py showmigrations store` | `0001`–`0005` all `[X]` (0005 = `0005_orderitem_unit_cost_expense`) | **PASS** |
+| P2-4 | Full backend test suite | `./venv/bin/python manage.py test store` | `Ran 209 tests in 126.327s — OK` | **PASS** |
+| P2-5 | Live read probes (dev server, seeded DB, admin token) | Python `urllib` probe script (40 checks: login, public storefront/products/categories, 33 CRM GET endpoints, 2 CSV exports) | 39/40 asserted PASS; remaining check was a probe assertion-shape mistake — `/api/v1/categories/` returns 200 as a plain list by design (confirmed with `curl`) | **PASS** (effective 40/40) |
+
+**Phase 2 test files executed (81 new tests, all passing):**
+
+| File | Tests | Coverage highlights |
+|---|---|---|
+| `store/tests/test_public_phase2.py` | 13 | Reviews create/list/update/aggregate recompute; wishlist add/idempotent/remove/isolation; coupon validate without consuming usage; storefront content/no-secret-leak; order quote math; invoice HTML escaping + ownership; `min_rating` and category-descendant filters; query-count checks |
+| `store/tests/test_crm_access.py` | 11 | 36-endpoint × 7-staff-role read matrix + write denials; anonymous 401, customer 403, deactivated staff token 401; cost-price hiding for support/sales-manager; owner-protection/self-modification guards; audit-log read restrictions |
+| `store/tests/test_crm_products.py` | 16 | CRM product CRUD, validation, archive/restore, duplicate, `initial_stock` ledger, images upload/validation/primary/reorder/delete, variants, CSV import/export + row errors, product N+1 query count, category tree/cycles/delete guards, brand CRUD/delete guard |
+| `store/tests/test_crm_inventory_purchasing.py` | 10 | Inventory list/detail with reserved/available annotations + filters, adjust/ledger/insufficient-stock, low-stock, valuation, warehouses, transfers complete/cancel/delete rules, suppliers, purchase orders CRUD/receive partial+full/over-receive guard/cancel/delete rules, supplier payments, inventory/PO query-count checks |
+| `store/tests/test_crm_orders_customers.py` | 12 | CRM order list filters/search/detail/notes/status state machine + COD capture/invalid transitions/cancel, returns approve/reject/receive/refund full+partial flows, customer list stats/segment/contractor, customer detail patch, orders/notes/activity, CSV export, CRM order/customer query counts |
+| `store/tests/test_crm_finance_marketing_cms.py` | 19 | Finance summary math, payments filters/detail, expense CRUD+summary effect, refund validation/partial/full/fail lifecycle + order/payment sync, coupon/promotion CRUD+validation, banner CRUD/upload/live storefront, featured/best-seller public filters, CMS get/patch/category order, settings get/patch/effects on new orders, settings role restrictions, shipping zone CRUD, notification template CRUD, card-settings presets/validation/default switching/publish, product card-config + resolution order, review moderation rating recompute, dashboard aggregates (profit from `unit_cost` snapshot, trend, best sellers, alerts, low stock), analytics summary/sales intervals+validation/top-products, inventory health report + slow movers |
+
+**Bugs found by executed Phase 2 tests and fixed:**
+1. `StaffSerializer` duplicate email produced a 500/misvalidation — manual case-insensitive uniqueness check added.
+2. `CRMBrandSerializer` rejected omitted slug — slug now optional/auto-generated.
+3. Product duplicate crashed on duplicate blank `barcode` / duplicated image — cleared barcode and copied image URL safely.
+4. N+1 queries in CRM product list (reserved stock) and public category tree (grandchildren) — annotated/prefetched, covered by query-count tests.
+5. Full return refund left order status unchanged — now transitions `delivered/shipped → returned → refunded` with history entries; CRM refund completion applies the same rule.
+6. Multipart upload POSTs dropped model default `is_active=true` for banners/categories/brands (DRF HTML boolean semantics) — explicit serializer default `True`, regression-tested.
+7. Finance summary double-counted refunds (refunded payments dropped out of `collected` while still in `refunds_total`) — `collected` now includes `refunded` payments so `net_cash = collected − refunds − expenses`.
+8. Product `card_override` stored the full default-merged config — now stores only whitelisted overridden keys (empty object clears).
+
+**Honest gaps/blockers after Phase 2:**
+- **Not executed — OpenAPI schema:** `docs/api-spec.md` is accurate, but no machine-readable OpenAPI/`drf-spectacular` schema exists.
+- **Not executed — live PostgreSQL / true concurrency:** all 209 tests ran on SQLite; row locks are tested sequentially only.
+- **Blocked — payment providers:** no Khalti/eSewa credentials or provider integration yet (Phase 3 test-mode provider planned).
+- **Blocked — Playwright/E2E 1–25:** no `package.json`/Playwright; storefront remains mock/localStorage (Phase 4) and CRM UI does not exist (Phase 5).
+- **Not executed — frontend unit tests:** no JS test runner installed.
+- Live probes were read-only against the dev DB (no destructive write probes on dev data); write paths are covered by the automated suite on isolated test databases.
+- Staff-role `Group` sync is not implemented (role field is the source of truth); password reset, customer address CRUD, email delivery and CSV edge fuzzing remain future work.
+
 ---
 
 ## 3. End-to-end test matrix (brief §11, tests 1–25)
 
 **Overall status: NOT RUN / BLOCKED.** Playwright is not installed, the storefront is not wired
-to the backend, CRM does not exist, and payment providers are not implemented. These must be
-executed and recorded in later phases before the related acceptance criteria can be PASS.
-Phase 1 delivered backend models/services and passing backend API tests for some prerequisites
-(e.g. stock reservation, image model, card-config schema), but none of these end-to-end browser
-flows have been executed, so the matrix below is unchanged.
+to the backend, the React CRM UI does not exist, and payment providers are not implemented.
+These must be executed and recorded in later phases before the related acceptance criteria can be
+PASS. Phases 1–2 delivered backend models/services/APIs and passing backend API tests for the
+prerequisites (stock reservation, image upload endpoint, card-config API + resolution, CRM
+permissions, inventory/order/analytics endpoints), but **none of these end-to-end browser flows
+have been executed**. The matrix below is unchanged in status; notes show which *backend*
+prerequisite now exists.
 
 | # | E2E Test | Phase required | Status |
 |---|---|---|---|
@@ -156,17 +209,17 @@ flows have been executed, so the matrix below is unchanged.
 | 11 | Verify order confirmation | 2, 4 | NOT RUN |
 | 12 | Verify customer order history | 2, 4 | NOT RUN |
 | 13 | Verify inventory reservation and final stock | 2, 3 | NOT RUN |
-| 14 | Login as CRM administrator | 1, 5 | **BLOCKED** (no CRM, no staff roles) |
-| 15 | Create a new product | 2, 5 | **BLOCKED** (no CRM API/UI) |
-| 16 | Upload product images | 2, 5 | **BLOCKED** (no image model/upload) |
-| 17 | Customize a product card | 2, 5 | **BLOCKED** (no card config model/UI) |
-| 18 | Publish its configuration | 2, 5 | **BLOCKED** |
-| 19 | Confirm storefront reflects the change | 4, 5 | **BLOCKED** |
-| 20 | Update inventory | 2, 5 | **BLOCKED** (no inventory ledger API/UI) |
-| 21 | Change order status | 2, 5 | **BLOCKED** (no CRM status endpoint) |
-| 22 | Verify reports and dashboard values | 2, 5 | **BLOCKED** (no analytics endpoints) |
-| 23 | Verify unauthorized users cannot access CRM | 1, 2, 5 | **BLOCKED** (no CRM permissions) |
-| 24 | Verify payment failure, cancellation, duplicate callbacks | 3 | **BLOCKED** (no payment architecture) |
+| 14 | Login as CRM administrator | 1, 5 | **BLOCKED** (staff auth/roles API exists; CRM UI not built) |
+| 15 | Create a new product | 2, 5 | **BLOCKED** (CRM product API tested; CRM UI not built) |
+| 16 | Upload product images | 2, 5 | **BLOCKED** (upload API validated & tested; CRM UI not built) |
+| 17 | Customize a product card | 2, 5 | **BLOCKED** (card-settings/card-config API tested; CRM UI not built) |
+| 18 | Publish its configuration | 2, 5 | **BLOCKED** (publish API tested; CRM UI not built) |
+| 19 | Confirm storefront reflects the change | 4, 5 | **BLOCKED** (public detail resolves `card_config` in API tests; storefront still mock, CRM UI not built) |
+| 20 | Update inventory | 2, 5 | **BLOCKED** (inventory adjust/ledger API tested; CRM UI not built) |
+| 21 | Change order status | 2, 5 | **BLOCKED** (status transition API tested; CRM UI not built) |
+| 22 | Verify reports and dashboard values | 2, 5 | **BLOCKED** (dashboard/analytics APIs tested with real aggregates; CRM UI not built) |
+| 23 | Verify unauthorized users cannot access CRM | 1, 2, 5 | **BLOCKED** (36-endpoint × role matrix API tests pass; browser-level check needs CRM UI) |
+| 24 | Verify payment failure, cancellation, duplicate callbacks | 3 | **BLOCKED** (no payment provider architecture yet) |
 | 25 | Verify responsive layouts | 4, 5, 6 | NOT RUN |
 
 ---
@@ -206,7 +259,11 @@ with Playwright in Phase 6 and recorded here. Do not treat the UI as responsive-
 | SEC-07 | Medium | `DEBUG` defaults to `True`; SQLite hardcoded in settings | Phase 1: `DEBUG` defaults to `False` when unset; `DATABASE_URL` env-driven (SQLite fallback) | **FIXED** |
 | SEC-08 | Medium | Client `NotificationViewSet` is a writable ModelViewSet (customers can create/delete) | Phase 1: read-only with `read/` + `mark_all_read/`; test `test_notifications_read_only` asserts DELETE → 405 | **FIXED** |
 | SEC-09 | Low | `cart.html` was viewable logged out (fixed Phase 0) | `cart.html` | FIXED |
-| SEC-10 | Low | No audit log, no structured logging | Phase 1: LOGGING configured; `AuditLog` model added; audit middleware/service still pending | **PARTIAL** |
+| SEC-10 | Low | No audit log, no structured logging | Phase 1: LOGGING configured; `AuditLog` model added. Phase 2: `AuditMixin` + explicit audit entries write field names only (no values) for CRM mutations (staff, products, categories, inventory adjust, transfers, POs, orders/status, returns, refunds, CMS, settings, card publish, review moderation) — tests assert entries; no global middleware and logging still not JSON-structured | **PARTIAL** |
+| SEC-15 | Medium | Multipart uploads could unintentionally create inactive banners/categories/brands (DRF omits-checkbox→False) | Fixed in Phase 2: explicit `default=True` serializers; regression-tested in banner create/public visibility test | **FIXED** |
+| SEC-16 | Info | CRM `cost_price` exposure to support/sales-manager roles | Phase 2: hidden in `CRMProductSerializer.to_representation` for `support` and `sales_manager`; tests + live CRM probe executed | **FIXED** |
+| SEC-17 | Info | Invoice HTML XSS via customer/product fields | Phase 2: `invoices.py` escapes all dynamic values with `django.utils.html.escape`; tested with `<script>` payloads; owner/staff scoping returns 404 cross-user | **FIXED** |
+| SEC-18 | Info | Payment credentials leakage via settings endpoint | Phase 2: `/crm/settings/` returns only boolean `*_configured` flags derived from env, never values; live probe + test assert keys/types | **FIXED** |
 | SEC-11 | Info | `.env`, `db.sqlite3`, `.logs/`, `venv/` correctly ignored and untracked | B6 | OK |
 | SEC-12 | Info | `SECRET_KEY` required from environment (no hardcoded default) | `settings.py:9-11` | OK |
 | SEC-13 | Info | `?next=` redirect restricted to same-site `*.html` destinations | `auth-guard.js:30-43`; earlier Chrome probes | OK |
@@ -224,11 +281,22 @@ with Playwright in Phase 6 and recorded here. Do not treat the UI as responsive-
 
 ---
 
-## 8. Next QA actions (Phase 2)
+## 8. Next QA actions (Phase 3)
 
-1. Build public + `/api/v1/crm/...` APIs and add endpoint-level role-matrix tests (customer/owner/each staff role/anonymous) for every CRM endpoint.
-2. Add query-count (N+1) tests on product/order/dashboard listings.
-3. Update `docs/api-spec.md` to the actual implemented contract (auth logout/me patch, brands, canonical cart routes, notifications, error envelope, product/order shapes).
-4. Add dashboard/report aggregate tests against real DB data.
-5. Phase 3: test-mode payment provider and callback/idempotency tests. Phase 5/6: add npm workspace for CRM + Playwright/Chromium.
+Phase 2 items completed and executed: endpoint-level role matrix (36 endpoints × 7 roles),
+N+1 query-count checks (CRM products/inventory/orders/customers, public detail/category tree),
+`docs/api-spec.md` rewritten, dashboard/analytics/finance aggregate tests against real DB data,
+209/209 backend tests passing.
+
+Next:
+1. Phase 3: `PaymentProvider` interface, Khalti + eSewa sandbox providers, COD/bank providers,
+   test-mode provider (`PAYMENTS_TEST_MODE`, never default-on), server-side verification,
+   webhook/callback idempotency + amount/order verification, expiry command, refund provider
+   hooks; tests for success/failure/cancel/duplicate callback/wrong amount/expiry/rollback.
+2. Generate machine-readable OpenAPI schema (or cancel as explicit non-requirement if not needed).
+3. Phase 4: migrate storefront off mock/localStorage to the real API, remove `USE_MOCK` from
+   production paths.
+4. Phase 5/6: scaffold React CRM (`frontend/crm` → `frontend/admin`), add npm workspace +
+   Playwright/Chromium, execute E2E tests 1–25 and responsive/accessibility checks.
+5. Obtain live PostgreSQL instance and add a concurrency test for stock reservations.
 6. Re-run full suite after each phase and update this report with actual outputs.

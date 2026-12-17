@@ -134,6 +134,54 @@ def release_order_reservations(order) -> None:
         release_reservation(reservation)
 
 
+def complete_transfer(transfer, user=None):
+    """Move stock between warehouses in the ledger.
+
+    Product.stock_quantity is the global on-hand quantity; a completed transfer
+    writes a paired ``transfer_out`` / ``transfer_in`` movement per item.
+    """
+    from ..models import StockTransfer, StockTransferItem
+
+    with transaction.atomic():
+        transfer = StockTransfer.objects.select_for_update().get(pk=transfer.pk)
+        if transfer.status != StockTransfer.Status.PENDING:
+            raise ServiceError('INVALID_STATUS', 'Only pending transfers can be completed.')
+        if transfer.from_warehouse_id == transfer.to_warehouse_id:
+            raise ServiceError('INVALID_TRANSFER', 'Source and destination warehouses must differ.')
+        items = list(StockTransferItem.objects.filter(transfer=transfer))
+        if not items:
+            raise ServiceError('INVALID_TRANSFER', 'Transfer has no items.')
+        for item in items:
+            if item.quantity < 1:
+                raise ServiceError('INVALID_QUANTITY', 'Transfer quantity must be at least 1.')
+            StockMovement.objects.create(
+                product=item.product, warehouse=transfer.from_warehouse,
+                movement_type=StockMovement.Type.TRANSFER_OUT, quantity=-item.quantity,
+                reference=f'TRANSFER:{transfer.pk}', note=transfer.note,
+                performed_by=user if getattr(user, 'is_authenticated', False) else None,
+            )
+            StockMovement.objects.create(
+                product=item.product, warehouse=transfer.to_warehouse,
+                movement_type=StockMovement.Type.TRANSFER_IN, quantity=item.quantity,
+                reference=f'TRANSFER:{transfer.pk}', note=transfer.note,
+                performed_by=user if getattr(user, 'is_authenticated', False) else None,
+            )
+        transfer.status = StockTransfer.Status.COMPLETED
+        transfer.save(update_fields=['status', 'updated_at'])
+        return transfer
+
+
+def cancel_transfer(transfer):
+    from ..models import StockTransfer
+    with transaction.atomic():
+        transfer = StockTransfer.objects.select_for_update().get(pk=transfer.pk)
+        if transfer.status != StockTransfer.Status.PENDING:
+            raise ServiceError('INVALID_STATUS', 'Only pending transfers can be cancelled.')
+        transfer.status = StockTransfer.Status.CANCELLED
+        transfer.save(update_fields=['status', 'updated_at'])
+        return transfer
+
+
 def adjust_stock(product_id, delta, movement_type=StockMovement.Type.ADJUSTMENT, user=None,
                  note='', reference='', warehouse=None) -> StockMovement:
     """Apply a signed stock change and write the ledger entry atomically."""

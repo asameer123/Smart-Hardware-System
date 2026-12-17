@@ -1,491 +1,318 @@
-# Smart Hardware Store — API Specification
+# Smart Hardware System — API Specification (v1)
 
-**Version:** 1.0
-**Base URL:** `/api/v1/`
-**Auth:** JWT Bearer Token (SimpleJWT)
-
----
-
-## Conventions
-
-### Auth
-All protected endpoints require header:
-```
-Authorization: Bearer <access_token>
-```
-
-### Pagination
-List endpoints accept `?page=` and `?page_size=` (default 20, max 100).
-
-Response shape:
-```json
-{
-  "count": 100,
-  "next": "http://...?page=2",
-  "previous": null,
-  "results": [...]
-}
-```
-
-### Error Format
-```json
-{
-  "error": {
-    "code": "VALIDATION_ERROR",
-    "message": "Human-readable message",
-    "fields": { "field_name": ["Error detail"] }
-  }
-}
-```
-
-### Standard HTTP Codes
-- `200` OK
-- `201` Created
-- `400` Bad Request (validation)
-- `401` Unauthorized
-- `403` Forbidden
-- `404` Not Found
-- `500` Server Error
+**Last updated:** 2026-12-17 (after Phase 2 — Backend APIs)
+**Implementation:** Django 4.2 · Django REST Framework 3.16 · SimpleJWT
+**Base URL:** `/api/v1`
+**Status:** This document describes the contract **as implemented and tested** (209 backend
+tests passing in Phase 2). Planned Phase 3 payment endpoints are marked *planned* and are
+not yet routed.
 
 ---
 
-## Auth Endpoints
+## 1. Conventions
 
-### POST /auth/register
-Register a new customer.
-
-**Request:**
-```json
-{
-  "name": "string",
-  "email": "string",
-  "phone": "string",
-  "password": "string",
-  "confirm_password": "string"
-}
-```
-
-**Response (201):**
-```json
-{
-  "user": {
-    "id": 1,
-    "name": "string",
-    "email": "string",
-    "phone": "string",
-    "role": "customer"
-  },
-  "access": "jwt_token",
-  "refresh": "jwt_token"
-}
-```
-
-### POST /auth/login
-**Request:**
-```json
-{
-  "email": "string",
-  "password": "string"
-}
-```
-
-**Response (200):**
-```json
-{
-  "user": { "id": 1, "name": "string", "email": "string", "role": "customer" },
-  "access": "jwt_token",
-  "refresh": "jwt_token"
-}
-```
-
-### POST /auth/refresh
-**Request:**
-```json
-{ "refresh": "jwt_token" }
-```
-
-**Response (200):**
-```json
-{ "access": "new_jwt_token" }
-```
-
-### GET /auth/me
-Returns current user profile.
-
-**Response (200):**
-```json
-{
-  "id": 1,
-  "name": "string",
-  "email": "string",
-  "phone": "string",
-  "role": "customer",
-  "addresses": []
-}
-```
+| Topic | Contract |
+|---|---|
+| Format | JSON (`Content-Type: application/json`), except file uploads (`multipart/form-data`), CSV exports (`text/csv`), and HTML invoices (`text/html`). |
+| Trailing slash | All collection and detail URLs end with `/`. Missing slash on `GET` redirects (APPEND_SLASH); non-GET requests must use the trailing slash. |
+| Auth | `Authorization: Bearer <access_token>` (SimpleJWT). Access tokens are short-lived; refresh rotates and blacklists the old refresh token. Deactivated users are rejected immediately. |
+| Error envelope | Every handled error is `{"error": {"code": "MACHINE_CODE", "message": "Human readable", "fields": {"field": ["..."]}}}` (`fields` only for validation errors). Codes include `VALIDATION_ERROR`, `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`, `THROTTLED`, `EMPTY_CART`, `INSUFFICIENT_STOCK`, `INVALID_STATUS`, `INVALID_IMAGE`, `FILE_REQUIRED`, `INVALID_CSV`, `CATEGORY_IN_USE`, `BRAND_IN_USE`, `CANNOT_MODIFY_SELF`, `REFUND_EXCEEDS`, `INVALID_DATE`, `INVALID_DATE_RANGE`, `INVALID_INTERVAL`, `INVALID_CARD_CONFIG`, etc. |
+| Pagination | DRF `PageNumberPagination` on list endpoints (`count`, `next`, `previous`, `results`). `page_size` query param supported (max 100). Public `/categories/` and `/brands/` return plain lists (no pagination). |
+| Throttling | `ScopedRateThrottle`: `auth` scope on login/register/refresh, `public` scope on catalog/storefront/reviews/shipping/coupon-validate. Returns `429` with `THROTTLED` envelope. |
+| Pricing/stock | Server-authoritative. `cost_price`, supplier contact and payment secrets are never returned in public responses. `OrderItem.unit_price` / `unit_cost` are snapshots taken at order creation. |
+| Money | Decimal strings with 2 decimal places (e.g. `"1230.00"`), currency NPR. |
+| Roles | `User.role` ∈ `customer`, `owner`, `store_admin`, `store_manager`, `product_manager`, `inventory_manager`, `sales_manager`, `support`, `accountant`. Superusers and `owner` bypass CRM role checks. |
 
 ---
 
-## Catalog Endpoints
+## 2. Health
 
-### GET /products
-Public product listing with search, filter, sort, pagination.
-
-**Query params:**
-- `search` — string
-- `category` — int (category ID)
-- `min_price` — decimal
-- `max_price` — decimal
-- `in_stock` — boolean
-- `sort` — `popular` | `price_asc` | `price_desc` | `newest`
-- `page` — int
-
-**Response (200):**
-```json
-{
-  "count": 100,
-  "next": "...",
-  "previous": null,
-  "results": [
-    {
-      "id": 1,
-      "sku": "BOS-500-DRL",
-      "name": "Bosch 500W Cordless Drill",
-      "description": "...",
-      "price": "8450.00",
-      "cost_price": "7200.00",
-      "category": { "id": 1, "name": "Tools" },
-      "supplier": { "id": 1, "name": "Bosch Nepal" },
-      "image": "/media/products/drill.jpg",
-      "is_active": true,
-      "stock": { "quantity": 14, "low_stock_threshold": 5, "status": "in_stock" },
-      "rating": 4.5,
-      "review_count": 23
-    }
-  ]
-}
-```
-
-### GET /products/{id}
-Public product detail.
-
-**Response (200):**
-```json
-{
-  "id": 1,
-  "sku": "BOS-500-DRL",
-  "name": "Bosch 500W Cordless Drill",
-  "description": "...",
-  "price": "8450.00",
-  "old_price": "9200.00",
-  "category": { "id": 1, "name": "Tools", "parent": null },
-  "supplier": { "id": 1, "name": "Bosch Nepal" },
-  "images": ["/media/products/drill-1.jpg", "..."],
-  "is_active": true,
-  "stock": { "quantity": 14, "low_stock_threshold": 5, "status": "in_stock" },
-  "rating": 4.5,
-  "review_count": 23,
-  "specifications": { "Voltage": "18V", "Chuck Size": "13mm" },
-  "related_products": [2, 3, 4, 5]
-}
-```
-
-### GET /categories
-**Response (200):**
-```json
-[
-  {
-    "id": 1,
-    "name": "Electrical",
-    "parent": null,
-    "product_count": 45,
-    "children": [
-      { "id": 2, "name": "Switches", "parent": 1, "product_count": 12 }
-    ]
-  }
-]
-```
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | `/health` | Public | `{"status": "healthy", "service": "smart-hardware-api"}` |
 
 ---
 
-## Cart Endpoints
+## 3. Authentication & profile
 
-### GET /cart
-Returns current user's cart.
-
-**Response (200):**
-```json
-{
-  "id": 1,
-  "items": [
-    {
-      "id": 1,
-      "product": { "id": 1, "name": "...", "sku": "...", "price": "8450.00", "image": "..." },
-      "quantity": 2,
-      "line_total": "16900.00"
-    }
-  ],
-  "subtotal": "16900.00",
-  "item_count": 2
-}
-```
-
-### POST /cart/items
-**Request:**
-```json
-{ "product_id": 1, "quantity": 2 }
-```
-
-**Response (201):** Updated cart (same shape as GET /cart)
-
-### PATCH /cart/items/{id}
-**Request:**
-```json
-{ "quantity": 3 }
-```
-
-**Response (200):** Updated cart
-
-### DELETE /cart/items/{id}
-**Response (204):** No content
+| Method | Path | Auth | Body / Notes |
+|---|---|---|---|
+| POST | `/api/v1/auth/register/` | Public | `{name, email, phone, password, [password_confirm], [address], [city]}`. Customer registration requires a Gmail/Google address (`@gmail.com` / `@googlemail.com`) and a Nepali mobile number (`98xxxxxxxx` or `+97798xxxxxxxx`, normalized). Creates `CustomerProfile` + activity. Staff emails are created by the Owner via CRM and are not restricted. Returns `201 {user, access, refresh}`. |
+| POST | `/api/v1/auth/login/` | Public | `{email, password}` → `200 {access, refresh, user}`. |
+| POST | `/api/v1/auth/refresh/` | Public | `{refresh}` → rotated `{access, refresh}`; old refresh blacklisted. |
+| POST | `/api/v1/auth/logout/` | Bearer | `{refresh}` → `205`; blacklists refresh token. |
+| GET | `/api/v1/auth/me/` | Bearer | Current user profile incl. `role`, `name`, `phone`, addresses. Anonymous → `401`. |
+| PATCH | `/api/v1/auth/me/` | Bearer | Update own profile (`name`, `phone`, `address`, `city`, etc.). Phone validated as Nepali. |
 
 ---
 
-## Order Endpoints
+## 4. Public storefront API
 
-### POST /orders (Checkout)
-Creates order from cart. Validates stock, locks rows, decrements inventory.
+### 4.1 Catalogue
 
-**Request:**
-```json
-{
-  "shipping_address": {
-    "full_name": "string",
-    "phone": "string",
-    "address": "string",
-    "city": "string",
-    "landmark": "string",
-    "notes": "string"
-  },
-  "payment_method": "cod"
-}
-```
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/v1/products/` | Active products. Query params: `search` (name, sku, short description, category, brand), `category` (includes direct child categories), `brand`, `min_price`, `max_price`, `min_rating`, `in_stock=true`, `is_featured`, `is_bestseller`, `ordering` (`price`, `rating`, `review_count`, `created_at`, `name`; prefix `-` to reverse), `page`, `page_size`. Returns summaries with `selling_price`, `discount_percent`, `available_stock`, `stock_status`, `card_config`? (card config is resolved on detail). No `cost_price`/supplier data. |
+| GET | `/api/v1/products/{id}/` | Detail: images, variants, specifications, related products, approved `reviews`, `available_stock`, resolved `card_config` (defaults → published global preset → `card_override` → published per-product preset). |
+| GET | `/api/v1/categories/` | Plain list of active root categories with nested active `children` (2 levels prefetched) and real `product_count` (active products, annotated — no N+1). |
+| GET | `/api/v1/categories/{id}/` | Single category. |
+| GET | `/api/v1/brands/` | Plain list of active brands. |
+| GET | `/api/v1/brands/{id}/` | Single brand. |
+| GET | `/api/v1/products/{product_id}/reviews/` | `200 {count, results:[{id, rating, title, comment, user_name, created_at}]}` — approved reviews only. |
+| POST | `/api/v1/products/{product_id}/reviews/` | Bearer. `{rating: 1..5, [title], [comment]}`. Creates or updates the caller's review (one per product/user) and recalculates `Product.rating` / `review_count` from approved reviews. `201` created / `200` updated. Reviews are auto-approved and can be hidden via CRM moderation. |
 
-**Response (201):**
-```json
-{
-  "id": 1,
-  "order_number": "SH-10482",
-  "status": "pending",
-  "items": [...],
-  "subtotal": "16900.00",
-  "delivery_fee": "200.00",
-  "tax": "0.00",
-  "total": "17100.00",
-  "payment": { "method": "cod", "status": "pending" },
-  "shipping_address": { ... },
-  "created_at": "2026-10-05T10:30:00Z"
-}
-```
+### 4.2 Wishlist (auth required)
 
-### GET /orders
-Customer's own orders.
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/v1/wishlist/` | Paginated wishlist for the caller; each item includes a public product summary. |
+| POST | `/api/v1/wishlist/` | `{product_id}`. Idempotent: `201` when added, `200` if already present; `404` for unknown/inactive product; `400` invalid id. |
+| DELETE | `/api/v1/wishlist/item/{product_id}/` | `204` removed; `404 ITEM_NOT_FOUND` if not in wishlist. |
 
-**Response (200):** Paginated list of orders (summary shape)
+### 4.3 Cart (auth required)
 
-### GET /orders/{id}
-Order detail with items, status timeline, payment info.
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/v1/cart/` | Server cart with merged items, DB prices, `subtotal`, `item_count`, available stock checks. |
+| POST | `/api/v1/cart/items/` | `{product_id, quantity}` (strict integer). Validates active product + available stock; merges quantity. |
+| PATCH | `/api/v1/cart/items/{product_id}/` | `{quantity}`; quantity `0` removes the item. |
+| DELETE | `/api/v1/cart/items/{product_id}/` | Remove line. |
+| POST | `/api/v1/cart/clear/` | Empty cart. |
 
-**Response (200):**
-```json
-{
-  "id": 1,
-  "order_number": "SH-10482",
-  "status": "confirmed",
-  "items": [...],
-  "subtotal": "16900.00",
-  "delivery_fee": "200.00",
-  "total": "17100.00",
-  "payment": { "method": "cod", "status": "pending" },
-  "shipping_address": { ... },
-  "status_history": [
-    { "status": "pending", "timestamp": "2026-10-05T10:30:00Z" },
-    { "status": "confirmed", "timestamp": "2026-10-05T11:00:00Z" }
-  ],
-  "created_at": "2026-10-05T10:30:00Z"
-}
-```
+### 4.4 Shipping
 
----
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/v1/shipping/` | List shipping zones (`name`, `description`, `base_fee`, `per_kg_fee`, `free_above`). |
+| POST | `/api/v1/shipping/calculate/` | `{city, subtotal, total_weight_kg?}` → `{zone, fee, is_free, estimated_days, free_above}`. Unknown city falls back to the default zone. |
 
-## Admin Endpoints
+### 4.5 Coupons & storefront content
 
-All `/admin/*` endpoints require `role=admin` or `role=staff`.
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/api/v1/coupons/validate/` | Bearer. `{code}`. Uses the server cart subtotal (non-empty cart required) and validates window/limits/min-purchase inside a transaction **without** consuming usage. Returns `{code, valid, description, discount_type, discount_value, subtotal, discount_amount, message}` or service error (`COUPON_*` codes). |
+| GET | `/api/v1/storefront/` | Public CMS/settings content: `business_name`, `logo_url`, brand colours, `currency`, contact fields, `social_links`, `hero`, `navigation`, `footer`, `homepage_sections`, `pages`, `tax_rate`, `free_shipping_threshold`, `payment_methods`, and active, in-window `banners` sorted by `sort_order`. Internals (`notification_templates`, `email_settings`, credentials) are **not** exposed. |
 
-### GET /admin/products
-Admin product listing (same as public but includes cost_price, supplier, is_active).
+### 4.6 Orders (auth required)
 
-### POST /admin/products
-**Request:**
-```json
-{
-  "name": "string",
-  "sku": "string",
-  "description": "string",
-  "price": "8450.00",
-  "cost_price": "7200.00",
-  "category_id": 1,
-  "supplier_id": 1,
-  "is_active": true
-}
-```
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/api/v1/orders/quote/` | `{city}` or `{shipping_address: {city}}`, optional `coupon_code`. Prices the current cart: `subtotal`, `discount_amount`, `tax` (tax rate on discounted goods only), `delivery_fee`, `total`, `coupon_code`, `shipping:{zone, fee, is_free, estimated_days}`. **No** order is created, no stock reserved, no coupon consumed, cart untouched. |
+| POST | `/api/v1/orders/` | `{shipping_address:{full_name, phone, address, city, [landmark]}, payment_method: cod|ewallet|bank, [coupon_code], [notes]}`. Creates order atomically: reserves/commits stock per method (COD commits immediately; ewallet/bank reserve with expiry), snapshots item price + `unit_cost`, consumes coupon, creates `Payment` (pending except COD-only is pending until delivery capture), clears cart, writes `OrderStatusHistory` + notification. |
+| GET | `/api/v1/orders/` | Caller's own orders, newest first. |
+| GET | `/api/v1/orders/{id}/` | Own order detail: items, totals, payment, `status_history`; other users' orders → `404`. |
+| POST | `/api/v1/orders/{id}/cancel/` | Own cancellable order (`pending`/`confirmed`/`packed`); releases/restores stock, cancels payment, adds history. |
+| GET | `/api/v1/orders/{id}/invoice/` | Own order printable HTML invoice (`text/html`), all dynamic values HTML-escaped. Other users → `404`. |
 
-### PUT /admin/products/{id}
-Update product. Same shape as POST.
+### 4.7 Notifications (auth required)
 
-### DELETE /admin/products/{id}
-Soft delete (sets `is_active=false`).
-
-### GET /admin/inventory
-**Response (200):**
-```json
-{
-  "count": 100,
-  "results": [
-    {
-      "product_id": 1,
-      "name": "Bosch 500W Cordless Drill",
-      "sku": "BOS-500-DRL",
-      "quantity": 14,
-      "low_stock_threshold": 5,
-      "reorder_quantity": 20,
-      "status": "in_stock",
-      "last_updated": "2026-10-05T09:00:00Z"
-    }
-  ]
-}
-```
-
-### POST /admin/inventory/{product_id}/adjust
-**Request:**
-```json
-{
-  "change": 10,
-  "reason": "purchase",
-  "note": "Restocked from supplier"
-}
-```
-
-**Response (200):** Updated inventory + new StockMovement
-
-### GET /admin/inventory/low-stock
-Returns products where `quantity <= low_stock_threshold`.
-
-### GET /admin/orders
-All orders with filters: `?status=`, `?from=`, `?to=`, `?search=`.
-
-### PATCH /admin/orders/{id}/status
-**Request:**
-```json
-{ "status": "confirmed" }
-```
-
-Valid transitions: `pending -> confirmed -> packed -> shipped -> delivered`, or `-> cancelled`
-
-### GET /admin/customers
-### GET /admin/suppliers
-Standard CRUD list endpoints.
-
-### GET /admin/analytics/summary
-**Response (200):**
-```json
-{
-  "total_sales": "482300.00",
-  "order_count": 86,
-  "average_order_value": "5608.14",
-  "low_stock_count": 14,
-  "revenue_this_month": "125000.00",
-  "revenue_last_month": "98000.00"
-}
-```
-
-### GET /admin/analytics/sales
-**Query params:** `?from=2026-09-01&to=2026-10-01&interval=daily|weekly|monthly`
-
-**Response (200):**
-```json
-[
-  { "date": "2026-10-01", "revenue": "15000.00", "orders": 5 },
-  { "date": "2026-10-02", "revenue": "12000.00", "orders": 4 }
-]
-```
-
-### GET /admin/analytics/top-products
-**Response (200):**
-```json
-[
-  { "product_id": 1, "name": "Bosch Drill", "units_sold": 45, "revenue": "380250.00" }
-]
-```
-
-### GET /admin/analytics/inventory-health
-**Response (200):**
-```json
-{
-  "total_skus": 100,
-  "in_stock": 72,
-  "low_stock": 14,
-  "out_of_stock": 14,
-  "stock_value": "2450000.00",
-  "slow_movers": [
-    { "product_id": 5, "name": "...", "quantity": 50, "days_without_sale": 45 }
-  ]
-}
-```
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/v1/notifications/` | Caller's notifications (read-only). |
+| POST | `/api/v1/notifications/{id}/read/` | Mark one as read. |
+| POST | `/api/v1/notifications/mark_all_read/` | Mark all read (alias `mark-all-read/`). |
+| DELETE/PUT | any notifications route | `405` (read-only viewset). |
 
 ---
 
-## Notification Endpoints
+## 5. CRM API — `/api/v1/crm/...`
 
-### GET /notifications
-**Response (200):**
-```json
-{
-  "count": 5,
-  "unread_count": 2,
-  "results": [
-    {
-      "id": 1,
-      "type": "order_confirmed",
-      "message": "Your order #SH-10482 has been confirmed",
-      "is_read": false,
-      "created_at": "2026-10-05T11:00:00Z"
-    }
-  ]
-}
-```
+All CRM routes require an authenticated staff user (`IsCRMStaff` + `HasCRMRole`). Anonymous →
+`401`; customer or disallowed role → `403`; deactivated staff token → `401`.
 
-### PATCH /notifications/{id}/read
-**Response (200):** Updated notification
+### 5.1 Role matrix (implemented and covered by an executed 36-endpoint × 7-role test)
 
-### POST /notifications/mark-all-read
-**Response (200):** `{ "marked": 5 }`
+Roles shorthand: `owner` (always allowed + superuser), `admin` = `store_admin`, `mgr` = `store_manager`,
+`prod` = `product_manager`, `inv` = `inventory_manager`, `sales` = `sales_manager`,
+`supp` = `support`, `acct` = `accountant`.
+
+| Module / endpoint | Read roles | Write roles |
+|---|---|---|
+| Dashboard, analytics summary/sales/top-products | owner, admin, mgr, sales, acct | — |
+| Analytics inventory-health | owner, admin, mgr, sales, acct, inv | — |
+| Products, product-variants, categories, brands | all 8 staff roles | owner, admin, mgr, prod |
+| Inventory, low-stock, valuation, warehouses, stock-transfers | owner, admin, mgr, inv, prod | owner, admin, mgr, inv |
+| Stock movements (ledger) | owner, admin, mgr, inv, acct | — (ledger written via services only) |
+| Suppliers, purchase-orders | owner, admin, mgr, inv, acct | owner, admin, mgr, inv |
+| Supplier payments | owner, admin, mgr, inv, acct | owner, admin, mgr, inv, acct |
+| Orders, returns | owner, admin, mgr, sales, supp | owner, admin, mgr, sales, supp |
+| Customers | owner, admin, mgr, sales, supp, acct | owner, admin, mgr, sales, supp |
+| Coupons, promotions, banners | owner, admin, mgr, sales | owner, admin, mgr |
+| Payments (read-only), finance summary | owner, admin, mgr, acct | — |
+| Refunds, expenses | owner, admin, mgr, acct | owner, admin, acct |
+| Shipping zones, notification templates, staff, audit logs, settings | owner, admin | owner, admin |
+| CMS | owner, admin, mgr, prod | owner, admin, mgr |
+| Product card settings | all 8 staff roles | owner, admin, mgr, prod |
+| Reviews | all 8 staff roles | owner, admin, mgr, prod |
+
+Additional guards: only `owner` (or superuser) can create/modify another `owner` or assign the
+`owner` role; no one can change their own role or deactivate themselves (`CANNOT_MODIFY_SELF`);
+`DELETE /crm/staff/{id}/` deactivates instead of deleting. Support and Sales Manager never
+receive `cost_price` in any CRM product payload (hidden in `CRMProductSerializer.to_representation`);
+CSV product export/import requires product write roles. `audit-logs` exposes mutation history
+(create/update/delete/archive/status/stock/refund/receive/etc.) with field names only, never values.
+
+### 5.2 Staff & audit logs
+
+| Method | Path | Notes |
+|---|---|---|
+| GET/POST | `/crm/staff/` | List (staff accounts only; includes owner) / create staff. Body: `{first_name, [last_name], email, role, password, [phone]}`. Password validated by Django validators; email unique (case-insensitive, non-Gmail allowed for staff); phone Nepali. |
+| GET/PATCH/PUT/DELETE | `/crm/staff/{id}/` | Update / deactivate (soft). Guards above apply. |
+| GET | `/crm/audit-logs/` | Read-only. Filters: `action`, `model_name`, `user` (id), `search`. Ordered newest first. |
+
+### 5.3 Products
+
+| Method | Path | Notes |
+|---|---|---|
+| GET/POST | `/crm/products/` | List: filters `category`, `brand`, `supplier`, `is_active`, `is_featured`, `is_bestseller`, `stock_status=in_stock|low_stock|out_of_stock`, `search`, `ordering`. Returns `cost_price` only to permitted roles. Create accepts `initial_stock` (write-only) which writes an `incoming` `StockMovement` (`reference="INITIAL"`) and sets `stock_quantity`; `stock_quantity` itself is read-only. `slug` auto-generated when blank. `discount_price` must be `< price` when provided. |
+| GET/PATCH/PUT/DELETE | `/crm/products/{id}/` | Detail includes `images`, `variants`, `available_stock`. `DELETE` **archives** (`is_active=false`, returns `204`). Sending `initial_stock` on update is rejected (`400`). |
+| POST | `/crm/products/{id}/restore/` | Re-activate archived product. |
+| POST | `/crm/products/{id}/duplicate/` | Copies fields into an inactive draft with unique `-COPY` SKU, fresh slug, zero stock, cleared barcode, same image URL. |
+| POST | `/crm/products/{id}/images/` | Multipart `image` (+ optional `alt_text`, `is_primary`). Validated: ≤5 MB, JPG/PNG/WEBP content-type/extension/Pillow format, 50–6000 px dimensions. First image becomes primary; max 10 per product; primary switching is atomic. |
+| PATCH/DELETE | `/crm/products/{id}/images/{image_id}/` | PATCH `alt_text`, `sort_order`, `is_primary`. DELETE promotes another image to primary when needed. |
+| POST | `/crm/products/{id}/images/reorder/` | `{image_ids:[...] , [primary_id]}` — `image_ids` must be the exact set of the product's image IDs. |
+| GET/PATCH | `/crm/products/{id}/card-config/` | GET returns `{product_id, card_override, effective_config, preset, defaults}`. PATCH `{card_override: {...}|{}}` validates against the whitelisted schema (unknown keys/wrong types/invalid enums/colours/ranges → `400 INVALID_CARD_CONFIG`) and stores only the overridden keys (empty object clears). |
+| GET | `/crm/products/export/` | CSV of the filtered product list (includes `cost_price`, `price`, stock flags). Requires product write role. |
+| POST | `/crm/products/import/` | Multipart `file` (UTF-8 CSV ≤2 MB). Required headers: `sku, name, price, cost_price, category`. Optional: `barcode, brand, supplier, stock_quantity, low_stock_threshold, short_description, is_active, is_featured, is_bestseller`. Upserts by `sku`; unknown category/brand are created; unknown supplier is a row error; `stock_quantity` is applied as a ledger adjustment (`reference="CSV_IMPORT"`). Returns `{created, updated, failed, total_rows, errors:[{row, sku, error}]}`; valid rows commit even when others fail. |
+| GET/POST | `/crm/product-variants/` | CRUD for `ProductVariant` (`product`, `name`, `sku` unique, `price>0`, `stock_quantity>=0`, `options`). Filter by `product`, `is_active`, `search`. |
+
+### 5.4 Categories, brands, suppliers
+
+| Method | Path | Notes |
+|---|---|---|
+| GET/POST | `/crm/categories/` | CRUD; `product_count` (active products, annotated) and `children_count`; filters `parent` (id or `root`), `is_active`, `is_featured`; image upload validated; slug auto-generated; self/descendant parent cycles rejected (`400`); delete blocked while products or children exist (`CATEGORY_IN_USE`). |
+| GET/POST | `/crm/brands/` | CRUD; `product_count` annotated; logo upload validated; slug auto-generated; delete blocked while products exist (`BRAND_IN_USE`). |
+| GET/POST | `/crm/suppliers/` | CRUD; search; `purchase_orders_count`; deleting a supplier referenced by products/POs deactivates it instead (`204`). |
+
+### 5.5 Inventory, warehouses, transfers
+
+Product stock remains authoritative on `Product.stock_quantity` (physical on-hand). `reserved`
+and `available = max(0, on_hand − active_reservations)` are computed with a single annotated
+subquery (no N+1).
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/crm/inventory/` | Paginated rows `{product_id, name, sku, category, quantity, reserved, available, low_stock_threshold, reorder_quantity, status, cost_price, price, stock_value, updated_at}`. Filters: `status` (`in_stock|low_stock|out_of_stock`), `search`, `category`, `ordering` (`name`, `stock`, `sku`, ±). |
+| GET | `/crm/inventory/{product_id}/` | Single row. |
+| GET | `/crm/inventory/low-stock/` | Paginated low-stock rows ordered by quantity. |
+| GET | `/crm/inventory/valuation/` | `{total_skus, units, cost_value, retail_value, potential_margin, by_category:[...]}` over active products. |
+| POST | `/crm/inventory/{product_id}/adjust/` | `{change: nonzero int, reason: incoming|outgoing|adjustment|damaged|return, [reference], [note]}`. Atomic `select_for_update`; negative result → `400 INSUFFICIENT_STOCK`; writes `StockMovement` + audit log. Returns `{product, movement}`. |
+| GET | `/crm/inventory/{product_id}/history/` | Paginated `StockMovement` ledger for the product. |
+| GET | `/crm/stock-movements/` | Read-only ledger. Filters: `product`, `movement_type`, `warehouse`, `from`, `to`, `search`. |
+| GET/POST | `/crm/warehouses/` | CRUD (`name`, `code`, `address`, `city`, `is_active`), filter `is_active`, search. |
+| GET/POST | `/crm/stock-transfers/` | CRUD. Body: `{from_warehouse, to_warehouse, note?, items_input:[{product, quantity}]}`. Warehouse must differ; items non-empty; only `pending` transfers editable/deletable. `items_input` replaces lines on update. |
+| POST | `/crm/stock-transfers/{id}/complete/` | `pending → completed`; writes paired `transfer_out` (−qty) and `transfer_in` (+qty) movements per item (`reference="TRANSFER:{id}"`); global `stock_quantity` is unchanged. |
+| POST | `/crm/stock-transfers/{id}/cancel/` | `pending → cancelled`. |
+
+### 5.6 Purchasing
+
+| Method | Path | Notes |
+|---|---|---|
+| GET/POST | `/crm/purchase-orders/` | CRUD. Body: `{supplier, status?, order_date?, expected_date?, notes?, items_input:[{product, quantity, unit_cost}]}`. Auto `order_number` (`PO-…`), `subtotal`/`total = Σ quantity×unit_cost`, `line_total` per item. `expected_date >= order_date` validated. Filters `status`, `supplier`, `search`. Received/cancelled POs are immutable; only draft/cancelled can be deleted. |
+| POST | `/crm/purchase-orders/{id}/receive/` | `{items?:[{order_item_id?|product_id?, quantity}], reference?, notes?}`. Without `items`, receives all remaining quantities. Over-receive → `400 INVALID_QUANTITY`; status becomes `partial` or `received`; each receipt writes an `incoming` movement (`reference="PO:{order_number}"`), increments `received_quantity`, creates a `GoodsReceipt` with item snapshot. Returns `{purchase_order, receipt}`. |
+| POST | `/crm/purchase-orders/{id}/cancel/` | Only non-received, non-cancelled POs. |
+| GET/POST | `/crm/supplier-payments/` | CRUD payment records (`supplier`, optional `purchase_order` which must belong to the supplier, `amount>0`, `method`, `reference`, `note`); `created_by` set server-side; filters `supplier`, `method`, `from`, `to`. |
+
+### 5.7 Orders & returns
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/crm/orders/` | Paginated list with `item_count`, customer info, status, payment info, totals. Filters: `status`, `payment_status`, `payment_method`, `search` (order number, customer name/email, phone), `from`, `to`, `ordering`. |
+| GET | `/crm/orders/{id}/` | Detail: items (incl. `unit_cost` snapshot), `shipping_zone_name`, `payment`, `coupon_code`, `status_history`, `notes`, return requests. |
+| POST/PATCH | `/crm/orders/{id}/status/` | `{status, note?}`. Validated state machine: `pending → confirmed|cancelled`; `confirmed → packed|cancelled`; `packed → shipped|cancelled`; `shipped → delivered|returned`; `delivered → returned`; `returned → refunded`. Side effects: confirming commits reservations; delivered COD captures payment (`payment_status=paid`); invalid transitions → `400 INVALID_STATUS`. Adds `OrderStatusHistory`, notification, audit log. |
+| POST | `/crm/orders/{id}/cancel/` | Cancels via order service (restock/release, payment cancelled); `{note?}`. |
+| GET/POST | `/crm/orders/{id}/notes/` | Internal notes (latest first) / add note `{body}`. |
+| GET | `/crm/orders/{id}/invoice/` | HTML invoice (escaped) for staff. |
+| GET/POST | `/crm/returns/` | List/detail CRUD. Create body: `{order, order_item?, reason}`. `order_item` must belong to the order. Status transitions below. |
+| POST | `/crm/returns/{id}/approve/` | `requested → approved` (optional `note`). |
+| POST | `/crm/returns/{id}/reject/` | `requested → rejected`. |
+| POST | `/crm/returns/{id}/receive/` | `approved → received`; restocks `order_item.quantity` with a `return` movement (`reference="RETURN:{id}"`) when an item is linked. |
+| POST | `/crm/returns/{id}/refund/` | `approved|received → refunded`. Amount = `order_item.line_total` or full `order.total`. Refundable balance = `payment.amount − Σ non-failed refunds`; overflow → `400 REFUND_EXCEEDS`. Creates a successful `Refund`; full refund marks payment `refunded` and moves the order through `returned → refunded` (history entries added); partial refund sets `order.payment_status=partially_refunded`. |
+
+### 5.8 Customers
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/crm/customers/` | Annotated stats: `orders_count` and `total_spent` over billable orders (excludes `cancelled`/`refunded`), `last_order_at`, profile `segment`, `discount_percent`, `is_contractor`. Filters: `search`, `segment`, `is_contractor`, `city`. Customers only (`role=customer`). |
+| GET/PATCH/PUT | `/crm/customers/{id}/` | Detail includes profile, notes, addresses. PATCH accepts `name` (split into first/last), `phone` (Nepali), `city`, `address`, `is_contractor`, `segment`, `discount_percent` (0–100), `notes`; writes audit log. |
+| GET | `/crm/customers/{id}/orders/` | Paginated order history incl. cancelled orders. |
+| GET/POST | `/crm/customers/{id}/notes/` | CRM-only notes (`{body}`). |
+| GET/POST | `/crm/customers/{id}/activity/` | Timeline. POST `{activity_type?, description, metadata?}`; server records `metadata.created_by_id`. |
+| GET | `/crm/customers/export/` | CSV of filtered customers with stats columns. |
+
+### 5.9 Marketing
+
+| Method | Path | Notes |
+|---|---|---|
+| GET/POST | `/crm/coupons/` | CRUD. Code normalized upper-case and unique (case-insensitive); `discount_value>0`; percent ≤100; `expires_at > starts_at`; `used_count` read-only. Filters `is_active`, `discount_type`, `search`. |
+| GET/POST | `/crm/promotions/` | CRUD. Targets `products:[ids]`, `categories:[ids]`; same value/percent/date validations; `priority`; filters `is_active`, `search`. |
+| GET/POST | `/crm/banners/` | CRUD; image upload validated (multipart omission of `is_active` keeps default `true`); `expires_at > starts_at`; filters `placement`, `is_active`, `search`; active/in-window banners also appear in `/storefront/`. |
+| PATCH product | `/crm/products/{id}/` | `is_featured` / `is_bestseller` flags are the merchandising selectors consumed by public product filters. |
+
+### 5.10 Finance
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/crm/payments/` | Read-only transaction list (`order_number`, `customer_*`, `method`, `status`, `amount`, `provider_reference`, timestamps). Filters `status`, `method`, `search`, `from`, `to`. Detail includes `attempts` and `refunds`. |
+| GET | `/crm/refunds/` | List refunds; filters `status`, `payment`. |
+| POST | `/crm/refunds/` | Create pending refund `{payment, amount, reason}`. Validation: `amount>0` and ≤ remaining refundable balance (`payment.amount − Σ non-failed refunds`). |
+| POST | `/crm/refunds/{id}/complete/` | `pending → success`; optional `provider_reference`; sets `processed_by`. Recomputes total refunded: full → payment `refunded` + order `payment_status=refunded` and status moved to `refunded` (via `returned` when shipped/delivered); partial → `order.payment_status=partially_refunded`. Audit log written. |
+| POST | `/crm/refunds/{id}/fail/` | `pending → failed`; failed refunds free the reserved balance. |
+| GET/POST | `/crm/expenses/` | CRUD (`category` ∈ rent/utilities/salaries/marketing/logistics/other, `description`, `amount>0`, `incurred_on`); `created_by` server-side; filters `category`, `from`, `to`, `search`. |
+| GET | `/crm/finance/summary/` | Live aggregates, see §5.12. |
+
+### 5.11 CMS, settings, product card designer, reviews
+
+| Method | Path | Notes |
+|---|---|---|
+| GET/PATCH/PUT | `/crm/cms/` | Storefront CMS: `business_name`, `logo_url`, colours (6-digit hex), contact fields, `social_links` (dict), `hero` (dict), `navigation` (list), `footer` (dict), `homepage_sections` (list), `pages` (dict), read-only `category_order` (active root category ids by sort). PATCH `category_order:[ids]` (must be list of ints) reorders root categories' `sort_order`. Type and colour validation enforced; audit logged. |
+| GET/PATCH/PUT | `/crm/settings/` | Full `StorefrontSettings` including `tax_rate` (0–1), `free_shipping_threshold` (≥0), `payment_methods` (dict), `notification_templates` (dict), `email_settings` (dict), colours, identity. Read-only `payment_credentials` booleans (`khalti_configured`, `esewa_configured`, `bank_configured`, `email_configured` — derived from env, never secret values) and `shipping_zones`. Changing `tax_rate` affects new quotes/orders immediately. |
+| GET/POST | `/crm/shipping-zones/` | CRUD zones (`name`, `description`, `base_fee`, `per_kg_fee`, `free_above`). |
+| GET/POST | `/crm/notification-templates/` | CRUD templates (`key` unique, `name`, `channel`, `subject`, `body`, `is_active`); filters `channel`, `search`. |
+| GET/POST | `/crm/card-settings/` | Product Card Designer presets/overrides: `{name, product?, is_default, is_published, config}`. `config` validated against the whitelisted schema (keys: `image_ratio` ∈ 1:1/4:3/3:4/16:9, `image_fit` ∈ cover/contain, boolean visibility flags `show_*`, `add_to_cart_text` ≤40, `button_style` ∈ primary/secondary/outline/ghost, hex colours `background_color`/`text_color`/`border_color`, `border_radius` 0–48, `font_family` ∈ body/heading/mono, `spacing` ∈ compact/comfortable/spacious, `badge_text` ≤40, `view` ∈ grid/list). Invalid → `400`. Global default switching is atomic; only global presets may be default; one per-product override per product; when `config` omitted on create the defaults are stored. `effective_config` merges defaults + config. Filters `product` (id or `global`), `is_default`, `is_published`. |
+| POST | `/crm/card-settings/{id}/publish/` / `unpublish/` | Toggle `is_published` (only published presets affect storefront resolution) and audit. |
+| GET/DELETE | `/crm/reviews/` | Moderation list (filters `product`, `is_approved`, `search`) / delete. |
+| POST | `/crm/reviews/{id}/approve/` / `reject/` | Set `is_approved` and recompute `Product.rating` / `review_count` from approved reviews; audit logged. |
+
+### 5.12 Dashboard, analytics & finance metrics (definitions)
+
+| Method | Path | Response |
+|---|---|---|
+| GET | `/crm/dashboard/` | `{summary, sales_trend[6 months], best_sellers[≤5], recent_orders[≤5], alerts[], low_stock[≤5]}`. |
+| GET | `/crm/analytics/summary/` | `{summary, alerts}`. |
+| GET | `/crm/analytics/sales/` | Query `from`, `to` (YYYY-MM-DD, default last 30 days), `interval=daily|weekly|monthly`. → `{from, to, interval, results:[{date, revenue, orders}]}`. Invalid date/interval/range → `400` (`INVALID_DATE`, `INVALID_INTERVAL`, `INVALID_DATE_RANGE`). |
+| GET | `/crm/analytics/top-products/` | Query `limit` (1–50, default 5), `from`, `to` → `{results:[{product_id, name, sku, units_sold, revenue}]}`. |
+| GET | `/crm/analytics/inventory-health/` | `{total_skus, in_stock, low_stock, out_of_stock, stock_value, retail_value, slow_movers[≤5]}` over active products; slow movers = in-stock active products with no billable sale in the last 30 days. |
+| GET | `/crm/finance/summary/` | `{collected, pending, failed_or_cancelled, refunds_total, refunds_pending, expenses_total, net_cash, cod_pending_count, cod_pending_amount, by_status, by_method, transactions_count}`. |
+
+**Business definitions (used in tests and CRM):**
+- **Billable order** = order whose status is not `cancelled` or `refunded`.
+- **Gross sales / total_sales / total_revenue** = Σ `Order.total` over billable orders.
+- **Net profit** = (Σ `Order.subtotal` − Σ `Order.discount_amount`) − Σ(`OrderItem.unit_cost × quantity`) over billable orders. `unit_cost` is snapshotted at order creation, so later cost changes do not rewrite history; tax and delivery are excluded.
+- **AOV** = gross sales ÷ billable order count.
+- **Collected** = Σ payments in `success` or `refunded` status (cash actually received, including later-refunded payments).
+- **Pending** = Σ payments in `pending`/`initiated`. **Failed or cancelled** = `failed`/`cancelled`.
+- **Net cash** = collected − successful refunds − expenses.
+- **COD pending** = count/amount of `cod` payments still `pending`.
+- **total_customers** = users with role `customer`; **new_customers_30d** = those joined in the last 30 days.
+- **Low stock** = active product with `0 < stock_quantity ≤ low_stock_threshold`; **out of stock** = active product with `stock_quantity = 0`.
 
 ---
 
-## Status Values
+## 6. Planned / not yet routed (Phase 3+)
 
-### Order Status
-`pending` -> `confirmed` -> `packed` -> `shipped` -> `delivered`
-Any status -> `cancelled`
+- Payment provider initiation/callback/webhook endpoints (`/payments/initiate/`, Khalti/eSewa
+  return URLs, test-mode provider) — planned in Phase 3; no live keys are configured.
+- Real-time payment verification from browser redirect is **never** trusted; verification will be
+  server-side against provider APIs with idempotency on provider transaction references.
+- Customer address CRUD endpoints, password-reset flow, OpenAPI schema generation — not yet built.
 
-### Stock Status
-- `in_stock` — quantity > low_stock_threshold
-- `low_stock` — quantity <= low_stock_threshold
-- `out_of_stock` — quantity == 0
+---
 
-### Payment Status
-- `pending`
-- `paid`
-- `failed`
-- `refunded`
+## 7. Verification snapshot (Phase 2, executed)
+
+- `manage.py check` → clean.
+- `manage.py makemigrations --check --dry-run` → `No changes detected` (migration `store.0005_orderitem_unit_cost_expense`).
+- `manage.py test store` → **209 tests, all passing** (128 Phase 1 + 81 Phase 2).
+- Live probes against running dev server (39 read checks) → all 200; `/api/v1/categories/` returns a plain list by design.
+- Honest gaps: no PostgreSQL live run; no concurrency test; Playwright/storefront/CRM UI E2E and payment sandbox E2E remain blocked for later phases.

@@ -3,8 +3,8 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
 from .models import (
     AuditLog, Banner, Brand, Cart, Category, Coupon, CustomerActivity,
-    CustomerAddress, CustomerNote, CustomerProfile, GoodsReceipt, Notification,
-    NotificationTemplate, Order, OrderItem, OrderNote, OrderStatusHistory,
+    CustomerAddress, CustomerNote, CustomerProfile, Expense, GoodsReceipt,
+    Notification, NotificationTemplate, Order, OrderItem, OrderNote, OrderStatusHistory,
     Payment, PaymentAttempt, Product, ProductCardSettings, ProductImage,
     ProductReview, ProductVariant, Promotion, PurchaseOrder, PurchaseOrderItem,
     Refund, ReturnRequest, ShippingZone, StockMovement, StockReservation,
@@ -90,6 +90,7 @@ admin.site.register(PurchaseOrder)
 admin.site.register(PurchaseOrderItem)
 admin.site.register(GoodsReceipt)
 admin.site.register(SupplierPayment)
+admin.site.register(Expense)
 admin.site.register(CustomerProfile)
 admin.site.register(CustomerAddress)
 admin.site.register(CustomerNote)

@@ -337,7 +337,16 @@ A phase is complete only when its exit criteria have **executed and passed** (re
 - Exit: clean migrate from empty DB; ≥40 backend tests (models, auth, permissions, pricing,
   inventory concurrency) pass.
 
-### Phase 2 — Backend APIs (catalog, cart, orders, shipping, CMS, CRM)
+### Phase 2 — Backend APIs (catalog, cart, orders, shipping, CMS, CRM) — DONE (see `QA_REPORT.md` §2.6)
+> Executed: public Phase 2 endpoints (reviews, wishlist, coupon validate, storefront, order
+> quote/invoice, rating & descendant-category filters, real category counts) and complete
+> role-protected CRM API at `/api/v1/crm/` covering all 12 modules; migration
+> `0005_orderitem_unit_cost_expense` (`OrderItem.unit_cost` snapshot, `Expense`); services
+> `reports`, `audit`, `uploads`; transfers service; invoice HTML renderer; `docs/api-spec.md`
+> rewritten; **209/209 backend tests passing** (81 new incl. 36-endpoint × 7-role matrix and
+> query-count checks); live read probes effective 40/40.
+> Honest deferrals: no machine-readable OpenAPI schema; no live PostgreSQL/concurrency run;
+> payment providers and all browser/UI E2E remain for Phases 3–6.
 - Public: products (filters search/category/brand/price/stock/rating, ordering, pagination),
   product detail (images, variants, related, reviews), categories/brands, cart, orders,
   shipping, coupons, storefront settings, notifications (read-only + mark read).
@@ -415,4 +424,8 @@ The brief's 19 acceptance criteria map to phases as follows:
 | Responsive pages; automated tests pass; prod build succeeds | 5, 6, 7 |
 | No critical security issues | 1, 2, 6 |
 
-Honest current status for every line: **not yet PASS** — see `IMPLEMENTATION_CHECKLIST.md`.
+Honest current status: Phases 0–2 are complete on the backend (209/209 backend tests pass;
+`docs/api-spec.md` matches the implemented Phase 1–2 API). **None of the end-to-end acceptance
+criteria are PASS yet** because the storefront is still mock-backed, the React CRM UI and
+Playwright E2E suite do not exist, and payment providers are not implemented. See
+`IMPLEMENTATION_CHECKLIST.md` and `QA_REPORT.md` for executed evidence and blockers.

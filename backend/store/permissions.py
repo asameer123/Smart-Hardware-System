@@ -38,7 +38,11 @@ class IsCRMStaff(BasePermission):
 
 
 class HasCRMRole(BasePermission):
-    """Require one of ``view.allowed_roles`` (Owner/superuser always allowed)."""
+    """Require one of ``view.allowed_roles`` (Owner/superuser always allowed).
+
+    Unsafe methods (POST/PUT/PATCH/DELETE) additionally check
+    ``view.write_roles`` when the view defines it.
+    """
     message = 'You do not have permission to perform this action.'
 
     def has_permission(self, request, view):
@@ -48,8 +52,13 @@ class HasCRMRole(BasePermission):
         if user.is_superuser or getattr(user, 'role', None) == Role.OWNER:
             return True
         allowed = getattr(view, 'allowed_roles', None)
-        if not allowed:
-            return False
+        if allowed is None:
+            allowed = Role.STAFF_ROLES
+        method = getattr(request, 'method', 'GET')
+        if method not in ('GET', 'HEAD', 'OPTIONS'):
+            write_roles = getattr(view, 'write_roles', None)
+            if write_roles is not None:
+                allowed = write_roles
         return getattr(user, 'role', None) in allowed
 
 

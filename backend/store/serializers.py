@@ -6,10 +6,14 @@ from django.db import transaction
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
+from django.db.models import Q
+from django.utils import timezone
+
 from .models import (
-    Brand, Cart, Category, CustomerActivity, CustomerProfile, Notification,
+    Banner, Brand, Cart, Category, CustomerActivity, CustomerProfile, Notification,
     Order, OrderItem, OrderNote, OrderStatusHistory, Payment, Product,
-    ProductImage, ProductVariant, ShippingZone,
+    ProductImage, ProductReview, ProductVariant, ShippingZone, StorefrontSettings,
+    WishlistItem,
 )
 from .services.pricing import money
 from .validators import (
@@ -166,6 +170,7 @@ class LoginSerializer(TokenObtainPairSerializer):
 class CategorySerializer(serializers.ModelSerializer):
     image = serializers.SerializerMethodField()
     children = serializers.SerializerMethodField()
+    product_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Category
@@ -177,8 +182,13 @@ class CategorySerializer(serializers.ModelSerializer):
     def get_image(self, obj):
         return file_url(self, obj, 'image')
 
+    def get_product_count(self, obj):
+        if hasattr(obj, 'active_product_count'):
+            return obj.active_product_count
+        return obj.products.filter(is_active=True).count()
+
     def get_children(self, obj):
-        return CategorySerializer(obj.children.filter(is_active=True), many=True, context=self.context).data
+        return CategorySerializer(obj.children.all(), many=True, context=self.context).data
 
 
 class BrandSerializer(serializers.ModelSerializer):
@@ -226,17 +236,42 @@ class ProductListSerializer(serializers.ModelSerializer):
         ]
 
 
+class PublicReviewSerializer(serializers.ModelSerializer):
+    user_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ProductReview
+        fields = ['id', 'user_name', 'rating', 'title', 'comment', 'created_at']
+        read_only_fields = fields
+
+    def get_user_name(self, obj):
+        name = obj.user.get_full_name().strip() or obj.user.username
+        parts = name.split()
+        if not parts:
+            return 'Customer'
+        if len(parts) == 1:
+            return parts[0]
+        return f'{parts[0]} {parts[-1][0]}.'
+
+
+class ProductReviewInputSerializer(serializers.Serializer):
+    rating = serializers.IntegerField(min_value=1, max_value=5)
+    title = serializers.CharField(max_length=150, required=False, allow_blank=True)
+    comment = serializers.CharField(max_length=2000, required=False, allow_blank=True)
+
+
 class ProductDetailSerializer(ProductListSerializer):
     images = ProductImageSerializer(many=True, read_only=True)
     variants = ProductVariantSerializer(many=True, read_only=True)
     card_config = serializers.SerializerMethodField()
     related_products = serializers.SerializerMethodField()
     available_stock = serializers.SerializerMethodField()
+    reviews = serializers.SerializerMethodField()
 
     class Meta(ProductListSerializer.Meta):
         fields = ProductListSerializer.Meta.fields + [
             'description', 'specifications', 'images', 'variants',
-            'card_config', 'related_products', 'available_stock',
+            'card_config', 'related_products', 'available_stock', 'reviews',
         ]
 
     def get_card_config(self, obj):
@@ -250,6 +285,82 @@ class ProductDetailSerializer(ProductListSerializer):
     def get_available_stock(self, obj):
         from .services.inventory import available_stock
         return available_stock(obj)
+
+    def get_reviews(self, obj):
+        reviews = obj.reviews.filter(is_approved=True).select_related('user')[:20]
+        return PublicReviewSerializer(reviews, many=True).data
+
+
+class WishlistItemSerializer(serializers.ModelSerializer):
+    product = ProductListSerializer(read_only=True)
+
+    class Meta:
+        model = WishlistItem
+        fields = ['id', 'product', 'created_at']
+
+
+class CouponValidateSerializer(serializers.Serializer):
+    code = serializers.CharField(max_length=40)
+
+
+class OrderQuoteSerializer(serializers.Serializer):
+    city = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    shipping_address = serializers.DictField(required=False)
+    coupon_code = serializers.CharField(max_length=40, required=False, allow_blank=True, allow_null=True)
+
+    def validate(self, attrs):
+        city = str(attrs.get('city') or '').strip()
+        if not city:
+            shipping = attrs.get('shipping_address') or {}
+            city = str(shipping.get('city') or '').strip()
+        if not city:
+            raise serializers.ValidationError({'city': ['Shipping city is required.']})
+        attrs['city'] = city
+        return attrs
+
+
+class PublicStorefrontSerializer(serializers.ModelSerializer):
+    banners = serializers.SerializerMethodField()
+
+    class Meta:
+        model = StorefrontSettings
+        fields = [
+            'business_name', 'logo_url', 'brand_primary_color', 'brand_secondary_color',
+            'currency', 'contact_email', 'contact_phone', 'address', 'social_links',
+            'hero', 'navigation', 'footer', 'homepage_sections', 'pages',
+            'tax_rate', 'free_shipping_threshold', 'payment_methods', 'banners',
+        ]
+
+    def get_banners(self, obj):
+        now = timezone.now()
+        qs = (
+            Banner.objects.filter(is_active=True)
+            .filter(Q(starts_at__isnull=True) | Q(starts_at__lte=now))
+            .filter(Q(expires_at__isnull=True) | Q(expires_at__gte=now))
+            .order_by('sort_order', 'id')
+        )
+        result = []
+        for banner in qs:
+            image = ''
+            if banner.image:
+                try:
+                    image = banner.image.url
+                except ValueError:
+                    image = ''
+                request = self.context.get('request')
+                if image and request:
+                    image = request.build_absolute_uri(image)
+            result.append({
+                'id': banner.id,
+                'title': banner.title,
+                'subtitle': banner.subtitle,
+                'image': image,
+                'link_url': banner.link_url,
+                'cta_text': banner.cta_text,
+                'placement': banner.placement,
+                'sort_order': banner.sort_order,
+            })
+        return result
 
 
 # ---------------------------------------------------------------------------

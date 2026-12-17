@@ -543,6 +543,8 @@ class OrderItem(models.Model):
     product_name = models.CharField(max_length=300, default='')
     product_sku = models.CharField(max_length=50, default='')
     unit_price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    # Internal cost snapshot for profit reporting. Never exposed on public endpoints.
+    unit_cost = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     quantity = models.PositiveIntegerField()
     line_total = models.DecimalField(max_digits=12, decimal_places=2)
 
@@ -821,6 +823,29 @@ class Notification(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+
+
+class Expense(models.Model):
+    class Category(models.TextChoices):
+        RENT = 'rent', 'Rent'
+        UTILITIES = 'utilities', 'Utilities'
+        SALARIES = 'salaries', 'Salaries'
+        MARKETING = 'marketing', 'Marketing'
+        LOGISTICS = 'logistics', 'Logistics'
+        OTHER = 'other', 'Other'
+
+    category = models.CharField(max_length=30, choices=Category.choices, default=Category.OTHER)
+    description = models.CharField(max_length=300)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    incurred_on = models.DateField(default=timezone.localdate)
+    created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='expenses')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-incurred_on', '-created_at']
+
+    def __str__(self):
+        return f'{self.description} — {self.amount}'
 
 
 class AuditLog(models.Model):

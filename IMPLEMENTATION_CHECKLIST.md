@@ -1,6 +1,6 @@
 # Smart Hardware System — Implementation Checklist
 
-**Last updated:** 2026-12-17 (Phase 1)
+**Last updated:** 2026-12-17 (Phase 2 completed; Phase 3 next)
 **Legend:** `[x]` DONE · `[~]` PARTIAL · `[ ]` TODO · `[!]` BLOCKED
 A `[x]` is only set when implementation **and** its test/verification actually executed and passed.
 Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** later.
@@ -26,8 +26,8 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 - [~] **P0** Logging: console LOGGING config for root / `django.request` / `store`; no bodies or tokens logged; JSON structured logging not implemented
 - [x] **P0** Error envelope `{error:{code,message,fields?}}` for DRF + service errors; executed tests cover 400/401/404/405/429
 - [x] **P0** Throttling via `ScopedRateThrottle` (`auth`, `public`, `payment` scopes); login 429 test executed
-- [ ] **P1** Media storage upload validation (type/size/dimensions) — models exist, no upload endpoints yet
-- [~] **P1** `AuditLog` model + logging config done; automatic audit middleware/service for mutations **not yet wired**
+- [x] **P1** Media storage upload validation (type/size/dimensions) — **completed in Phase 2** via `services/uploads.py` + product/category/brand/banner endpoints; invalid-type/size tests executed
+- [x] **P1** `AuditLog` model + logging config; **completed in Phase 2** — `AuditMixin` on CRM mutation viewsets/actions + explicit audit entries in stock/refund/staff/CMS/card flows; field names only, no values (not global middleware — applied per CRM mutation)
 - [ ] **P2** Backup/restore command documented
 
 ### Auth & RBAC
@@ -36,11 +36,11 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 - [x] **P0** Login response includes `user` (with `role`) + tokens
 - [x] **P0** Logout blacklists refresh token (205); refresh rotation + blacklist-after-rotation enabled and tested
 - [x] **P0** Staff roles on `User.role` (customer + 8 staff roles) and permission classes `IsCRMStaff`, `HasCRMRole`, `IsOwnerOrReadOnly`; permission-class tests executed. Django `Group` sync not implemented (role field is the source of truth)
-- [ ] **P0** Permission-protected CRM endpoints — permission classes ready; endpoints are Phase 2
-- [ ] **P1** Staff management endpoints (create, deactivate, assign role) — Owner only
+- [x] **P0** Permission-protected CRM endpoints — **completed in Phase 2**; `HasCRMRole` enforced on every `/api/v1/crm/` route; 36-endpoint × 7-role matrix executed in `test_crm_access.py`
+- [x] **P1** Staff management endpoints (create, deactivate, assign role) — **completed in Phase 2** (`/crm/staff/`, Owner/Store Admin only, owner-guard rules tested)
 - [ ] **P1** Password reset flow
 - [~] **P1** Profile update endpoint `PATCH /auth/me/` tested; `CustomerAddress` model exists, address CRUD endpoints not yet
-- [ ] **P2** Email verification / notification templates (model only)
+- [ ] **P2** Email verification / notification templates sending (CRUD for templates **done in Phase 2**; actual email delivery not implemented)
 
 ### Data model & migrations (clean migrate from empty DB)
 - [x] **P0** `ProductImage` (multiple, ordering, primary)
@@ -60,27 +60,27 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 - [x] **P0** `StorefrontSettings` (singleton: identity, colours, tax, free-shipping threshold, payment/notification/CMS JSON blocks)
 - [x] **P1** `ProductReview`, `WishlistItem`
 - [x] **P1** `NotificationTemplate`, `AuditLog`
-- [x] **P1** Migration `0004_...` generated; `makemigrations --check` clean; fresh empty-DB `migrate` + `seed` verified
+- [x] **P1** Migrations `0004_...` (Phase 1) and `0005_orderitem_unit_cost_expense` (Phase 2: `OrderItem.unit_cost` snapshot + `Expense`); `makemigrations --check` clean; fresh empty-DB `migrate` + `seed` verified
 
 ### Service layer
 - [x] **P0** `services/pricing.py` — subtotal/discount/coupon/tax/total (Decimal, server-authoritative)
 - [x] **P0** Shipping zone/weight/free-above engine (`store/shipping.py`, used by orders service), tests executed
-- [~] **P0** `services/inventory.py` — adjust, reserve, release, commit, expiry + ledger with `select_for_update` inside atomic blocks; **transfers service not yet implemented** (model only). Locking tested sequentially on SQLite; multi-thread/PostgreSQL lock test not run
-- [x] **P0** `services/orders.py` — create from cart in transaction, item snapshots, state machine transitions, cancel with stock restore/release, reservations + expiry, coupons
+- [x] **P0** `services/inventory.py` — adjust, reserve, release, commit, expiry + ledger with `select_for_update` inside atomic blocks; **transfers (`complete_transfer`, `cancel_transfer`) completed in Phase 2**. Locking tested sequentially on SQLite; multi-thread/PostgreSQL lock test not run
+- [x] **P0** `services/orders.py` — create from cart in transaction, item snapshots incl. `unit_cost`, state machine transitions, cancel with stock restore/release, reservations + expiry, coupons, `quote_order`
 - [x] **P0** `services/cart.py` — merged/validated cart, strict quantity parsing, active/available-stock checks, price from DB
-- [ ] **P1** `services/catalog.py`, `services/reports.py` (real aggregates), `services/customers.py`
-- [~] **P1** `cost_price` and supplier contact removed from public product serializers (executed test + live probe); admin/CRM serializers are Phase 2
+- [~] **P1** `services/catalog.py`, `services/customers.py` not created as separate modules (catalog/public logic lives in `views.py`/`serializers.py`; customer CRM logic lives in `crm_views.py`); `services/reports.py` (real aggregates), `services/audit.py`, `services/uploads.py` **completed in Phase 2**
+- [x] **P1** `cost_price` and supplier contact removed from public product serializers; **completed in Phase 2** — CRM serializers hide `cost_price` from `support` and `sales_manager` roles (executed tests + live probe)
 
 ### Backend tests (Phase 1)
 - [x] **P0** Old vacuous `test_stock_decrement` removed; replaced by real reservation/commit/ledger tests
 - [x] **P0** Smoke tests create every new model and verify key relations/snapshots; property/validator/permission/card-config/settings tests
 - [~] **P0** Auth tests: register (Google email + Nepali phone parity), login shape, `me`, refresh rotation, logout, throttle — all executed; password-reset tests impossible (feature not built)
-- [~] **P0** Permission-class tests per role executed; endpoint-level CRM matrix pending Phase 2 endpoints
+- [x] **P0** Permission-class tests per role executed; **endpoint-level CRM matrix executed in Phase 2**
 - [x] **P0** Pricing/coupon/shipping/tax calculation tests executed
 - [x] **P0** Inventory reservation/expiry/commit/release/restore tests executed (sequential SQLite; no true concurrency test)
 - [x] **P0** Order creation/snapshot/transitions/cancel/coupon/rollback/notifications tests executed
-- [ ] **P1** Query-count (N+1) tests
-- [x] **P0** Target ≥ 40 meaningful tests: **128/128 executed and passing** (see `QA_REPORT.md` §2.5)
+- [x] **P1** Query-count (N+1) tests — **executed in Phase 2** using `CaptureQueriesContext` for CRM product list, CRM inventory list, CRM orders/customers lists, public product detail and category tree (query count constant when rows are added)
+- [x] **P0** Target ≥ 40 meaningful tests: **128/128 executed and passing** in Phase 1 (see `QA_REPORT.md` §2.5)
 
 **Phase 1 additions beyond the checklist:** public `/api/v1/brands/`, extra product filters
 (`min_price`, `max_price`, `in_stock`, `is_featured`, `is_bestseller`, ordering), canonical cart routes
@@ -89,35 +89,37 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 
 ---
 
-## Phase 2 — Backend APIs
+## Phase 2 — Backend APIs (COMPLETED — see `QA_REPORT.md` §2.6)
 
 ### Public storefront APIs
-- [ ] **P0** Products: filters (search, category, brand, price min/max, in_stock, rating), ordering, pagination; detail with images, variants, specs, related, reviews
-- [ ] **P0** Categories & brands
-- [ ] **P0** Cart endpoints with correct conventions (`/cart/`, `/cart/items/`, `/cart/items/{id}/`) + stock validation
-- [ ] **P0** Orders: quote/preview, create, list, detail, cancel; correct payment object
-- [ ] **P0** Shipping zones + calculate
-- [ ] **P0** Coupons validation endpoint
-- [ ] **P0** Storefront settings/CMS content endpoint
-- [ ] **P1** Notifications: read-only list, mark read, mark all read (`mark_all_read/`)
-- [ ] **P1** Reviews create/list; wishlist sync
+- [x] **P0** Products: filters (search, category incl. descendants, brand, price min/max, `min_rating`, `in_stock`, `is_featured`, `is_bestseller`), ordering, pagination; detail with images, variants, specs, related, approved reviews, resolved `card_config`
+- [x] **P0** Categories (nested tree, real `product_count` annotations, no N+1) & brands
+- [x] **P0** Cart endpoints with correct conventions (`/cart/`, `/cart/items/`, `/cart/items/{product_id}/`, `/cart/clear/`) + stock validation
+- [x] **P0** Orders: quote/preview (`POST /orders/quote/`), create, list, detail, cancel; correct `payment` object; HTML invoice endpoint (customer + CRM)
+- [x] **P0** Shipping zones + calculate
+- [x] **P0** Coupons validation endpoint (`POST /coupons/validate/`, does not consume usage)
+- [x] **P0** Storefront settings/CMS content endpoint (`GET /storefront/`, active in-window banners, no internals)
+- [x] **P1** Notifications: read-only list, mark read, mark all read (`mark_all_read/` + alias)
+- [x] **P1** Reviews create/list (auto-approved, one per user/product, aggregates recomputed); wishlist sync (`GET/POST /wishlist/`, `DELETE /wishlist/item/{product_id}/`)
 
 ### CRM APIs (`/api/v1/crm/...`, role-protected)
-- [ ] **P0** Dashboard analytics: sales, revenue, net profit, orders, pending/completed, AOV, new customers, low stock, revenue chart, sales trend, best sellers, recent orders, alerts — real DB aggregates
-- [ ] **P0** Products CRUD, archive, duplicate, images upload/delete/reorder, variants, CSV import/export
-- [ ] **P0** Categories & brands CRUD (parent/child, images, ordering, product counts from real relations)
-- [ ] **P0** Inventory: stock list, adjust, history, low-stock/out-of-stock, reorder levels, valuation, transfers
-- [ ] **P1** Suppliers & purchase orders, goods receipt, purchase history, supplier payments
-- [ ] **P0** Orders: list/detail/search, status transitions (validated state machine), internal notes, invoice endpoint, cancel/return/refund
-- [ ] **P1** Customers: profiles, purchase history, totals, segments, contractor flag, notes, activity, support history, per-customer discounts, export
-- [ ] **P1** Marketing: coupons, promotions, banners, featured/best-seller selection, scheduling, limits
-- [ ] **P0** Finance: transactions, statuses, gateway refs, refunds, failed payments, COD status, reports, expenses
-- [ ] **P0** Website CMS: hero, banners, homepage sections, category order, featured products, footer, nav, contact/social, pages (about/privacy/terms/delivery)
-- [ ] **P0** Settings: business identity, logo, colors, currency, contact, tax, delivery zones/charges/free threshold, payment method toggles, env-based credentials, notification templates, email settings
-- [ ] **P0** Product Card Designer: global preset + per-product override schema (image ratio, title, SKU, description, price, original price, discount, badges, stock indicator, rating, reviews, wishlist, quick view, add-to-cart, button text/style, bg, border, radius, typography, spacing, grid/list, order) + publish
-- [ ] **P0** Staff & roles management; audit log listing
-- [ ] **P1** OpenAPI schema/docs; update `docs/api-spec.md` to match implementation
-- [ ] **P0** Backend tests for every endpoint + role matrix
+- [x] **P0** Dashboard analytics: gross sales, revenue, net profit (using `OrderItem.unit_cost` snapshots), orders, pending/completed/cancelled, AOV, new customers, low/out-of-stock counts, 6-month sales trend, best sellers, recent orders, alerts — real DB aggregates (`services/reports.py`)
+- [x] **P0** Products CRUD, archive (DELETE) + restore, duplicate, images upload/patch/delete/reorder (validated via `services/uploads.py`), variants, CSV import (upsert + per-row errors) / export
+- [x] **P0** Categories & brands CRUD (parent/child, cycle prevention, images, ordering, real product counts, delete-in-use guards)
+- [x] **P0** Inventory: stock list (annotated `reserved`/`available`), adjust (ledger + audit), history, low-stock, reorder levels, valuation, warehouses, transfers (complete writes paired transfer movements; pending-only edit/delete)
+- [x] **P1** Suppliers & purchase orders, goods receipt (`receive` action, partial/received status, over-receive guard), cancel, supplier payments (CRUD; PO must belong to supplier)
+- [x] **P0** Orders: list/detail/search/filters, status transitions (validated state machine + side effects), internal notes, invoice endpoint, cancel, returns (approve/reject/receive/refund) and refunds
+- [x] **P1** Customers: profiles, purchase history, annotated `orders_count`/`total_spent` over billable orders, segments, contractor flag, notes, activity timeline, per-customer discount field, CSV export
+- [x] **P1** Marketing: coupons, promotions (product/category targets), banners (image upload, scheduling windows), featured/best-seller flags on products, public storefront visibility
+- [x] **P0** Finance: read-only transactions (filters/search/detail with attempts & refunds), refund lifecycle (create pending → complete/fail, refundable-balance guard, order/payment status sync — full refund moves order through `returned → refunded`), failed/cancelled visibility, COD pending, expenses CRUD, finance summary (`net_cash`), all from live aggregates
+- [x] **P0** Website CMS: hero, banners, homepage sections, category order, footer, nav, contact/social, pages (about/privacy/terms/delivery) — validated JSON blocks + banners + product flags
+- [x] **P0** Settings: business identity, logo, colors, currency, contact, tax, delivery zones/charges/free threshold, payment method toggles, env-based credential **presence** booleans (values never exposed), notification templates CRUD, email settings block
+- [x] **P0** Product Card Designer: whitelisted schema (image ratio/fit, visibility flags for title, SKU, description, price, original price, discount/new/bestseller/featured badges, stock indicator, rating, reviews, wishlist, quick view, add-to-cart, button text/style, colors, border, radius, typography, spacing, grid/list) + global presets with atomic default switching + per-product preset/override + publish/unpublish + effective-config resolution on public product detail; no arbitrary HTML/JS
+- [x] **P0** Staff & roles management; audit log listing (field names only); owner-protection and self-modification guards
+- [~] **P1** OpenAPI schema/docs: `docs/api-spec.md` rewritten to match implementation; machine-readable OpenAPI schema **not** generated
+- [x] **P0** Backend tests for endpoints + role matrix: **81 new Phase 2 tests** (public Phase 2 13, CRM access matrix 11, products 16, inventory/purchasing 10, orders/customers 12, finance/marketing/CMS/dashboard 19); total **209/209 passing**
+
+**Phase 2 bugs found by executed tests and fixed:** duplicate staff email validation, brand slug auto-generation, blank barcode/image duplicate product crash, N+1 in CRM product list and public category tree, full-return refund order status transitions, multipart uploads dropping default `is_active=true` for banners/categories/brands, full-refund double-counting in finance `net_cash`, card override storing full defaults instead of minimal keys.
 
 ---
 
@@ -135,7 +137,7 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 - [ ] **P0** Test-mode provider (`PAYMENTS_TEST_MODE`) for automated tests; never enabled by default
 - [ ] **P0** Webhook CSRF-exempt + rate-limited + signature/verification
 - [ ] **P1** Payment tests: success, failure, cancel, duplicate callback, wrong amount, expiry, rollback, no-mark-paid-on-redirect
-- [ ] **!** Live sandbox E2E with real merchant keys — **BLOCKED** until credentials provided
+- [!] Live sandbox E2E with real merchant keys — **BLOCKED** until credentials provided
 
 ---
 
@@ -200,7 +202,7 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 ## Phase 7 — Documentation & deliverables
 
 - [ ] **P1** Update README (structure, run, credentials, env, API docs link)
-- [ ] **P0** Update `docs/api-spec.md` to implemented contract (+ OpenAPI)
+- [~] **P0** Update `docs/api-spec.md` to implemented contract (**Phase 1–2 contract done in Phase 2**); OpenAPI schema still TODO
 - [ ] **P0** Environment configuration guide; migration/backup/runbook
 - [ ] **P0** Production deployment checklist (DEBUG off, secrets, Postgres, static/media, HTTPS, allowed hosts, CORS, logging, backups)
 - [ ] **P0** Final architecture overview, test results, security findings, blockers in `QA_REPORT.md`
@@ -214,10 +216,17 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 | Phase 0 audit + docs | DONE |
 | Checkout syntax blocker | DONE (fixed & verified) |
 | Cart page auth gate | DONE (fixed & verified) |
-| Phase 1 backend foundation + models + services | DONE (partial items listed above; no CRM endpoints yet) |
+| Phase 1 backend foundation + models + services | DONE (partial items listed above) |
 | Phase 1 backend tests | 128/128 PASS |
 | Live API probes (Phase 1) | 14/14 PASS |
-| Phases 2–7 | NOT STARTED |
-| Frontend unit tests | 0 executed (none exist) |
-| Playwright E2E | BLOCKED (not installed; CRM/storefront not wired) |
-| Payment sandbox E2E | BLOCKED (no credentials, no integration) |
+| Phase 2 backend APIs (public + CRM) | DONE — all modules implemented & tested; OpenAPI schema not generated |
+| Phase 2 backend tests | 209/209 PASS (81 new) |
+| Live CRM/public read probes (Phase 2) | 40/40 PASS (39 checks + `/categories/` verified plain-list shape) |
+| Phase 3 payments | NOT STARTED |
+| Phases 4–7 | NOT STARTED |
+| Storefront wired to real API | NOT STARTED (still `USE_MOCK`/localStorage) |
+| React CRM frontend | NOT STARTED |
+| Frontend unit tests | 0 executed (no runner installed) |
+| Playwright E2E (1–25) | BLOCKED (not installed; storefront/CRM UI not built) |
+| Payment sandbox E2E | BLOCKED (no credentials, no integration yet) |
+| Live PostgreSQL / true concurrency test | BLOCKED (no server available; SQLite only) |

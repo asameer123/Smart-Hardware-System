@@ -115,6 +115,7 @@ def create_order(user, shipping_address, payment_method=Order.PaymentMethod.COD,
             'product_name': product.name,
             'product_sku': product.sku,
             'unit_price': unit_price,
+            'unit_cost': product.cost_price,
             'quantity': quantity,
             'line_total': line_total,
         })
@@ -203,6 +204,64 @@ def create_order(user, shipping_address, payment_method=Order.PaymentMethod.COD,
         f'Order #{order.order_number} placed successfully. Total: NPR {order.total}',
     )
     return order
+
+
+@transaction.atomic
+def quote_order(user, city, coupon_code=None):
+    """Price the current cart without creating an order or reserving stock."""
+    city = str(city or '').strip()
+    if not city:
+        raise ServiceError('INVALID_SHIPPING', 'Shipping city is required.')
+
+    cart = get_cart(user)
+    items = cart.items or []
+    if not items:
+        raise ServiceError('EMPTY_CART', 'Your cart is empty.')
+
+    product_ids = []
+    for raw in items:
+        try:
+            product_ids.append(int(raw.get('product_id')))
+        except (AttributeError, TypeError, ValueError):
+            raise ServiceError('INVALID_CART', 'Your cart contains an invalid item.')
+    products = Product.objects.in_bulk(product_ids)
+
+    subtotal = Decimal('0')
+    total_weight = Decimal('0')
+    for raw in items:
+        product = products.get(int(raw.get('product_id')))
+        if not product or not product.is_active:
+            raise ServiceError('PRODUCT_UNAVAILABLE', 'A product in your cart is no longer available.')
+        quantity = int(raw.get('quantity', 0))
+        if quantity < 1:
+            raise ServiceError('INVALID_CART', 'Your cart contains an invalid quantity.')
+        subtotal += money(product.selling_price * quantity)
+        total_weight += product.weight_kg * quantity
+
+    shipping_result = calculate_shipping(city, subtotal, total_weight)
+    coupon = None
+    discount = Decimal('0.00')
+    if coupon_code:
+        coupon, discount = resolve_coupon(coupon_code, subtotal, user)
+
+    totals = calculate_totals(
+        subtotal=subtotal, discount_amount=discount, delivery_fee=shipping_result['fee'],
+    )
+    return {
+        'subtotal': totals['subtotal'],
+        'discount_amount': totals['discount_amount'],
+        'delivery_fee': totals['delivery_fee'],
+        'tax_rate': totals['tax_rate'],
+        'tax': totals['tax'],
+        'total': totals['total'],
+        'coupon_code': coupon.code if coupon else None,
+        'shipping': {
+            'zone': shipping_result['zone'].name,
+            'fee': money(shipping_result['fee']),
+            'is_free': shipping_result['is_free'],
+            'estimated_days': shipping_result['estimated_days'],
+        },
+    }
 
 
 @transaction.atomic
