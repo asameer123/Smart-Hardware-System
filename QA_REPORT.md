@@ -274,6 +274,37 @@ account/orders/wishlist); `mock-data.js` deleted, no `USE_MOCK` references remai
 
 ---
 
+### Phase 5 verification — React CRM frontend (executed 2026-12-17)
+
+Scaffold: `frontend/crm/` (Vite + React 19 + TypeScript + Tailwind v4 + react-router-dom +
+Recharts), HashRouter, build output committed to `frontend/admin/` and served by the static
+frontend server at `:8080/admin/`. All 12 modules implemented against the Phase 2/3 CRM API
+(dashboard/analytics, products, card designer, categories/brands, inventory, purchasing,
+orders/returns, customers, marketing, finance/payments, CMS, settings/staff/audit).
+
+| # | Check | Command | Result | Status |
+|---|---|---|---|---|
+| P5-1 | CRM production build | `cd frontend/crm && npm run build` | `tsc -b && vite build` clean; outputs `frontend/admin/index.html` + assets (CSS 33.8 kB, JS 914.6 kB / gzip 250.3 kB; chunk-size advisory only) | **PASS** |
+| P5-2 | Backend regression after `is_superuser` profile field | `manage.py test store` | `Ran 277 tests in 231.751s — OK` (276 previous + 1 new profile-flag test) | **PASS** |
+| P5-3 | Profile superuser flag | `manage.py test store.tests.test_storefront_phase4.ProfileSuperuserFlagTests` | 1 test OK — `/auth/me/` exposes `is_superuser` true for the seeded superuser, false for customers | **PASS** |
+| P5-4 | Browser flows vs live dev servers (Chrome headless via CDP, fresh profile, seeded superuser) | ad-hoc CDP script driving the built admin UI at `:8080/admin/` | 16/16 PASS — staff login → dashboard, all 12 module routes render (dashboard KPIs + Recharts SVGs, products table, card-designer preview, inventory tabs, orders/returns, customers, marketing tabs, finance KPIs, CMS sections, settings credentials), product-create modal opens, logout returns to login; zero page/console errors | **PASS** |
+| P5-5 | Sidebar role-filter bug found by probing and fixed | CDP nav probe + fix + re-probe | Seeded superuser has `role=customer` + `is_crm_staff=true`, so the role-filtered sidebar rendered zero links while hash routes worked. Backend now exposes `is_superuser` on `/auth/me/` and the CRM mirrors the backend owner/superuser bypass; re-probe shows all 12 nav links and a "Superuser" label | **PASS** (bug found + fixed + re-verified) |
+
+**Honest gaps after Phase 5:**
+- **Not committed as a suite:** CDP probes were executed ad-hoc; CRM Playwright/component tests
+  (incl. product create→storefront, image upload, publish→storefront reflection) remain for
+  Phase 6. Responsive matrix (320–1440) is likewise Phase 6 — only a 1440px desktop pass ran.
+- **Banner artwork:** banner images upload via the multipart media endpoint only; the CRM
+  manages banner text/links/placement/scheduling (noted in the UI).
+- **Write-path browser depth:** module screens were render-verified and the login/product-modal
+  interactions driven; deep write flows (receive stock, verify bank payment, publish preset)
+  are covered by the backend test suite but were not each driven end-to-end in the browser.
+- Bundle is a single ~915 kB chunk (Recharts included); acceptable for an internal CRM,
+  code-splitting is a Phase 6/7 optimisation candidate.
+- Live Khalti/eSewa sandbox E2E remains **BLOCKED** on merchant credentials (unchanged).
+
+---
+
 ## 3. End-to-end test matrix (brief §11, tests 1–25)
 
 **Overall status: NOT RUN / BLOCKED.** Playwright is not installed, the storefront is not wired
@@ -376,17 +407,17 @@ with Playwright in Phase 6 and recorded here. Do not treat the UI as responsive-
 
 ---
 
-## 8. Next QA actions (Phase 5)
+## 8. Next QA actions (Phase 6)
 
-Phase 4 items completed and executed: storefront migrated off mock/localStorage to the real
-API (all 11 pages), `mock-data.js`/`USE_MOCK` removed, saved-address + password flows added,
-published `card_config` on the product list, browser callback redirects; 16 Phase 4 backend
-tests and 276/276 backend tests passing; JS syntax clean; Chrome CDP browser probes 16/16 PASS
-(one real homepage bug found, fixed, and re-verified). See the Phase 4 verification table above.
+Phase 5 items completed and executed: React + TypeScript + Vite CRM scaffolded in
+`frontend/crm/` with all 12 modules, production build to `frontend/admin/` clean, backend
+277/277 passing, Chrome CDP browser probes 16/16 PASS (one real sidebar role bug found via the
+seeded superuser, fixed with an `is_superuser` profile field, and re-verified). See the Phase 5
+verification table above.
 
 Next:
-1. Phase 5: scaffold the React + TypeScript + Vite CRM in `frontend/crm/` (build output to
-   `frontend/admin/`) covering the 12 modules against the existing CRM API.
+1. Phase 6: install Playwright + Chromium and execute E2E tests 1–25 (storefront + CRM),
+   responsive matrix 320–1440, accessibility pass, security review and performance checks.
 2. Obtain Khalti/eSewa sandbox credentials and execute live sandbox E2E (initiate, callback,
    reconcile, refund) and record results here.
 3. Phase 5/6: scaffold React CRM (`frontend/crm` → `frontend/admin`), add npm workspace +

@@ -1,6 +1,6 @@
 # Smart Hardware System — Implementation Checklist
 
-**Last updated:** 2026-12-17 (Phase 4 storefront migration completed and browser-verified; Phase 3 live sandbox E2E still blocked on credentials; Phase 5 next)
+**Last updated:** 2026-12-17 (Phase 5 React CRM completed and browser-verified; Phase 3 live sandbox E2E still blocked on credentials; Phase 6 next)
 **Legend:** `[x]` DONE · `[~]` PARTIAL · `[ ]` TODO · `[!]` BLOCKED
 A `[x]` is only set when implementation **and** its test/verification actually executed and passed.
 Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** later.
@@ -168,24 +168,24 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 
 ## Phase 5 — CRM frontend (React + TypeScript + Vite)
 
-- [ ] **P0** Scaffold `frontend/crm` (Vite + React + TS + Tailwind config with brand tokens), build output to `frontend/admin/`
-- [ ] **P0** App shell: sidebar, topbar, global search, notifications, profile menu, responsive nav
-- [ ] **P0** Auth flow for staff (login, role-aware routes, 401 handling)
-- [ ] **P0** A. Dashboard with real charts + KPIs + recent orders + alerts
-- [ ] **P0** B. Product Management (CRUD, images, variants, CSV, filters)
-- [ ] **P0** C. Product Card Designer (presets, overrides, schema validation, live preview, publish) — no arbitrary HTML/JS
-- [ ] **P0** D. Categories & Brands
-- [ ] **P0** E. Inventory
-- [ ] **P1** F. Suppliers & Purchasing
-- [ ] **P0** G. Order Management (timeline, status, invoice, notes, cancel/return/refund)
-- [ ] **P1** H. Customer CRM
-- [ ] **P1** I. Marketing (coupons, promotions, banners)
-- [ ] **P0** J. Finance & Payments
-- [ ] **P0** K. Website CMS
-- [ ] **P0** L. System Settings + audit history
-- [ ] **P0** Reusable UI states: loading skeletons, empty states, toasts, error/success states
-- [ ] **P0** Component tests + responsive checks 320–1440
-- [ ] **P0** Playwright CRM tests (admin login, product CRUD, image upload, card designer publish → storefront reflects)
+- [x] **P0** Scaffold `frontend/crm` (Vite + React + TS + Tailwind config with brand tokens), build output to `frontend/admin/` — `npm run build` succeeds (tsc + Vite); committed build served at `:8080/admin/` by the static frontend server; HashRouter used so deep links work without server rewrites
+- [x] **P0** App shell: sidebar, topbar, global search, notifications, profile menu, responsive nav — role-filtered sidebar (superuser/owner bypass mirrors backend), global search → products, notifications bell with unread count + mark-read, mobile drawer sidebar; browser-verified all 12 nav links render for the seeded superuser after the `is_superuser` fix (see QA P5-5)
+- [x] **P0** Auth flow for staff (login, role-aware routes, 401 handling) — staff-only gate (`is_crm_staff`), single-flight token refresh with retry, customer accounts rejected with a clear message; login/logout browser-verified
+- [x] **P0** A. Dashboard with real charts + KPIs + recent orders + alerts — `/crm/dashboard/` KPIs, Recharts revenue/orders series (6-month + 7d/30d/12m ranges via `/crm/analytics/sales/`), alerts, low-stock, best sellers, recent orders with deep links
+- [x] **P0** B. Product Management (CRUD, images, variants, CSV, filters) — create/edit (incl. `initial_stock` on create, JSON specifications), archive/restore, duplicate, gallery upload/set-primary/delete, variant CRUD, CSV export/import, category/brand/status filters + search
+- [x] **P0** C. Product Card Designer (presets, overrides, schema validation, live preview, publish) — no arbitrary HTML/JS (config is schema-whitelisted data validated server-side); global/per-product presets, publish/unpublish, per-product `card_override` diffs, live preview card
+- [x] **P0** D. Categories & Brands — CRUD tabs with parent selection, featured/active toggles, product counts
+- [x] **P0** E. Inventory — stock levels (on-hand/reserved/available), valuation KPI, status filters, adjust with ledger reason/reference, per-product history, transfers (create/complete/cancel), warehouses, movement ledger with type filter
+- [x] **P1** F. Suppliers & Purchasing — supplier CRUD, purchase orders with line builder, goods-receipt receiving (per-line remaining quantities, over-receive rejected server-side), cancel/delete rules surfaced, supplier payments
+- [x] **P0** G. Order Management (timeline, status, invoice, notes, cancel/return/refund) — status pipeline transitions with notes, internal notes, invoice download, cancel; Returns tab (approve/reject/receive-restock/refund)
+- [x] **P1** H. Customer CRM — segments, lifetime spend, detail with profile edit (segment/discount/contractor/notes), saved addresses, order history deep links, notes + activity logging, CSV export
+- [x] **P1** I. Marketing (coupons, promotions, banners) — coupon/promotion CRUD with scheduling; banner text/link/placement/scheduling (artwork upload remains a multipart media-endpoint operation, noted in UI)
+- [x] **P0** J. Finance & Payments — summary KPIs, payments list with attempt-log detail, bank manual verification, per-payment + bulk reconciliation, refunds (create/execute/complete/fail), expenses CRUD
+- [x] **P0** K. Website CMS — business/brand, structured hero, navigation editor, homepage section order/visibility, footer columns, category order, extra-pages JSON; saves apply on the storefront immediately
+- [x] **P0** L. System Settings + audit history — payment-method toggles with credential status (booleans only), tax/currency/free-delivery threshold, shipping zones, notification templates, staff accounts (create/deactivate), audit log viewer
+- [x] **P0** Reusable UI states: loading skeletons, empty states, toasts, error/success states — shared `ui.tsx` primitives (`ResourcePage`, `Modal`, `Badge`, `Pagination`, `ToastHost`, skeleton/empty/error states) used across modules
+- [~] **P0** Component tests + responsive checks 320–1440 — not yet automated; responsive behaviour implemented (drawer nav, wrapping tables) and desktop browser-verified at 1440px via CDP probe; formal matrix is Phase 6
+- [~] **P0** Playwright CRM tests (admin login, product CRUD, image upload, card designer publish → storefront reflects) — ad-hoc Chrome CDP probes executed 16/16 PASS (login, all 12 module routes render without page errors, product modal opens, logout) but not yet committed as a Playwright suite (Phase 6)
 
 ---
 

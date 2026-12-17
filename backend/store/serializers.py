@@ -115,12 +115,13 @@ class RegisterSerializer(serializers.Serializer):
 class UserProfileSerializer(serializers.ModelSerializer):
     name = serializers.SerializerMethodField()
     is_crm_staff = serializers.BooleanField(read_only=True)
+    is_superuser = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = User
         fields = [
             'id', 'name', 'username', 'email', 'phone', 'address', 'city',
-            'is_contractor', 'role', 'is_crm_staff', 'date_joined',
+            'is_contractor', 'role', 'is_crm_staff', 'is_superuser', 'date_joined',
         ]
         read_only_fields = fields
 

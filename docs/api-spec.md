@@ -370,6 +370,8 @@ subquery (no N+1).
   only) applies a signed test result (`success|failed|cancelled`).
 - **Email config (env):** `EMAIL_BACKEND` (default console), `EMAIL_HOST`, `EMAIL_PORT`,
   `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL`.
+- **Profile:** `GET /auth/me/` also returns `is_superuser` (Phase 5) so the CRM can mirror the
+  backend owner/superuser role bypass for seeded superusers whose `role` is `customer`.
 
 ## 7. Not yet built / routed (future phases)
 

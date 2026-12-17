@@ -2,7 +2,7 @@
 
 **Document owner:** Engineering
 **Date:** 2026-12-17
-**Status:** Phases 0–4 complete (Phase 4 storefront migration browser-verified 2026-12-17); Phase 5 (React CRM) next. Phase 3 live sandbox E2E remains BLOCKED on merchant credentials
+**Status:** Phases 0–5 complete (Phase 5 React CRM browser-verified 2026-12-17); Phase 6 (QA/security/performance) next. Phase 3 live sandbox E2E remains BLOCKED on merchant credentials
 **Companion docs:** [IMPLEMENTATION_CHECKLIST.md](IMPLEMENTATION_CHECKLIST.md) · [QA_REPORT.md](QA_REPORT.md) · [README.md](README.md) · [docs/api-spec.md](docs/api-spec.md)
 
 ---
@@ -400,6 +400,13 @@ settled-result check) was fixed and re-verified. Remaining Phase-4-adjacent gaps
 - Exit: E2E customer journey passes against real backend; no mock data on customer paths.
 
 ### Phase 5 — CRM frontend (React + TS + Vite)
+**Status: COMPLETE (2026-12-17).** `frontend/crm/` (Vite + React + TS + Tailwind) builds to the
+committed `frontend/admin/`; all 12 modules implemented against the CRM API. Evidence:
+production build clean, backend 277/277 PASS, Chrome CDP probes 16/16 PASS (login + all module
+routes, zero page errors). One real bug found by probing — seeded superuser (`role=customer`,
+`is_crm_staff=true`) produced an empty role-filtered sidebar — fixed by exposing `is_superuser`
+on `/auth/me/` and mirroring the backend bypass in the CRM. Details:
+`IMPLEMENTATION_CHECKLIST.md` Phase 5, `QA_REPORT.md` Phase 5 table.
 - App shell (sidebar, topbar, global search, notifications, profile menu, responsive).
 - Modules A–L from brief; Product Card Designer with schema-validated config + live preview.
 - Charts from real analytics API; loading skeletons, empty states, toasts, error states.

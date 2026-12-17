@@ -396,3 +396,17 @@ class StorefrontListFilterTests(CRMBaseTestCase):
         res = self.client.get('/api/v1/orders/?status=pending', **headers)
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.data['count'], 0)
+
+
+class ProfileSuperuserFlagTests(CRMBaseTestCase):
+    def test_me_exposes_is_superuser_for_crm_bypass(self):
+        admin = self.make_user(email='root@smarthardware.com.np', is_staff=True, is_superuser=True)
+        res = self.client.get('/api/v1/auth/me/', **self.auth(admin))
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(res.data['is_superuser'])
+        self.assertTrue(res.data['is_crm_staff'])
+
+        res = self.client.get('/api/v1/auth/me/', **self.auth(self.customer))
+        self.assertEqual(res.status_code, 200)
+        self.assertFalse(res.data['is_superuser'])
+        self.assertFalse(res.data['is_crm_staff'])
