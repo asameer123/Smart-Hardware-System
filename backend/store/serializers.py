@@ -1,126 +1,385 @@
-from rest_framework import serializers
+from decimal import Decimal
+
 from django.contrib.auth import get_user_model
-from django.core.validators import RegexValidator
-import re
-from .models import Category, Supplier, Product, Order, OrderItem, Cart, Notification, ShippingZone
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
+from rest_framework import serializers
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+
+from .models import (
+    Brand, Cart, Category, CustomerActivity, CustomerProfile, Notification,
+    Order, OrderItem, OrderNote, OrderStatusHistory, Payment, Product,
+    ProductImage, ProductVariant, ShippingZone,
+)
+from .services.pricing import money
+from .validators import (
+    validate_google_email, validate_nepali_phone, validate_password_strength,
+)
 
 User = get_user_model()
 
 
-class CategorySerializer(serializers.ModelSerializer):
-    children = serializers.SerializerMethodField()
-
-    class Meta:
-        model = Category
-        fields = ['id', 'name', 'parent', 'product_count', 'children']
-
-    def get_children(self, obj):
-        return CategorySerializer(obj.children.all(), many=True).data
-
-
-class SupplierSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Supplier
-        fields = ['id', 'name', 'contact', 'email', 'phone']
+def file_url(serializer, obj, field_name):
+    field = getattr(obj, field_name, None)
+    if not field:
+        return ''
+    try:
+        url = field.url
+    except ValueError:
+        return ''
+    request = serializer.context.get('request')
+    return request.build_absolute_uri(url) if request else url
 
 
-class ProductListSerializer(serializers.ModelSerializer):
-    category = CategorySerializer(read_only=True)
-    supplier = SupplierSerializer(read_only=True)
+# ---------------------------------------------------------------------------
+# Auth / users
+# ---------------------------------------------------------------------------
 
-    class Meta:
-        model = Product
-        fields = [
-            'id', 'sku', 'name', 'price', 'old_price', 'cost_price',
-            'category', 'supplier', 'image', 'is_active',
-            'stock_quantity', 'low_stock_threshold', 'stock_status',
-            'rating', 'review_count'
-        ]
-
-
-class ProductDetailSerializer(serializers.ModelSerializer):
-    category = CategorySerializer(read_only=True)
-    supplier = SupplierSerializer(read_only=True)
-    related_products = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
-
-    class Meta:
-        model = Product
-        fields = [
-            'id', 'sku', 'name', 'description', 'price', 'old_price',
-            'category', 'supplier', 'image', 'is_active',
-            'stock_quantity', 'low_stock_threshold', 'stock_status',
-            'rating', 'review_count', 'specifications', 'related_products'
-        ]
-
-
-class RegisterSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(write_only=True, min_length=8)
-    confirm_password = serializers.CharField(write_only=True)
+class RegisterSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=150, required=False, allow_blank=True)
+    email = serializers.EmailField()
     phone = serializers.CharField(max_length=20)
+    password = serializers.CharField(write_only=True, trim_whitespace=False)
+    confirm_password = serializers.CharField(write_only=True, trim_whitespace=False)
 
-    class Meta:
-        model = User
-        fields = ['username', 'email', 'phone', 'password', 'confirm_password']
+    def validate_name(self, value):
+        return str(value or '').strip()
 
-    def validate_phone(self, value):
-        # Permissive: any 7-15 digit number. A leading +977 country code and
-        # spaces/dashes/brackets are ignored. No 98 prefix requirement.
-        digits = re.sub(r'[\s\-().]', '', str(value))
-        digits = re.sub(r'^\+?977', '', digits)
-        if not re.fullmatch(r'\d{7,15}', digits):
-            raise serializers.ValidationError('Enter a valid phone number (7-15 digits)')
+    def validate_email(self, value):
+        value = str(value or '').strip().lower()
+        try:
+            validate_google_email(value)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(list(exc.messages))
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError('An account with this email already exists.')
         return value
 
+    def validate_phone(self, value):
+        try:
+            return validate_nepali_phone(value)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(list(exc.messages))
+
     def validate(self, data):
-        if data['password'] != data['confirm_password']:
-            raise serializers.ValidationError({'password': 'Passwords do not match'})
-        if len(data['password']) < 8:
-            raise serializers.ValidationError({'password': 'Password must be at least 8 characters'})
+        password = data.get('password') or ''
+        if password != data.get('confirm_password'):
+            raise serializers.ValidationError({'confirm_password': ['Passwords do not match.']})
+        name = data.get('name') or ''
+        probe = User(username=(name or data.get('email', '')), email=data.get('email', ''))
+        try:
+            validate_password_strength(password, user=probe)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({'password': list(exc.messages)})
         return data
 
+    @staticmethod
+    def _unique_username(base):
+        base = (base or 'user').strip().lower()
+        base = ''.join(ch for ch in base if ch.isalnum() or ch in '._-') or 'user'
+        base = base[:120]
+        candidate = base
+        suffix = 1
+        while User.objects.filter(username=candidate).exists():
+            suffix += 1
+            candidate = f'{base}{suffix}'
+        return candidate
+
+    @transaction.atomic
     def create(self, validated_data):
-        validated_data.pop('confirm_password')
-        user = User.objects.create_user(**validated_data)
+        email = validated_data['email']
+        name = validated_data.get('name', '')
+        base = name or email.split('@')[0]
+        username = self._unique_username(base)
+        parts = name.split(' ', 1)
+        user = User.objects.create_user(
+            username=username,
+            email=email,
+            password=validated_data['password'],
+            phone=validated_data['phone'],
+            first_name=parts[0][:150] if name else '',
+            last_name=parts[1][:150] if len(parts) > 1 else '',
+        )
+        CustomerProfile.objects.get_or_create(user=user)
+        CustomerActivity.objects.create(
+            customer=user, activity_type='registered', description='Customer account created',
+        )
         return user
 
 
 class UserProfileSerializer(serializers.ModelSerializer):
+    name = serializers.SerializerMethodField()
+    is_crm_staff = serializers.BooleanField(read_only=True)
+
     class Meta:
         model = User
-        fields = ['id', 'username', 'email', 'phone', 'address', 'city', 'is_contractor']
+        fields = [
+            'id', 'name', 'username', 'email', 'phone', 'address', 'city',
+            'is_contractor', 'role', 'is_crm_staff', 'date_joined',
+        ]
+        read_only_fields = fields
+
+    def get_name(self, obj):
+        return obj.get_full_name().strip() or obj.username
+
+
+class UserProfileUpdateSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=150, required=False)
+    phone = serializers.CharField(max_length=20, required=False, allow_blank=True)
+    address = serializers.CharField(max_length=500, required=False, allow_blank=True)
+    city = serializers.CharField(max_length=100, required=False, allow_blank=True)
+
+    def validate_phone(self, value):
+        if not str(value or '').strip():
+            return ''
+        try:
+            return validate_nepali_phone(value)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(list(exc.messages))
+
+    def update(self, instance, validated_data):
+        if 'name' in validated_data:
+            name = validated_data['name'].strip()
+            parts = name.split(' ', 1)
+            instance.first_name = parts[0][:150]
+            instance.last_name = parts[1][:150] if len(parts) > 1 else ''
+        for field in ('phone', 'address', 'city'):
+            if field in validated_data:
+                setattr(instance, field, validated_data[field])
+        instance.save()
+        return instance
+
+
+class LoginSerializer(TokenObtainPairSerializer):
+    """Adds the user profile to the token response."""
+
+    def validate(self, attrs):
+        data = super().validate(attrs)
+        data['user'] = UserProfileSerializer(self.user).data
+        return data
+
+
+# ---------------------------------------------------------------------------
+# Catalog (public — never exposes cost_price or supplier contacts)
+# ---------------------------------------------------------------------------
+
+class CategorySerializer(serializers.ModelSerializer):
+    image = serializers.SerializerMethodField()
+    children = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Category
+        fields = [
+            'id', 'name', 'slug', 'parent', 'image', 'description',
+            'product_count', 'sort_order', 'is_featured', 'children',
+        ]
+
+    def get_image(self, obj):
+        return file_url(self, obj, 'image')
+
+    def get_children(self, obj):
+        return CategorySerializer(obj.children.filter(is_active=True), many=True, context=self.context).data
+
+
+class BrandSerializer(serializers.ModelSerializer):
+    logo = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Brand
+        fields = ['id', 'name', 'slug', 'logo', 'description', 'website', 'is_active']
+
+    def get_logo(self, obj):
+        return file_url(self, obj, 'logo')
+
+
+class ProductImageSerializer(serializers.ModelSerializer):
+    image = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ProductImage
+        fields = ['id', 'image', 'alt_text', 'sort_order', 'is_primary']
+
+    def get_image(self, obj):
+        return file_url(self, obj, 'image')
+
+
+class ProductVariantSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ProductVariant
+        fields = ['id', 'name', 'sku', 'price', 'stock_quantity', 'options', 'is_active']
+
+
+class ProductListSerializer(serializers.ModelSerializer):
+    category = CategorySerializer(read_only=True)
+    brand = BrandSerializer(read_only=True)
+    selling_price = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
+    discount_percent = serializers.IntegerField(read_only=True, allow_null=True)
+    stock_status = serializers.CharField(read_only=True)
+
+    class Meta:
+        model = Product
+        fields = [
+            'id', 'sku', 'name', 'slug', 'short_description',
+            'price', 'old_price', 'discount_price', 'selling_price', 'discount_percent',
+            'category', 'brand', 'image', 'is_active', 'is_featured', 'is_bestseller',
+            'stock_quantity', 'stock_status', 'rating', 'review_count', 'created_at',
+        ]
+
+
+class ProductDetailSerializer(ProductListSerializer):
+    images = ProductImageSerializer(many=True, read_only=True)
+    variants = ProductVariantSerializer(many=True, read_only=True)
+    card_config = serializers.SerializerMethodField()
+    related_products = serializers.SerializerMethodField()
+    available_stock = serializers.SerializerMethodField()
+
+    class Meta(ProductListSerializer.Meta):
+        fields = ProductListSerializer.Meta.fields + [
+            'description', 'specifications', 'images', 'variants',
+            'card_config', 'related_products', 'available_stock',
+        ]
+
+    def get_card_config(self, obj):
+        from .services.product_cards import resolve_card_config
+        return resolve_card_config(obj)
+
+    def get_related_products(self, obj):
+        related = obj.related_products.filter(is_active=True)[:4]
+        return ProductListSerializer(related, many=True, context=self.context).data
+
+    def get_available_stock(self, obj):
+        from .services.inventory import available_stock
+        return available_stock(obj)
+
+
+# ---------------------------------------------------------------------------
+# Cart
+# ---------------------------------------------------------------------------
+
+class CartSerializer(serializers.ModelSerializer):
+    items = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Cart
+        fields = ['id', 'items', 'subtotal', 'item_count', 'updated_at']
+
+    def get_items(self, cart):
+        raw = cart.items if isinstance(cart.items, list) else []
+        ids = [i.get('product_id') for i in raw if isinstance(i, dict) and i.get('product_id')]
+        products = Product.objects.select_related('category', 'brand').in_bulk(ids)
+        result = []
+        for item in raw:
+            if not isinstance(item, dict):
+                continue
+            product = products.get(item.get('product_id'))
+            if not product:
+                continue
+            quantity = int(item.get('quantity', 0))
+            result.append({
+                'product_id': product.id,
+                'quantity': quantity,
+                'unit_price': str(money(product.selling_price)),
+                'line_total': str(money(product.selling_price * quantity)),
+                'product': ProductListSerializer(product, context=self.context).data,
+            })
+        return result
+
+
+# ---------------------------------------------------------------------------
+# Orders / payments
+# ---------------------------------------------------------------------------
+
+class PaymentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Payment
+        fields = ['id', 'method', 'status', 'amount', 'currency', 'provider_reference', 'paid_at']
 
 
 class OrderItemSerializer(serializers.ModelSerializer):
     product = ProductListSerializer(read_only=True)
-    product_id = serializers.PrimaryKeyRelatedField(queryset=Product.objects.all(), source='product', write_only=True)
 
     class Meta:
         model = OrderItem
-        fields = ['id', 'product', 'product_id', 'quantity', 'line_total']
+        fields = [
+            'id', 'product', 'product_id', 'product_name', 'product_sku',
+            'unit_price', 'quantity', 'line_total',
+        ]
+
+
+class OrderStatusHistorySerializer(serializers.ModelSerializer):
+    timestamp = serializers.DateTimeField(source='created_at', read_only=True)
+
+    class Meta:
+        model = OrderStatusHistory
+        fields = ['status', 'timestamp', 'note']
 
 
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True, read_only=True)
-    shipping_zone_name = serializers.CharField(source='shipping_zone.name', read_only=True)
+    payment = PaymentSerializer(read_only=True)
+    shipping_zone_name = serializers.SerializerMethodField()
+    status_history = OrderStatusHistorySerializer(source='status_entries', many=True, read_only=True)
+    coupon_code = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
         fields = [
-            'id', 'order_number', 'status', 'items',
-            'subtotal', 'delivery_fee', 'tax', 'total',
-            'payment_method', 'shipping_name', 'shipping_phone',
-            'shipping_address', 'shipping_city', 'shipping_landmark',
-            'shipping_notes', 'shipping_zone_name', 'status_history',
-            'created_at', 'updated_at'
+            'id', 'order_number', 'status', 'payment_status', 'items',
+            'subtotal', 'discount_amount', 'delivery_fee', 'tax_rate', 'tax', 'total',
+            'coupon_code', 'payment_method', 'payment', 'shipping_name', 'shipping_phone',
+            'shipping_address', 'shipping_city', 'shipping_landmark', 'shipping_notes',
+            'shipping_zone_name', 'status_history', 'created_at', 'updated_at',
         ]
-        read_only_fields = ['order_number', 'subtotal', 'delivery_fee', 'tax', 'total', 'status', 'status_history']
+        read_only_fields = fields
+
+    def get_shipping_zone_name(self, obj):
+        return obj.shipping_zone.name if obj.shipping_zone_id else None
+
+    def get_coupon_code(self, obj):
+        return obj.coupon.code if obj.coupon_id else None
 
 
-class CartSerializer(serializers.ModelSerializer):
+class OrderShippingSerializer(serializers.Serializer):
+    full_name = serializers.CharField(max_length=200)
+    phone = serializers.CharField(max_length=20)
+    address = serializers.CharField(max_length=500)
+    city = serializers.CharField(max_length=100)
+    landmark = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    notes = serializers.CharField(max_length=500, required=False, allow_blank=True)
+
+    def validate_phone(self, value):
+        try:
+            return validate_nepali_phone(value)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(list(exc.messages))
+
+
+class OrderCreateSerializer(serializers.Serializer):
+    shipping_address = OrderShippingSerializer()
+    payment_method = serializers.ChoiceField(choices=Order.PaymentMethod.choices, default=Order.PaymentMethod.COD)
+    coupon_code = serializers.CharField(max_length=40, required=False, allow_blank=True, allow_null=True)
+
+    def validate(self, attrs):
+        shipping = attrs.get('shipping_address') or {}
+        if not str(shipping.get('city') or '').strip():
+            raise serializers.ValidationError({'shipping_address': {'city': ['This field may not be blank.']}})
+        return attrs
+
+
+class OrderNoteSerializer(serializers.ModelSerializer):
+    author_name = serializers.SerializerMethodField()
+
     class Meta:
-        model = Cart
-        fields = ['id', 'items', 'subtotal', 'item_count']
+        model = OrderNote
+        fields = ['id', 'body', 'author_name', 'created_at']
 
+    def get_author_name(self, obj):
+        return obj.author.get_full_name().strip() or obj.author.username if obj.author_id else None
+
+
+# ---------------------------------------------------------------------------
+# Notifications / shipping
+# ---------------------------------------------------------------------------
 
 class NotificationSerializer(serializers.ModelSerializer):
     class Meta:
@@ -137,4 +396,4 @@ class ShippingZoneSerializer(serializers.ModelSerializer):
 class ShippingCalculatorSerializer(serializers.Serializer):
     city = serializers.CharField(max_length=100)
     subtotal = serializers.DecimalField(max_digits=12, decimal_places=2)
-    total_weight_kg = serializers.DecimalField(max_digits=6, decimal_places=2, default=1.0)
+    total_weight_kg = serializers.DecimalField(max_digits=6, decimal_places=2, default=Decimal('1.0'))

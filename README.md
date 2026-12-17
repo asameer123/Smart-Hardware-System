@@ -310,13 +310,25 @@ DEBUG=True
 SECRET_KEY=change-me-in-production
 DATABASE_URL=sqlite:///db.sqlite3
 ALLOWED_HOSTS=localhost,127.0.0.1
-CORS_ALLOWED_ORIGINS=http://localhost:8080
+CORS_ALLOWED_ORIGINS=http://localhost:8080,http://127.0.0.1:8080
+
+# Optional tuning (defaults shown)
+LOG_LEVEL=INFO
+JWT_ACCESS_MINUTES=30
+JWT_REFRESH_DAYS=7
+THROTTLE_AUTH_RATE=60/min
+THROTTLE_PUBLIC_RATE=600/min
+THROTTLE_PAYMENT_RATE=120/min
 ```
 
 Notes:
 - `SECRET_KEY` is required (backend raises if missing).
-- CORS defaults also allow `http://localhost:8080` / `http://127.0.0.1:8080`.
-- `DATABASE_URL` is present in env example; current settings use SQLite (`db.sqlite3`) by default.
+- `DEBUG` defaults to `False` when unset; keep `DEBUG=True` only for local development.
+- `DATABASE_URL` supports `sqlite:///db.sqlite3` (default) and `postgres://user:password@host:5432/dbname` (PostgreSQL). Percent-encode special characters in credentials.
+- API errors share one envelope: `{"error": {"code", "message", "fields"?}}`.
+- Access tokens last 30 minutes by default; refresh tokens rotate and are blacklisted on logout (`POST /api/v1/auth/logout/`).
+- Auth/public/payment endpoints are rate-limited via the `THROTTLE_*` settings.
+- Register requires a Google email (`@gmail.com`, `@googlemail.com`, or Google Workspace) and a Nepali mobile/landline phone number.
 
 ---
 

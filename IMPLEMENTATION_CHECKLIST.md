@@ -1,6 +1,6 @@
 # Smart Hardware System — Implementation Checklist
 
-**Last updated:** 2026-12-17 (Phase 0)
+**Last updated:** 2026-12-17 (Phase 1)
 **Legend:** `[x]` DONE · `[~]` PARTIAL · `[ ]` TODO · `[!]` BLOCKED
 A `[x]` is only set when implementation **and** its test/verification actually executed and passed.
 Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** later.
@@ -21,66 +21,71 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 ## Phase 1 — Backend foundation & model expansion
 
 ### Configuration / infrastructure
-- [ ] **P0** Split settings by environment (`base`/`dev`/`prod`), `DEBUG=False` default in prod
-- [ ] **P0** Configure `DATABASE_URL` (PostgreSQL in prod, SQLite fallback for local dev)
-- [ ] **P0** Structured logging + error logging (no tokens/passwords/secrets logged)
-- [ ] **P0** Consistent error response envelope for all DRF exceptions (`{error:{code,message,fields}}`)
-- [ ] **P0** Add throttling/rate limits (login, register, payment callbacks, public reads)
-- [ ] **P1** Media storage for product images + strict upload validation (type, size, dimensions)
-- [ ] **P1** Add audit log model + middleware/service
+- [~] **P0** Settings split by environment: env-driven single `settings.py` with `DEBUG` defaulting to `False` when unset; separate base/dev/prod modules **not** created
+- [x] **P0** `DATABASE_URL` supports SQLite (fallback) and PostgreSQL (env-driven); parser unit-tested, fresh SQLite migrate + seed verified; live PostgreSQL connection **not executed** (no server available)
+- [~] **P0** Logging: console LOGGING config for root / `django.request` / `store`; no bodies or tokens logged; JSON structured logging not implemented
+- [x] **P0** Error envelope `{error:{code,message,fields?}}` for DRF + service errors; executed tests cover 400/401/404/405/429
+- [x] **P0** Throttling via `ScopedRateThrottle` (`auth`, `public`, `payment` scopes); login 429 test executed
+- [ ] **P1** Media storage upload validation (type/size/dimensions) — models exist, no upload endpoints yet
+- [~] **P1** `AuditLog` model + logging config done; automatic audit middleware/service for mutations **not yet wired**
 - [ ] **P2** Backup/restore command documented
 
 ### Auth & RBAC
-- [ ] **P0** Fix `/auth/me/` permission (authenticated only; no 500 for anonymous)
-- [ ] **P0** Register contract: accept `name` (map to username or make username optional), Google-email rule + Nepali phone rule mirrored server-side, run `AUTH_PASSWORD_VALIDATORS`
-- [ ] **P0** Login response includes user + role (custom token serializer or wrapper view)
-- [ ] **P0** Logout endpoint with refresh-token blacklist; refresh rotation
-- [ ] **P0** Staff roles: Owner, Store Admin, Store Manager, Product Manager, Inventory Manager, Sales/Order Manager, Accountant, Customer Support (Groups + permission classes)
-- [ ] **P0** Permission-protected CRM endpoints (backend-enforced, not UI hiding)
+- [x] **P0** `/auth/me/` requires auth (401 envelope for anonymous, no 500); `PATCH /auth/me/` updates profile (phone validated)
+- [x] **P0** Register contract: `name` accepted, Google-email + Nepali-phone parity server-side, `AUTH_PASSWORD_VALIDATORS` applied, `CustomerProfile` + activity created
+- [x] **P0** Login response includes `user` (with `role`) + tokens
+- [x] **P0** Logout blacklists refresh token (205); refresh rotation + blacklist-after-rotation enabled and tested
+- [x] **P0** Staff roles on `User.role` (customer + 8 staff roles) and permission classes `IsCRMStaff`, `HasCRMRole`, `IsOwnerOrReadOnly`; permission-class tests executed. Django `Group` sync not implemented (role field is the source of truth)
+- [ ] **P0** Permission-protected CRM endpoints — permission classes ready; endpoints are Phase 2
 - [ ] **P1** Staff management endpoints (create, deactivate, assign role) — Owner only
 - [ ] **P1** Password reset flow
-- [ ] **P1** User profile update + multiple delivery addresses (`CustomerAddress`)
-- [ ] **P2** Email verification / notification templates
+- [~] **P1** Profile update endpoint `PATCH /auth/me/` tested; `CustomerAddress` model exists, address CRUD endpoints not yet
+- [ ] **P2** Email verification / notification templates (model only)
 
 ### Data model & migrations (clean migrate from empty DB)
-- [ ] **P0** `ProductImage` (multiple, ordering, primary)
-- [ ] **P0** `ProductVariant` (options, sku, price, stock)
-- [ ] **P0** `Brand`
-- [ ] **P0** `Product` expansions: brand, barcode, short_description, discount_price, tax_class, featured, card_override, indexes
-- [ ] **P0** `Category` expansions: image, sort_order, featured
-- [ ] **P0** `OrderItem` snapshots: product_name, sku, unit_price, quantity, line_total
-- [ ] **P0** `Order` expansions: payment_status, coupon, totals breakdown, shipping snapshot, indexes
-- [ ] **P0** `OrderStatusHistory`, `ReturnRequest`, internal notes
-- [ ] **P0** `Payment`, `PaymentAttempt`, `Refund`
-- [ ] **P0** `Warehouse`, `StockMovement`, `StockReservation`, `StockTransfer`
-- [ ] **P0** `Supplier` expansions + `PurchaseOrder`, `PurchaseOrderItem`, `GoodsReceipt`, `SupplierPayment`
-- [ ] **P0** `CustomerProfile`, `CustomerAddress`, `CustomerNote`, `CustomerActivity`
-- [ ] **P0** `Coupon`, `Promotion`, `Banner`
-- [ ] **P0** `ProductCardSettings` (global preset + per-product override, structured JSON schema)
-- [ ] **P0** `StorefrontSettings` (singleton: hero, nav, footer, social, pages, tax, delivery, payment toggles)
-- [ ] **P1** `ProductReview`, `WishlistItem`
-- [ ] **P1** `NotificationTemplate`, `AuditLog`
-- [ ] **P1** Migrations generated + `makemigrations --check` clean + migrate on empty DB verified
+- [x] **P0** `ProductImage` (multiple, ordering, primary)
+- [x] **P0** `ProductVariant` (options, sku, price, stock)
+- [x] **P0** `Brand`
+- [x] **P0** `Product` expansions: brand, barcode, short_description, discount_price, tax_class, featured, card_override, indexes
+- [x] **P0** `Category` expansions: image, sort_order, featured
+- [x] **P0** `OrderItem` snapshots: product_name, sku, unit_price, quantity, line_total (`product` SET_NULL)
+- [x] **P0** `Order` expansions: payment_status, coupon, totals breakdown, shipping snapshot, indexes
+- [x] **P0** `OrderStatusHistory`, `ReturnRequest`, internal notes (`OrderNote`)
+- [x] **P0** `Payment`, `PaymentAttempt`, `Refund`
+- [x] **P0** `Warehouse`, `StockMovement`, `StockReservation`, `StockTransfer`, `StockTransferItem`
+- [x] **P0** `Supplier` expansions + `PurchaseOrder`, `PurchaseOrderItem`, `GoodsReceipt`, `SupplierPayment`
+- [x] **P0** `CustomerProfile`, `CustomerAddress`, `CustomerNote`, `CustomerActivity`
+- [x] **P0** `Coupon`, `Promotion`, `Banner`
+- [x] **P0** `ProductCardSettings` (global preset + per-product override, whitelisted JSON schema validator)
+- [x] **P0** `StorefrontSettings` (singleton: identity, colours, tax, free-shipping threshold, payment/notification/CMS JSON blocks)
+- [x] **P1** `ProductReview`, `WishlistItem`
+- [x] **P1** `NotificationTemplate`, `AuditLog`
+- [x] **P1** Migration `0004_...` generated; `makemigrations --check` clean; fresh empty-DB `migrate` + `seed` verified
 
 ### Service layer
-- [ ] **P0** `services/pricing.py` — subtotal/discount/coupon/tax/delivery/total (Decimal, server-authoritative)
-- [ ] **P0** `services/shipping.py` — zone determination + zone/weight/free-above
-- [ ] **P0** `services/inventory.py` — adjust, reserve, release, confirm, transfer; transactional + `select_for_update`; ledger writes
-- [ ] **P0** `services/orders.py` — create from cart inside transaction, snapshot items, status transitions, cancel with stock restore, reservations + expiry
-- [ ] **P0** `services/cart.py` — merged/validated cart, stock/active checks, price from DB
+- [x] **P0** `services/pricing.py` — subtotal/discount/coupon/tax/total (Decimal, server-authoritative)
+- [x] **P0** Shipping zone/weight/free-above engine (`store/shipping.py`, used by orders service), tests executed
+- [~] **P0** `services/inventory.py` — adjust, reserve, release, commit, expiry + ledger with `select_for_update` inside atomic blocks; **transfers service not yet implemented** (model only). Locking tested sequentially on SQLite; multi-thread/PostgreSQL lock test not run
+- [x] **P0** `services/orders.py` — create from cart in transaction, item snapshots, state machine transitions, cancel with stock restore/release, reservations + expiry, coupons
+- [x] **P0** `services/cart.py` — merged/validated cart, strict quantity parsing, active/available-stock checks, price from DB
 - [ ] **P1** `services/catalog.py`, `services/reports.py` (real aggregates), `services/customers.py`
-- [ ] **P1** Remove cost_price/supplier contact from public serializers; public vs admin serializer split
+- [~] **P1** `cost_price` and supplier contact removed from public product serializers (executed test + live probe); admin/CRM serializers are Phase 2
 
 ### Backend tests (Phase 1)
-- [ ] **P0** Fix/replace vacuous `test_stock_decrement`
-- [ ] **P0** Model + serializer tests for every new model
-- [ ] **P0** Auth tests: register (Google email + Nepali phone parity), login response shape, me auth, refresh, logout, password reset
-- [ ] **P0** Permission tests per role (unauthorized users denied CRM endpoints)
-- [ ] **P0** Pricing/shipping/tax calculation tests
-- [ ] **P0** Inventory concurrency/reservation/expiry + rollback tests
-- [ ] **P0** Order creation/snapshot/status-transition/cancel tests
+- [x] **P0** Old vacuous `test_stock_decrement` removed; replaced by real reservation/commit/ledger tests
+- [x] **P0** Smoke tests create every new model and verify key relations/snapshots; property/validator/permission/card-config/settings tests
+- [~] **P0** Auth tests: register (Google email + Nepali phone parity), login shape, `me`, refresh rotation, logout, throttle — all executed; password-reset tests impossible (feature not built)
+- [~] **P0** Permission-class tests per role executed; endpoint-level CRM matrix pending Phase 2 endpoints
+- [x] **P0** Pricing/coupon/shipping/tax calculation tests executed
+- [x] **P0** Inventory reservation/expiry/commit/release/restore tests executed (sequential SQLite; no true concurrency test)
+- [x] **P0** Order creation/snapshot/transitions/cancel/coupon/rollback/notifications tests executed
 - [ ] **P1** Query-count (N+1) tests
-- [ ] **P0** Target: ≥ 40 meaningful tests passing, recorded in QA_REPORT
+- [x] **P0** Target ≥ 40 meaningful tests: **128/128 executed and passing** (see `QA_REPORT.md` §2.5)
+
+**Phase 1 additions beyond the checklist:** public `/api/v1/brands/`, extra product filters
+(`min_price`, `max_price`, `in_stock`, `is_featured`, `is_bestseller`, ordering), canonical cart routes
+(`/cart/items/`, `/cart/items/{product_id}/`, `/cart/clear/`), read-only notifications with
+`read/`, `mark_all_read/` and alias `mark-all-read/`, idempotent seed with brands, default warehouse and default card preset.
 
 ---
 
@@ -209,8 +214,10 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 | Phase 0 audit + docs | DONE |
 | Checkout syntax blocker | DONE (fixed & verified) |
 | Cart page auth gate | DONE (fixed & verified) |
-| Phases 1–7 | NOT STARTED |
-| Backend baseline tests | 11/11 PASS (coverage insufficient) |
+| Phase 1 backend foundation + models + services | DONE (partial items listed above; no CRM endpoints yet) |
+| Phase 1 backend tests | 128/128 PASS |
+| Live API probes (Phase 1) | 14/14 PASS |
+| Phases 2–7 | NOT STARTED |
 | Frontend unit tests | 0 executed (none exist) |
 | Playwright E2E | BLOCKED (not installed; CRM/storefront not wired) |
 | Payment sandbox E2E | BLOCKED (no credentials, no integration) |

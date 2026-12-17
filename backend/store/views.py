@@ -1,56 +1,105 @@
-from rest_framework import viewsets, status, filters
-from rest_framework.decorators import action
-from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated, AllowAny
-from rest_framework_simplejwt.tokens import RefreshToken
-from django_filters.rest_framework import DjangoFilterBackend
+from decimal import Decimal, InvalidOperation
+
 from django.db import transaction
 from django.utils import timezone
-from decimal import Decimal
+from rest_framework import filters, mixins, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from django_filters.rest_framework import DjangoFilterBackend
 
-from .models import Category, Supplier, Product, Order, OrderItem, Cart, Notification, ShippingZone
+from .models import Brand, Cart, Category, Notification, Order, Product, ShippingZone
 from .serializers import (
-    CategorySerializer, SupplierSerializer, ProductListSerializer,
-    ProductDetailSerializer, RegisterSerializer, UserProfileSerializer,
-    OrderSerializer, CartSerializer, NotificationSerializer,
-    ShippingZoneSerializer, ShippingCalculatorSerializer
+    BrandSerializer, CartSerializer, CategorySerializer, LoginSerializer,
+    NotificationSerializer, OrderCreateSerializer, OrderSerializer,
+    ProductDetailSerializer, ProductListSerializer, RegisterSerializer,
+    ShippingCalculatorSerializer, ShippingZoneSerializer, UserProfileSerializer,
+    UserProfileUpdateSerializer,
 )
+from .services import cart as cart_service
+from .services import orders as order_service
+from .services.errors import ServiceError
 from .shipping import calculate_shipping, ensure_default_zones
 
 
-class AuthViewSet(viewsets.ViewSet):
-    permission_classes = [AllowAny]
+# ---------------------------------------------------------------------------
+# Auth
+# ---------------------------------------------------------------------------
 
-    @action(detail=False, methods=['post'])
-    def register(self, request):
+class RegisterView(APIView):
+    permission_classes = [AllowAny]
+    throttle_scope = 'auth'
+
+    def post(self, request):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
         refresh = RefreshToken.for_user(user)
         return Response({
-            'user': {
-                'id': user.id,
-                'name': user.username,
-                'email': user.email,
-                'phone': user.phone,
-                'role': 'customer'
-            },
+            'user': UserProfileSerializer(user).data,
             'access': str(refresh.access_token),
-            'refresh': str(refresh)
+            'refresh': str(refresh),
         }, status=status.HTTP_201_CREATED)
 
-    @action(detail=False, methods=['get'])
-    def me(self, request):
-        serializer = UserProfileSerializer(request.user)
-        return Response(serializer.data)
 
+class LoginView(TokenObtainPairView):
+    serializer_class = LoginSerializer
+    throttle_scope = 'auth'
+
+
+class RefreshView(TokenRefreshView):
+    throttle_scope = 'auth'
+
+
+class LogoutView(APIView):
+    permission_classes = [IsAuthenticated]
+    throttle_scope = 'auth'
+
+    def post(self, request):
+        refresh = request.data.get('refresh')
+        if not refresh:
+            raise ServiceError('INVALID_TOKEN', 'Refresh token is required.')
+        try:
+            RefreshToken(refresh).blacklist()
+        except TokenError:
+            raise ServiceError('INVALID_TOKEN', 'Token is invalid or already expired.')
+        return Response({'detail': 'Logged out.'}, status=status.HTTP_205_RESET_CONTENT)
+
+
+class MeView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response(UserProfileSerializer(request.user).data)
+
+    def patch(self, request):
+        serializer = UserProfileUpdateSerializer(request.user, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        return Response(UserProfileSerializer(user).data)
+
+
+# ---------------------------------------------------------------------------
+# Catalog
+# ---------------------------------------------------------------------------
 
 class ProductViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [AllowAny]
+    throttle_scope = 'public'
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    search_fields = ['name', 'sku', 'category__name', 'description']
-    filterset_fields = ['category', 'is_active']
-    ordering_fields = ['price', 'rating', 'created_at']
+    search_fields = ['name', 'sku', 'short_description', 'category__name', 'brand__name']
+    filterset_fields = {
+        'category': ['exact'],
+        'brand': ['exact'],
+        'is_featured': ['exact'],
+        'is_bestseller': ['exact'],
+    }
+    ordering_fields = ['price', 'rating', 'review_count', 'created_at', 'name']
+    ordering = ['-created_at']
 
     def get_serializer_class(self):
         if self.action == 'retrieve':
@@ -58,19 +107,48 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
         return ProductListSerializer
 
     def get_queryset(self):
-        return Product.objects.filter(is_active=True)
+        qs = Product.objects.filter(is_active=True).select_related('category', 'brand')
+        if self.action == 'retrieve':
+            qs = qs.prefetch_related('images', 'variants', 'related_products__category', 'related_products__brand')
+        params = self.request.query_params
+        for key, lookup in (('min_price', 'price__gte'), ('max_price', 'price__lte')):
+            raw = params.get(key)
+            if raw:
+                try:
+                    qs = qs.filter(**{lookup: Decimal(raw)})
+                except (InvalidOperation, ValueError):
+                    pass
+        if str(params.get('in_stock', '')).lower() in ('1', 'true', 'yes'):
+            qs = qs.filter(stock_quantity__gt=0)
+        return qs
 
 
 class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [AllowAny]
+    throttle_scope = 'public'
     serializer_class = CategorySerializer
+    pagination_class = None
 
     def get_queryset(self):
-        return Category.objects.all()
+        return (
+            Category.objects.filter(is_active=True, parent__isnull=True)
+            .prefetch_related('children')
+        )
+
+
+class BrandViewSet(viewsets.ReadOnlyModelViewSet):
+    permission_classes = [AllowAny]
+    throttle_scope = 'public'
+    serializer_class = BrandSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        return Brand.objects.filter(is_active=True)
 
 
 class ShippingViewSet(viewsets.ViewSet):
     permission_classes = [AllowAny]
+    throttle_scope = 'public'
 
     def list(self, request):
         """List all shipping zones."""
@@ -100,243 +178,118 @@ class ShippingViewSet(viewsets.ViewSet):
         })
 
 
-class CartViewSet(viewsets.ModelViewSet):
+# ---------------------------------------------------------------------------
+# Cart
+# ---------------------------------------------------------------------------
+
+class CartViewSet(viewsets.ViewSet):
     permission_classes = [IsAuthenticated]
-    serializer_class = CartSerializer
 
-    def get_queryset(self):
-        return Cart.objects.filter(user=self.request.user)
+    def _serialize(self, cart, request, status_code=status.HTTP_200_OK):
+        return Response(
+            CartSerializer(cart, context={'request': request}).data,
+            status=status_code,
+        )
 
-    def get_object(self):
-        cart, _ = Cart.objects.get_or_create(user=self.request.user)
-        return cart
+    def list(self, request):
+        """Return the user's cart with live prices, creating it on first access."""
+        cart = cart_service.get_cart(request.user)
+        cart = cart_service.recalculate(cart)
+        return self._serialize(cart, request)
 
-    def list(self, request, *args, **kwargs):
-        """Return the user's cart, creating it on first access."""
-        cart = self.get_object()
-        return Response(self.get_serializer(cart).data)
-
-    @action(detail=False, methods=['post'])
-    def items(self, request):
-        """Add a product to the cart. Creates the cart if needed."""
-        cart = self.get_object()
+    @action(detail=False, methods=['post'], url_path='items')
+    def add_item(self, request):
         product_id = request.data.get('product_id')
-        quantity = int(request.data.get('quantity', 1))
+        quantity = request.data.get('quantity', 1)
+        cart = cart_service.add_item(request.user, product_id, quantity)
+        return self._serialize(cart, request, status.HTTP_201_CREATED)
 
-        if quantity < 1:
-            return Response(
-                {'error': {'code': 'INVALID_QUANTITY', 'message': 'Quantity must be at least 1'}},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        try:
-            product = Product.objects.get(pk=product_id, is_active=True)
-        except Product.DoesNotExist:
-            return Response(
-                {'error': {'code': 'PRODUCT_NOT_FOUND', 'message': 'Product not found'}},
-                status=status.HTTP_404_NOT_FOUND
-            )
-
-        if product.stock_quantity < quantity:
-            return Response(
-                {'error': {'code': 'INSUFFICIENT_STOCK', 'message': f'Only {product.stock_quantity} available'}},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        items = list(cart.items)
-        existing = next((i for i in items if i.get('product_id') == product.id), None)
-
-        if existing:
-            existing['quantity'] += quantity
-        else:
-            items.append({'product_id': product.id, 'quantity': quantity})
-
-        self._recalculate(cart, items)
-        return Response(self.get_serializer(cart).data, status=status.HTTP_201_CREATED)
-
-    @action(detail=True, methods=['patch', 'delete'])
-    def item(self, request, pk=None):
-        """Update quantity or remove a single cart item."""
-        cart = self.get_object()
-        product_id = int(pk)
-        items = list(cart.items)
-        existing = next((i for i in items if i.get('product_id') == product_id), None)
-
-        if not existing:
-            return Response(
-                {'error': {'code': 'ITEM_NOT_FOUND', 'message': 'Item not in cart'}},
-                status=status.HTTP_404_NOT_FOUND
-            )
-
+    @action(detail=False, methods=['patch', 'delete'], url_path=r'items/(?P<product_id>[0-9]+)')
+    def item_detail(self, request, product_id=None):
         if request.method == 'DELETE':
-            items = [i for i in items if i.get('product_id') != product_id]
+            cart = cart_service.remove_item(request.user, product_id)
         else:
-            quantity = int(request.data.get('quantity', 0))
-            if quantity < 1:
-                items = [i for i in items if i.get('product_id') != product_id]
-            else:
-                product = Product.objects.get(pk=product_id)
-                if product.stock_quantity < quantity:
-                    return Response(
-                        {'error': {'code': 'INSUFFICIENT_STOCK', 'message': f'Only {product.stock_quantity} available'}},
-                        status=status.HTTP_400_BAD_REQUEST
-                    )
-                existing['quantity'] = quantity
+            if 'quantity' not in request.data:
+                raise ServiceError('INVALID_QUANTITY', 'Quantity is required.')
+            cart = cart_service.update_item(request.user, product_id, request.data.get('quantity'))
+        return self._serialize(cart, request)
 
-        self._recalculate(cart, items)
-        return Response(self.get_serializer(cart).data)
-
-    @action(detail=False, methods=['delete'])
+    @action(detail=False, methods=['post', 'delete'], url_path='clear')
     def clear(self, request):
-        """Empty the cart."""
-        cart = self.get_object()
-        cart.items = []
-        cart.subtotal = 0
-        cart.item_count = 0
-        cart.save()
-        return Response(self.get_serializer(cart).data)
-
-    @staticmethod
-    def _recalculate(cart, items):
-        """Recompute subtotal and item count from cart items."""
-        subtotal = Decimal('0')
-        count = 0
-
-        for item in items:
-            product = Product.objects.get(pk=item['product_id'])
-            subtotal += product.price * item['quantity']
-            count += item['quantity']
-
-        cart.items = items
-        cart.subtotal = subtotal
-        cart.item_count = count
-        cart.save()
+        cart = cart_service.clear_cart(request.user)
+        return self._serialize(cart, request)
 
 
-class OrderViewSet(viewsets.ModelViewSet):
+# ---------------------------------------------------------------------------
+# Orders
+# ---------------------------------------------------------------------------
+
+class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     permission_classes = [IsAuthenticated]
     serializer_class = OrderSerializer
 
     def get_queryset(self):
-        return Order.objects.filter(user=self.request.user)
+        return (
+            Order.objects.filter(user=self.request.user)
+            .select_related('shipping_zone', 'coupon', 'payment')
+            .prefetch_related(
+                'items__product__category', 'items__product__brand', 'status_entries',
+            )
+        )
 
-    @transaction.atomic
     def create(self, request):
-        """Create order from cart with shipping calculation and stock validation."""
-        cart, _ = Cart.objects.get_or_create(user=request.user)
-
-        if not cart.items:
-            return Response(
-                {'error': {'code': 'EMPTY_CART', 'message': 'Your cart is empty'}},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        # Validate stock and calculate totals
-        subtotal = Decimal('0')
-        total_weight = Decimal('0')
-        order_items = []
-
-        for item in cart.items:
-            try:
-                product = Product.objects.select_for_update().get(pk=item['product_id'])
-            except Product.DoesNotExist:
-                return Response(
-                    {'error': {'code': 'PRODUCT_NOT_FOUND', 'message': f'Product {item["product_id"]} not found'}},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-
-            if product.stock_quantity < item['quantity']:
-                return Response(
-                    {'error': {'code': 'INSUFFICIENT_STOCK', 'message': f'Insufficient stock for {product.name}. Available: {product.stock_quantity}'}},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-
-            line_total = product.price * item['quantity']
-            subtotal += line_total
-            total_weight += product.weight_kg * item['quantity']
-            order_items.append((product, item['quantity'], line_total))
-
-        # Calculate shipping
-        shipping_data = request.data.get('shipping_address', {})
-        city = shipping_data.get('city', 'Kathmandu')
-        shipping_result = calculate_shipping(city, subtotal, total_weight)
-
-        # Create order
-        order = Order.objects.create(
-            user=request.user,
-            shipping_name=shipping_data.get('full_name', ''),
-            shipping_phone=shipping_data.get('phone', ''),
-            shipping_address=shipping_data.get('address', ''),
-            shipping_city=city,
-            shipping_landmark=shipping_data.get('landmark', ''),
-            shipping_notes=shipping_data.get('notes', ''),
-            shipping_zone=shipping_result['zone'],
-            payment_method=request.data.get('payment_method', 'cod'),
-            subtotal=subtotal,
-            delivery_fee=shipping_result['fee'],
-            status_history=[{'status': 'pending', 'timestamp': timezone.now().isoformat()}]
+        """Create an order from the cart using server-side pricing and stock."""
+        serializer = OrderCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        order = order_service.create_order(
+            request.user,
+            data['shipping_address'],
+            data.get('payment_method', Order.PaymentMethod.COD),
+            data.get('coupon_code') or None,
+        )
+        order = self.get_queryset().get(pk=order.pk)
+        return Response(
+            OrderSerializer(order, context=self.get_serializer_context()).data,
+            status=status.HTTP_201_CREATED,
         )
 
-        # Create order items and decrement stock
-        for product, quantity, line_total in order_items:
-            OrderItem.objects.create(
-                order=order,
-                product=product,
-                quantity=quantity,
-                line_total=line_total
-            )
-            product.stock_quantity -= quantity
-            product.save()
-
-        # Clear cart
-        cart.items = []
-        cart.subtotal = 0
-        cart.item_count = 0
-        cart.save()
-
-        # Create notification
-        Notification.objects.create(
-            user=request.user,
-            type='new_order',
-            message=f'Order #{order.order_number} placed successfully. Total: NPR {order.total}'
-        )
-
-        serializer = self.get_serializer(order)
-        return Response(serializer.data, status=status.HTTP_201_CREATED)
-
-    @transaction.atomic
     @action(detail=True, methods=['post'])
     def cancel(self, request, pk=None):
-        """Cancel order and restore stock."""
+        """Cancel the order and release/restore stock."""
         order = self.get_object()
-
-        if order.status in ['delivered', 'cancelled']:
-            return Response(
-                {'error': {'code': 'INVALID_STATUS', 'message': f'Cannot cancel order with status: {order.status}'}},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        # Restore stock
-        for item in order.items.all():
-            item.product.stock_quantity += item.quantity
-            item.product.save()
-
-        order.status = 'cancelled'
-        order.status_history.append({'status': 'cancelled', 'timestamp': str(order.updated_at)})
-        order.save()
-
-        serializer = self.get_serializer(order)
-        return Response(serializer.data)
+        order = order_service.cancel_order(order, user=request.user)
+        order = self.get_queryset().get(pk=order.pk)
+        return Response(OrderSerializer(order, context=self.get_serializer_context()).data)
 
 
-class NotificationViewSet(viewsets.ModelViewSet):
+# ---------------------------------------------------------------------------
+# Notifications
+# ---------------------------------------------------------------------------
+
+class NotificationViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAuthenticated]
     serializer_class = NotificationSerializer
 
     def get_queryset(self):
         return Notification.objects.filter(user=self.request.user)
 
-    @action(detail=False, methods=['post'])
+    def _mark_all_read(self, request):
+        marked = self.get_queryset().filter(is_read=False).update(is_read=True)
+        return Response({'marked': marked, 'unread_count': 0})
+
+    @action(detail=True, methods=['patch', 'post'])
+    def read(self, request, pk=None):
+        notification = self.get_object()
+        if not notification.is_read:
+            notification.is_read = True
+            notification.save(update_fields=['is_read'])
+        return Response(self.get_serializer(notification).data)
+
+    @action(detail=False, methods=['post'], url_path='mark_all_read')
     def mark_all_read(self, request):
-        self.get_queryset().update(is_read=True)
-        return Response({'marked': self.get_queryset().count()})
+        return self._mark_all_read(request)
+
+    @action(detail=False, methods=['post'], url_path='mark-all-read')
+    def mark_all_read_alias(self, request):
+        return self._mark_all_read(request)

@@ -77,6 +77,59 @@ inventory concurrency. Passing count is not a coverage signal.
 | Gate cart page behind auth | `frontend/storefront/cart.html` (import + `requireAuthPage` in `DOMContentLoaded`) | `node --check` OK; headless Chrome logged-out → login page |
 | Re-run full backend suite after changes | — | 11/11 OK |
 
+### 2.5 Phase 1 verification results (executed 2026-12-17)
+
+**Scope delivered:** env-driven settings (`DATABASE_URL`, logging, throttling, error envelope),
+auth fixes (register/login/me/logout/refresh rotation/blacklist), role-based permission classes,
+29-model expanded schema (migration `store/0004`), service layer (`pricing`, `inventory`, `cart`,
+`orders`, `product_cards`), public catalog/cart/order/notification API updates, seed update.
+
+| # | Check | Command | Result | Status |
+|---|---|---|---|---|
+| P1-1 | Django system check | `backend/venv/bin/python manage.py check` | `System check identified no issues (0 silenced).` | **PASS** |
+| P1-2 | Migration drift | `manage.py makemigrations --check --dry-run` | `No changes detected` | **PASS** |
+| P1-3 | Migrate dev DB | `manage.py migrate` | `store.0004_... OK` + 13 `token_blacklist` migrations OK | **PASS** |
+| P1-4 | Fresh empty DB migrate + seed | `DATABASE_URL=sqlite:///<temp> manage.py migrate && manage.py seed` | All migrations applied; seed created admin/demo, 3 zones, 12 categories, 6 suppliers, 8 products; `check` clean; temp DB removed | **PASS** |
+| P1-5 | Backend test suite | `manage.py test store` | `Ran 128 tests in 14.509s — OK` | **PASS** |
+| P1-6 | Seed idempotency on dev DB | `manage.py seed` | Completed with existing data (no duplicates, no errors) | **PASS** |
+| P1-7 | Live API probes | Python `urllib` probes against running `127.0.0.1:8000` (14 checks, below) | 14/14 PASS | **PASS** |
+
+**Live API probes executed after Phase 1 (dev server, seeded DB):**
+
+| # | Probe | Result | Status |
+|---|---|---|---|
+| L1 | `GET /health` | 200 `status=healthy` | **PASS** |
+| L2 | `GET /api/v1/products/` | 200; `selling_price` present | **PASS** |
+| L3 | Product list contains no `cost_price` | `cost_price` / `supplier` absent from JSON and raw body | **PASS** |
+| L4 | Product list contains no supplier contact | no `supplier`, no `sales@bosch` in raw body | **PASS** |
+| L5 | `GET /api/v1/products/1/` | 200; includes `card_config`; no `cost_price` | **PASS** |
+| L6 | `GET /api/v1/auth/me/` anonymous | 401 envelope `UNAUTHENTICATED` (was 500) | **PASS** |
+| L7 | `POST /api/v1/auth/login/` demo | 200; includes `access`, `refresh`, `user.role=customer` | **PASS** |
+| L8 | `POST /api/v1/auth/register/` non-Google email | 400; `error.fields.email` present (no account created) | **PASS** |
+| L9 | `GET /api/v1/cart/` with token | 200; `items` list | **PASS** |
+| L10 | `GET /api/v1/categories/` | 200; unpaginated list with `children` | **PASS** |
+| L11 | `GET /api/v1/orders/` anonymous | 401 envelope `UNAUTHENTICATED` | **PASS** |
+| L12 | `POST /api/v1/auth/logout/` | 205 | **PASS** |
+| L13 | `POST /api/v1/auth/logout/` returns 205 | 205 | **PASS** |
+| L14 | Refresh with logged-out token | 401 (blacklist effective) | **PASS** |
+
+**Test coverage by area (128 executed tests):**
+- Validators (Google email, Nepali phone normalization/landline/mobile, password strength)
+- Auth (register contract/validation/duplicates, login shape, me auth + patch, refresh rotation, logout/blacklist, throttle 429)
+- Catalog public API (no-leak assertions, detail images/variants/card_config, filters/ordering, category tree, brands, shipping calculator, error envelope 404/405)
+- Cart API (auth, server pricing, discount price, merge, stock limits, strict quantity parsing, patch/delete/clear, per-user isolation)
+- Pricing (tax on delivery-inclusive subtotal, discount before tax, rounding, settings tax rate, coupon percent/fixed/caps/windows/limits/per-user)
+- Inventory (reserve without stock decrement, availability, commit ledger, idempotent commit, release active/committed, expiry, order helpers, adjust/negative/zero guards)
+- Orders (COD auto-confirm + stock commit, ewallet pending + reservation, authoritative totals, snapshots survive product edits/deletion, free shipping, outside-valley shipping, rollback on stock/coupon failure, coupon usage, owner scoping, cancel/restock/release, fulfilment transitions + COD capture, invalid transitions, notes, notifications API)
+- Permissions/models (product pricing/stock properties, role list, `IsCRMStaff`, `HasCRMRole`, `IsOwnerOrReadOnly`, card-config validation/resolution, settings singleton, `DATABASE_URL` parsing, smoke creation of every new model)
+
+**Known gaps after Phase 1 (honest):**
+- No CRM endpoints yet (Phase 2) and no frontend wiring yet (storefront still uses mock/localStorage; Phase 4).
+- Settings are not split into `base/dev/prod` modules; logging is not JSON-structured.
+- Media upload validation, audit middleware, stock-transfer service, password reset, staff management, N+1 query-count tests not implemented.
+- PostgreSQL connection was not exercised live (no server); only URL parsing is unit-tested.
+- Locking is tested sequentially on SQLite; a true multi-thread/PostgreSQL concurrency test is still required.
+
 ---
 
 ## 3. End-to-end test matrix (brief §11, tests 1–25)
@@ -84,6 +137,9 @@ inventory concurrency. Passing count is not a coverage signal.
 **Overall status: NOT RUN / BLOCKED.** Playwright is not installed, the storefront is not wired
 to the backend, CRM does not exist, and payment providers are not implemented. These must be
 executed and recorded in later phases before the related acceptance criteria can be PASS.
+Phase 1 delivered backend models/services and passing backend API tests for some prerequisites
+(e.g. stock reservation, image model, card-config schema), but none of these end-to-end browser
+flows have been executed, so the matrix below is unchanged.
 
 | # | E2E Test | Phase required | Status |
 |---|---|---|---|
@@ -141,20 +197,20 @@ with Playwright in Phase 6 and recorded here. Do not treat the UI as responsive-
 
 | ID | Severity | Finding | Evidence | Status |
 |---|---|---|---|---|
-| SEC-01 | High | Public product list exposes `cost_price` and supplier contact (email/phone) | `serializers.py:21-38`; probe A2 | OPEN |
-| SEC-02 | High | `/auth/me/` allows anonymous access and crashes 500 | `views.py:21-22,42-45`; probe A7 | OPEN |
-| SEC-03 | High | Storefront auth is mock: any valid-format Google email + any password logs in | `login.html:247-278` | OPEN |
-| SEC-04 | Medium | No rate limiting / throttling on auth or public endpoints | `settings.py:87-105` | OPEN |
-| SEC-05 | Medium | JWT stored in `localStorage` (XSS exfiltration risk); no refresh rotation/blacklist | `api.js:64-76`; `settings.py:97-100` | OPEN |
-| SEC-06 | Medium | Order totals/stock/cart are trusted from client-side localStorage in the active flow | `cart.js`, `api.js:240-268`, `checkout.html` | OPEN |
-| SEC-07 | Medium | `DEBUG` defaults to `True`; SQLite hardcoded in settings | `settings.py:13,60-65` | OPEN |
-| SEC-08 | Medium | Client `NotificationViewSet` is a writable ModelViewSet (customers can create/delete) | `views.py:332-342` | OPEN |
+| SEC-01 | High | Public product list exposes `cost_price` and supplier contact (email/phone) | Phase 1: public serializers no longer include them; test `test_product_list_never_leaks_cost_or_supplier`; live probes L3/L4 | **FIXED** (admin serializers Phase 2) |
+| SEC-02 | High | `/auth/me/` allows anonymous access and crashes 500 | Phase 1: `MeView` requires auth; tests `test_me_requires_authentication_not_500`; live probe L6 | **FIXED** |
+| SEC-03 | High | Storefront auth is mock: any valid-format Google email + any password logs in | `login.html:247-278`; storefront migration is Phase 4 | OPEN |
+| SEC-04 | Medium | No rate limiting / throttling on auth or public endpoints | Phase 1: `ScopedRateThrottle` scopes + 429 test; live throttle test executed | **FIXED** (payment-callback scope used in Phase 3) |
+| SEC-05 | Medium | JWT stored in `localStorage` (XSS exfiltration risk); no refresh rotation/blacklist | Phase 1: refresh rotation + blacklist + logout endpoint added and tested; `api.js` still uses `localStorage` until Phase 4 | **PARTIAL** |
+| SEC-06 | Medium | Order totals/stock/cart are trusted from client-side localStorage in the active flow | Phase 1: backend services are server-authoritative and tested; storefront still uses mock/localStorage until Phase 4 | **PARTIAL** |
+| SEC-07 | Medium | `DEBUG` defaults to `True`; SQLite hardcoded in settings | Phase 1: `DEBUG` defaults to `False` when unset; `DATABASE_URL` env-driven (SQLite fallback) | **FIXED** |
+| SEC-08 | Medium | Client `NotificationViewSet` is a writable ModelViewSet (customers can create/delete) | Phase 1: read-only with `read/` + `mark_all_read/`; test `test_notifications_read_only` asserts DELETE → 405 | **FIXED** |
 | SEC-09 | Low | `cart.html` was viewable logged out (fixed Phase 0) | `cart.html` | FIXED |
-| SEC-10 | Low | No audit log, no structured logging | — | OPEN |
+| SEC-10 | Low | No audit log, no structured logging | Phase 1: LOGGING configured; `AuditLog` model added; audit middleware/service still pending | **PARTIAL** |
 | SEC-11 | Info | `.env`, `db.sqlite3`, `.logs/`, `venv/` correctly ignored and untracked | B6 | OK |
 | SEC-12 | Info | `SECRET_KEY` required from environment (no hardcoded default) | `settings.py:9-11` | OK |
 | SEC-13 | Info | `?next=` redirect restricted to same-site `*.html` destinations | `auth-guard.js:30-43`; earlier Chrome probes | OK |
-| SEC-14 | Info | ORM used throughout (no raw SQL string interpolation observed) | backend code review | OK (recheck after new code) |
+| SEC-14 | Info | ORM used throughout (no raw SQL string interpolation observed) | Re-checked new services/views: ORM only | OK |
 
 ---
 
@@ -168,10 +224,11 @@ with Playwright in Phase 6 and recorded here. Do not treat the UI as responsive-
 
 ---
 
-## 8. Next QA actions (Phase 1)
+## 8. Next QA actions (Phase 2)
 
-1. Add pytest or keep Django test runner; write model/serializer/auth/permission/pricing/inventory/order tests.
-2. Add a tiny `npm` workspace for CRM + Playwright in Phase 5/6; install Chromium.
-3. Add test-mode payment provider and callback/idempotency tests.
-4. Add query-count tests to prevent N+1.
-5. Re-run full suite after each phase and update this report with actual outputs.
+1. Build public + `/api/v1/crm/...` APIs and add endpoint-level role-matrix tests (customer/owner/each staff role/anonymous) for every CRM endpoint.
+2. Add query-count (N+1) tests on product/order/dashboard listings.
+3. Update `docs/api-spec.md` to the actual implemented contract (auth logout/me patch, brands, canonical cart routes, notifications, error envelope, product/order shapes).
+4. Add dashboard/report aggregate tests against real DB data.
+5. Phase 3: test-mode payment provider and callback/idempotency tests. Phase 5/6: add npm workspace for CRM + Playwright/Chromium.
+6. Re-run full suite after each phase and update this report with actual outputs.

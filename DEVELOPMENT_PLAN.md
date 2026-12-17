@@ -318,7 +318,12 @@ A phase is complete only when its exit criteria have **executed and passed** (re
 - Deliverables: `DEVELOPMENT_PLAN.md`, `IMPLEMENTATION_CHECKLIST.md`, `QA_REPORT.md`.
 - Exit: docs committed; baseline tests re-run green.
 
-### Phase 1 — Backend foundation & model expansion
+### Phase 1 — Backend foundation & model expansion (DONE — see `QA_REPORT.md` §2.5)
+> Executed: env-driven settings (`DATABASE_URL`, logging, throttling, error envelope), auth fixes,
+> role permission classes, expanded models (migration `0004`), pricing/inventory/cart/orders/card-config
+> services, public API fixes, 128 passing tests, 14/14 live probes. Partial/deferred items are marked
+> honestly in `IMPLEMENTATION_CHECKLIST.md` (settings not split into modules, audit middleware,
+> transfer service, upload validation, password reset, N+1 tests, live Postgres/concurrency test).
 - Settings split/env (PostgreSQL via `DATABASE_URL`, SQLite fallback), logging, error envelope.
 - Fix S1-05 (`auth/me` permission), register contract (accept `name`, Google-email + Nepali
   phone parity, password validators), login response includes user/role, logout/blacklist,
