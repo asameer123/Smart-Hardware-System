@@ -477,6 +477,15 @@ class OrderCreateSerializer(serializers.Serializer):
         return attrs
 
 
+class PaymentInitiateSerializer(serializers.Serializer):
+    order_id = serializers.IntegerField()
+
+
+class PaymentVerifySerializer(serializers.Serializer):
+    order_id = serializers.IntegerField()
+    payload = serializers.DictField(required=False, default=dict)
+
+
 class OrderNoteSerializer(serializers.ModelSerializer):
     author_name = serializers.SerializerMethodField()
 

@@ -484,6 +484,8 @@ class Order(models.Model):
         COD = 'cod', 'Cash on Delivery'
         BANK = 'bank', 'Bank Transfer'
         EWALLET = 'ewallet', 'eSewa / Khalti'
+        KHALTI = 'khalti', 'Khalti'
+        ESEWA = 'esewa', 'eSewa'
 
     class PaymentStatus(models.TextChoices):
         PENDING = 'pending', 'Pending'
@@ -615,6 +617,7 @@ class Payment(models.Model):
         BANK = 'bank', 'Bank Transfer'
         ESEWA = 'esewa', 'eSewa'
         KHALTI = 'khalti', 'Khalti'
+        TEST = 'test', 'Test Wallet (sandbox)'
 
     class Status(models.TextChoices):
         PENDING = 'pending', 'Pending'
@@ -814,6 +817,7 @@ class Notification(models.Model):
         STATUS_CHANGE = 'status_change'
         LOW_STOCK = 'low_stock'
         PRICE_ALERT = 'price_alert'
+        PAYMENT = 'payment'
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='notifications')
     type = models.CharField(max_length=20, choices=Type.choices)

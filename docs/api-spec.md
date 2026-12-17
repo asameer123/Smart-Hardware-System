@@ -1,11 +1,12 @@
 # Smart Hardware System — API Specification (v1)
 
-**Last updated:** 2026-12-17 (after Phase 2 — Backend APIs)
+**Last updated:** 2026-12-17 (after Phase 3 — Payment providers & verification)
 **Implementation:** Django 4.2 · Django REST Framework 3.16 · SimpleJWT
 **Base URL:** `/api/v1`
-**Status:** This document describes the contract **as implemented and tested** (209 backend
-tests passing in Phase 2). Planned Phase 3 payment endpoints are marked *planned* and are
-not yet routed.
+**Status:** This document describes the contract **as implemented and tested** (260 backend
+tests passing after Phase 3). Live sandbox E2E against real Khalti/eSewa merchant keys has
+**not** been executed (no credentials available); provider HTTP calls are verified with
+mocked HTTP in automated tests. See §6 for what is not routed on the server yet.
 
 ---
 
@@ -18,7 +19,7 @@ not yet routed.
 | Auth | `Authorization: Bearer <access_token>` (SimpleJWT). Access tokens are short-lived; refresh rotates and blacklists the old refresh token. Deactivated users are rejected immediately. |
 | Error envelope | Every handled error is `{"error": {"code": "MACHINE_CODE", "message": "Human readable", "fields": {"field": ["..."]}}}` (`fields` only for validation errors). Codes include `VALIDATION_ERROR`, `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`, `THROTTLED`, `EMPTY_CART`, `INSUFFICIENT_STOCK`, `INVALID_STATUS`, `INVALID_IMAGE`, `FILE_REQUIRED`, `INVALID_CSV`, `CATEGORY_IN_USE`, `BRAND_IN_USE`, `CANNOT_MODIFY_SELF`, `REFUND_EXCEEDS`, `INVALID_DATE`, `INVALID_DATE_RANGE`, `INVALID_INTERVAL`, `INVALID_CARD_CONFIG`, etc. |
 | Pagination | DRF `PageNumberPagination` on list endpoints (`count`, `next`, `previous`, `results`). `page_size` query param supported (max 100). Public `/categories/` and `/brands/` return plain lists (no pagination). |
-| Throttling | `ScopedRateThrottle`: `auth` scope on login/register/refresh, `public` scope on catalog/storefront/reviews/shipping/coupon-validate. Returns `429` with `THROTTLED` envelope. |
+| Throttling | `ScopedRateThrottle`: `auth` scope on login/register/refresh, `public` scope on catalog/storefront/reviews/shipping/coupon-validate, `payment` scope on all `/payments/...` endpoints (including public callbacks and webhooks). Returns `429` with `THROTTLED` envelope. |
 | Pricing/stock | Server-authoritative. `cost_price`, supplier contact and payment secrets are never returned in public responses. `OrderItem.unit_price` / `unit_cost` are snapshots taken at order creation. |
 | Money | Decimal strings with 2 decimal places (e.g. `"1230.00"`), currency NPR. |
 | Roles | `User.role` ∈ `customer`, `owner`, `store_admin`, `store_manager`, `product_manager`, `inventory_manager`, `sales_manager`, `support`, `accountant`. Superusers and `owner` bypass CRM role checks. |
@@ -98,7 +99,7 @@ not yet routed.
 | Method | Path | Notes |
 |---|---|---|
 | POST | `/api/v1/orders/quote/` | `{city}` or `{shipping_address: {city}}`, optional `coupon_code`. Prices the current cart: `subtotal`, `discount_amount`, `tax` (tax rate on discounted goods only), `delivery_fee`, `total`, `coupon_code`, `shipping:{zone, fee, is_free, estimated_days}`. **No** order is created, no stock reserved, no coupon consumed, cart untouched. |
-| POST | `/api/v1/orders/` | `{shipping_address:{full_name, phone, address, city, [landmark]}, payment_method: cod|ewallet|bank, [coupon_code], [notes]}`. Creates order atomically: reserves/commits stock per method (COD commits immediately; ewallet/bank reserve with expiry), snapshots item price + `unit_cost`, consumes coupon, creates `Payment` (pending except COD-only is pending until delivery capture), clears cart, writes `OrderStatusHistory` + notification. |
+| POST | `/api/v1/orders/` | `{shipping_address:{full_name, phone, address, city, [landmark]}, payment_method: cod|ewallet|bank|khalti|esewa, [coupon_code], [notes]}`. Creates order atomically: reserves/commits stock per method (COD commits immediately; ewallet/khalti/esewa/bank reserve with 30-minute expiry), snapshots item price + `unit_cost`, consumes coupon, creates `Payment` (pending; COD stays pending until delivery capture), clears cart, writes `OrderStatusHistory` + notification. Payment methods disabled in `StorefrontSettings.payment_methods` (`{key: {enabled: bool}}`) are rejected with `400 PAYMENT_METHOD_DISABLED` (keys `cod`, `bank`, `ewallet`, `khalti`, `esewa`; `khalti`/`esewa` fall back to the `ewallet` toggle when they have no own entry). `khalti`/`esewa` are explicit gateways; legacy `ewallet` resolves to test mode if enabled, else eSewa if configured, else Khalti if configured, else eSewa (unavailable). |
 | GET | `/api/v1/orders/` | Caller's own orders, newest first. |
 | GET | `/api/v1/orders/{id}/` | Own order detail: items, totals, payment, `status_history`; other users' orders → `404`. |
 | POST | `/api/v1/orders/{id}/cancel/` | Own cancellable order (`pending`/`confirmed`/`packed`); releases/restores stock, cancels payment, adds history. |
@@ -112,6 +113,48 @@ not yet routed.
 | POST | `/api/v1/notifications/{id}/read/` | Mark one as read. |
 | POST | `/api/v1/notifications/mark_all_read/` | Mark all read (alias `mark-all-read/`). |
 | DELETE/PUT | any notifications route | `405` (read-only viewset). |
+
+### 4.8 Payments (Phase 3)
+
+**Security model (enforced and tested):**
+- A browser redirect/callback query string is **never** trusted to mark a payment successful.
+  It is only used to locate the initiation attempt (Khalti `pidx`, eSewa signed `data`, or
+  test-mode `reference`). The final decision always comes from a server-side verification
+  call/stored provider state, and the verified **amount, currency and order reference** are
+  compared with our own records before the payment becomes `success`.
+- Finalization is transactional and idempotent (`select_for_update` on Payment/Order;
+  duplicate callbacks/webhooks return the existing state without double-committing stock or
+  writing duplicate ledger/status history). `Payment.provider_reference` is unique.
+- Provider secrets are read only from environment settings, never logged, never stored in
+  `PaymentAttempt` payloads (secret-looking keys are stripped) and never returned by any API.
+- On verified failure/cancellation the pending order is cancelled, stock reservations are
+  released/restored, coupon usage is decremented and `order.payment_status` becomes `failed`.
+- `PaymentAttempt` invariant: the initiation attempt carries the provider reference; all
+  verification/refund log rows have `reference=""` so lookups are unambiguous.
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | `/api/v1/payments/methods/` | Public | `{test_mode, methods: {cod, khalti, esewa, test, bank}, bank_details}`. Each method: `{label, enabled, available, provider}` (`bank` also has non-secret `instructions` when configured). `enabled` reflects CRM toggles; `available` reflects server configuration (`test` is available only when `PAYMENTS_TEST_MODE=true`). |
+| POST | `/api/v1/payments/initiate/` | Bearer | `{order_id}` for the caller's own pending order. Returns `{payment_id, order_id, order_number, method, requested_method, provider, status, amount, currency, redirect_url, fields, http_method, reference, [instructions]}`. COD → `400 PAYMENT_NOT_REQUIRED`; disabled → `400 PAYMENT_METHOD_DISABLED`; unconfigured gateway → `400 PAYMENT_PROVIDER_UNAVAILABLE`; paid/cancelled/non-pending order → `400 INVALID_PAYMENT_STATE`/`PAYMENT_ALREADY_PAID`. `fields` is a form field map for eSewa (`http_method: "POST"`, auto-submit to `redirect_url`) and `null` for GET redirects (Khalti/test) and bank. Bank returns non-secret `instructions` and leaves the payment `pending`. |
+| POST | `/api/v1/payments/verify/` | Bearer (owner) | `{order_id, [payload]}`. Verifies the order's latest provider attempt server-side (payload is optional; redirect params may be passed for eSewa `data`). Returns `{provider, outcome: success|pending|failed, verified, status, payment_status, order_status, order_id, order_number, payment_id, provider_reference, message, idempotent}`. Other users' orders → `404`; COD/bank → `400 PAYMENT_NOT_VERIFIABLE`; no initiation attempt → `400 PAYMENT_NOT_INITIATED`. |
+| GET/POST | `/api/v1/payments/callback/khalti/` | Public, CSRF-exempt, rate-limited | Khalti browser return URL. Reads `pidx` → finds attempt → calls Khalti **lookup** API server-to-server and validates status/amount/currency/order reference. Returns the verification result JSON. Unknown `pidx` → `404 PAYMENT_NOT_FOUND`. |
+| GET/POST | `/api/v1/payments/callback/esewa/` | Public, CSRF-exempt, rate-limited | eSewa success/failure return URL (`?data=<base64 JSON>`). Verifies the eSewa HMAC signature (invalid/tampered → `400 INVALID_SIGNATURE`, provider status API not called), then calls eSewa **status** API server-to-server and validates `COMPLETE`/amount/product code/transaction UUID. Missing/malformed `data` → `400 INVALID_PAYLOAD`; unknown transaction → `404`. |
+| GET | `/api/v1/payments/callback/test/` | Public, CSRF-exempt, rate-limited | Test-mode browser redirect (`?reference=...`). Only triggers verification of simulated provider state; a bare redirect (even with forged `state=success` query params) returns `outcome: "pending"` and never marks the order paid until a correctly signed test webhook updates provider state. Returns `404 PAYMENT_PROVIDER_UNAVAILABLE` when test mode is off. |
+| POST | `/api/v1/payments/webhook/test/` | Public, CSRF-exempt, rate-limited, HMAC-signed | Raw JSON body `{reference, state: success|failed|cancelled, [amount], [order_number], [transaction_id]}`, header `X-Payment-Signature: hex(HMAC-SHA256(secret, raw_body))` where secret = `PAYMENTS_WEBHOOK_SECRET` (fallback `SECRET_KEY`). Bad signature → `401 INVALID_SIGNATURE`; malformed body → `400 INVALID_PAYLOAD`; unknown reference → `404`. Updates simulated provider state, then runs the normal server-side verification/finalization path (idempotent on duplicates). Disabled → `404 PAYMENT_PROVIDER_UNAVAILABLE`. |
+
+**Providers:**
+
+| Provider | Initiate | Server-side verification | Automated refund (`/crm/refunds/{id}/execute/`) | Notes |
+|---|---|---|---|---|
+| `khalti` | `POST {KHALTI_BASE_URL}/epayment/initiate/` with `Authorization: Key <secret>`, amount in **paisa**, `purchase_order_id = order_number`, `return_url`, `website_url`, `customer_info` → `{pidx, payment_url}` | `POST {base}/epayment/lookup/` with `{pidx}`. Success only if `status == "Completed"` and lookup `total_amount/100 == payment.amount`, `purchase_order_id == order.order_number`. Provider reference = `transaction_id` (fallback `pidx`) | `POST {base}/epayment/refund/` with `{transaction_id, amount}` (amount in paisa). Refund call shape follows the documented ePayment API and is covered by mocked-HTTP tests only — **live sandbox validation is BLOCKED** until merchant keys are provided | Base: sandbox `https://dev.khalti.com/api/v2`, production `https://khalti.com/api/v2`, or `KHALTI_BASE_URL` override |
+| `esewa` | No HTTP call: returns signed form fields for `POST {base}/api/epay/main/v2/form`: `amount`, `tax_amount=0`, `total_amount`, `product_service_charge=0`, `product_delivery_charge=0`, `product_code`, `transaction_uuid`, `success_url`, `failure_url`, `signed_field_names="total_amount,transaction_uuid,product_code"`, `signature` = base64(HMAC-SHA256(secret, `"total_amount=...,transaction_uuid=...,product_code=..."`)) | Verifies callback `data` signature with constant-time compare (required signed fields must include `transaction_uuid`, `total_amount`, `product_code`), then `GET {base}/api/epay/transaction/status/?product_code=&total_amount=&transaction_uuid=`. Success only if `status == "COMPLETE"`, returned amount/product code/UUID match. Provider reference = `ref_id` (fallback `transaction_uuid`) | Not supported (`400 REFUND_NOT_SUPPORTED`; use manual `/complete/`) | Base: sandbox `https://rc-epay.esewa.com.np`, production `https://epay.esewa.com.np`, or `ESEWA_BASE_URL` override. Requires both `ESEWA_PRODUCT_CODE` and `ESEWA_SECRET_KEY` |
+| `cod` | `400 PAYMENT_NOT_REQUIRED` (COD order is confirmed at creation; payment captured on delivery via CRM status transition) | n/a | Not supported | — |
+| `bank` | Returns offline instructions from `BANK_*` env settings; payment remains `pending`; attempt status `instructions_issued` | Manual verification only by finance-write staff via `POST /crm/payments/{id}/verify/` | Not supported | Manual verify is refused for all other methods (`400 MANUAL_VERIFY_NOT_ALLOWED`) |
+| `test` | Requires `PAYMENTS_TEST_MODE=true`; generates `TEST-...` reference and redirect URL to `/payments/callback/test/?reference=...`; payment `method` becomes `test`, status `initiated` | Reads the canonical attempt's simulated provider state, which is only changed by the HMAC-signed test webhook; validates state/amount/order reference | Simulated success (`TEST-RF-...`) | Off by default. Refused at settings load when `ENVIRONMENT=production` (`ValueError`). Never enable in production |
+
+**Environment variables (backend `.env`, see `.env.example`):** `ENVIRONMENT` (`development|staging|production`, default `development`), `SITE_URL`, `FRONTEND_URL`, `KHALTI_SECRET_KEY`, `KHALTI_ENV` (`sandbox|production`), `KHALTI_BASE_URL`, `ESEWA_PRODUCT_CODE`, `ESEWA_SECRET_KEY`, `ESEWA_ENV`, `ESEWA_BASE_URL`, `PAYMENTS_TEST_MODE` (default `false`), `PAYMENTS_WEBHOOK_SECRET`, `BANK_NAME`, `BANK_ACCOUNT_NAME`, `BANK_ACCOUNT_NUMBER`, `BANK_BRANCH`.
+
+**Expiry management command:** `python manage.py expire_payments [--dry-run]` — marks overdue active reservations expired and transactionally cancels their unpaid `pending` orders (also done for orders whose reservations are already expired): payment → `cancelled`, `order.payment_status` → `cancelled`, attempt → `cancelled`, coupon usage restored, reservation released, customer notified. `--dry-run` reports candidate count without changing any rows. Safe to re-run (idempotent).
 
 ---
 
@@ -253,10 +296,14 @@ subquery (no N+1).
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/crm/payments/` | Read-only transaction list (`order_number`, `customer_*`, `method`, `status`, `amount`, `provider_reference`, timestamps). Filters `status`, `method`, `search`, `from`, `to`. Detail includes `attempts` and `refunds`. |
+| GET | `/crm/payments/` | Read-only transaction list (`order_number`, `customer_*`, `method` ∈ `cod|bank|esewa|khalti|test`, `status`, `amount`, `provider_reference`, timestamps). Filters `status`, `method`, `search`, `from`, `to`. Detail includes `attempts` and `refunds`. Read roles: owner, store_admin, store_manager, accountant. **Write actions below require finance-write roles (owner, store_admin, accountant — store_manager is read-only).** |
+| POST | `/crm/payments/{id}/verify/` | **Bank-transfer manual verification only.** Body `{provider_reference?, note?}`. Marks a pending bank payment `success` (reference defaults to `BANK-<order_number>`; duplicate reference on another payment → `400 DUPLICATE_PROVIDER_REFERENCE`), confirms the order, commits stock, writes a `verified` attempt log + audit `payment_verified`. Idempotent if already `success`. Any non-bank payment → `400 MANUAL_VERIFY_NOT_ALLOWED`; non-pending order → `400 INVALID_PAYMENT_STATE`. Returns `{payment, verification}`. |
+| POST | `/crm/payments/reconcile/` | Reconciles pending/initiated online payments (`cod`/`bank` excluded). Optional body `{payment_ids?: [int]}` (max 100; default all pending/initiated online payments, up to 100 per call). For each payment with an online provider attempt: runs the same server-side provider verification as callbacks and finalizes/fails idempotently. Per-payment errors are captured (not raised). Returns `{checked, updated, errors, skipped, pending, results: [{payment_id, order_number, provider, previous_status, status, outcome: success|pending|failed|error|skipped, message}]}`. Audit `payment_reconcile`. |
+| POST | `/crm/payments/{id}/reconcile/` | Reconcile a single payment (same rules); audit `payment_reconciled`. Already-settled payments return `200 {outcome: "skipped", ...}`. |
 | GET | `/crm/refunds/` | List refunds; filters `status`, `payment`. |
 | POST | `/crm/refunds/` | Create pending refund `{payment, amount, reason}`. Validation: `amount>0` and ≤ remaining refundable balance (`payment.amount − Σ non-failed refunds`). |
-| POST | `/crm/refunds/{id}/complete/` | `pending → success`; optional `provider_reference`; sets `processed_by`. Recomputes total refunded: full → payment `refunded` + order `payment_status=refunded` and status moved to `refunded` (via `returned` when shipped/delivered); partial → `order.payment_status=partially_refunded`. Audit log written. |
+| POST | `/crm/refunds/{id}/execute/` | Execute a **provider-supported** refund (`khalti`/`test`): calls the provider refund API while the refund is `pending`. On provider success: refund `success` with provider reference, then applies the same payment/order updates as `/complete/`; logs attempt `refund_success`; audit `refund_executed`. On provider error/rejection: refund is persisted `failed` (so the balance is freed) and the API returns the provider error (`502 REFUND_PROVIDER_ERROR` / `400 REFUND_PROVIDER_FAILED`); attempt `refund_failed` logged. Unsupported methods (eSewa/COD/bank) or non-`success` payments → `400 REFUND_NOT_SUPPORTED` / `400 INVALID_PAYMENT_STATE`; only pending refunds → `400 INVALID_STATUS`. |
+| POST | `/crm/refunds/{id}/complete/` | Manual completion (`pending → success`); optional `provider_reference`; sets `processed_by`. Recomputes total refunded: full → payment `refunded` + order `payment_status=refunded` and status moved to `refunded` (via `returned` when shipped/delivered); partial → `order.payment_status=partially_refunded`. Audit log written. Use for offline/manual refunds. |
 | POST | `/crm/refunds/{id}/fail/` | `pending → failed`; failed refunds free the reserved balance. |
 | GET/POST | `/crm/expenses/` | CRUD (`category` ∈ rent/utilities/salaries/marketing/logistics/other, `description`, `amount>0`, `incurred_on`); `created_by` server-side; filters `category`, `from`, `to`, `search`. |
 | GET | `/crm/finance/summary/` | Live aggregates, see §5.12. |
@@ -299,20 +346,20 @@ subquery (no N+1).
 
 ---
 
-## 6. Planned / not yet routed (Phase 3+)
+## 6. Not yet built / routed (future phases)
 
-- Payment provider initiation/callback/webhook endpoints (`/payments/initiate/`, Khalti/eSewa
-  return URLs, test-mode provider) — planned in Phase 3; no live keys are configured.
-- Real-time payment verification from browser redirect is **never** trusted; verification will be
-  server-side against provider APIs with idempotency on provider transaction references.
-- Customer address CRUD endpoints, password-reset flow, OpenAPI schema generation — not yet built.
+- Storefront migration to the real API (Phase 4): the static storefront still uses mock data/localStorage.
+- React + TypeScript CRM frontend (Phase 5) covering the 12 modules.
+- Playwright E2E tests 1–25, responsive/accessibility QA and hardening (Phases 6–7).
+- Customer address CRUD endpoints, password-reset flow, email delivery, OpenAPI schema generation — not yet built.
+- Live payment sandbox E2E with real Khalti/eSewa merchant keys — **BLOCKED** (no credentials; provider calls are tested with mocked HTTP).
 
 ---
 
-## 7. Verification snapshot (Phase 2, executed)
+## 7. Verification snapshot (Phase 3, executed)
 
 - `manage.py check` → clean.
-- `manage.py makemigrations --check --dry-run` → `No changes detected` (migration `store.0005_orderitem_unit_cost_expense`).
-- `manage.py test store` → **209 tests, all passing** (128 Phase 1 + 81 Phase 2).
-- Live probes against running dev server (39 read checks) → all 200; `/api/v1/categories/` returns a plain list by design.
-- Honest gaps: no PostgreSQL live run; no concurrency test; Playwright/storefront/CRM UI E2E and payment sandbox E2E remain blocked for later phases.
+- `manage.py makemigrations --check --dry-run` → `No changes detected` (migrations `0001`–`0006`; `0006_payment_provider_choices` applied to the dev DB).
+- `manage.py test store` → **260 tests, all passing** (128 Phase 1 + 81 Phase 2 + 51 Phase 3 payment tests; see `QA_REPORT.md` §2.7).
+- Live probes against running dev server: 10/10 — `/payments/methods/` (200, no secrets, test mode off), anonymous initiate 401, test callback/webhook 404 while test mode off, Khalti unknown reference 404, eSewa missing `data` 400, CRM payments/refunds/settings 200, CRM reconcile 200; `expire_payments --dry-run` → 0 overdue orders.
+- Honest gaps: no live PostgreSQL run; no concurrency test; live Khalti/eSewa sandbox E2E and production-grade Khalti refund API validation blocked without credentials; Playwright/storefront/CRM UI E2E remain blocked for later phases.

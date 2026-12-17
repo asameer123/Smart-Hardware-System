@@ -170,6 +170,38 @@ CORS_ALLOWED_ORIGINS = env_list(
     'http://localhost:8080,http://127.0.0.1:8080',
 )
 
+# ---------------------------------------------------------------------------
+# Payments — provider credentials come from the environment only.
+# No secret is ever hardcoded, returned by an API, or written to logs.
+# ---------------------------------------------------------------------------
+ENVIRONMENT = os.getenv('ENVIRONMENT', 'development').strip().lower()
+SITE_URL = os.getenv('SITE_URL', 'http://localhost:8000').rstrip('/')
+FRONTEND_URL = os.getenv('FRONTEND_URL', 'http://localhost:8080').rstrip('/')
+
+# Test-mode provider for automated tests and local demos. Off by default and
+# refused when ENVIRONMENT=production.
+PAYMENTS_TEST_MODE = env_bool('PAYMENTS_TEST_MODE', False)
+if PAYMENTS_TEST_MODE and ENVIRONMENT == 'production':
+    raise ValueError('PAYMENTS_TEST_MODE must never be enabled in production.')
+
+KHALTI_SECRET_KEY = os.getenv('KHALTI_SECRET_KEY', '')
+KHALTI_ENV = os.getenv('KHALTI_ENV', 'sandbox').strip().lower()
+KHALTI_BASE_URL = os.getenv('KHALTI_BASE_URL', '').rstrip('/')
+
+ESEWA_PRODUCT_CODE = os.getenv('ESEWA_PRODUCT_CODE', '')
+ESEWA_SECRET_KEY = os.getenv('ESEWA_SECRET_KEY', '')
+ESEWA_ENV = os.getenv('ESEWA_ENV', 'sandbox').strip().lower()
+ESEWA_BASE_URL = os.getenv('ESEWA_BASE_URL', '').rstrip('/')
+
+# HMAC secret used to sign test-mode webhooks (falls back to SECRET_KEY).
+PAYMENTS_WEBHOOK_SECRET = os.getenv('PAYMENTS_WEBHOOK_SECRET', '')
+
+# Offline bank-transfer instructions shown to customers when bank transfer is enabled.
+BANK_NAME = os.getenv('BANK_NAME', '')
+BANK_ACCOUNT_NAME = os.getenv('BANK_ACCOUNT_NAME', '')
+BANK_ACCOUNT_NUMBER = os.getenv('BANK_ACCOUNT_NUMBER', '')
+BANK_BRANCH = os.getenv('BANK_BRANCH', '')
+
 # Logging — never log request bodies or auth headers (secrets/tokens live there).
 LOGGING = {
     'version': 1,

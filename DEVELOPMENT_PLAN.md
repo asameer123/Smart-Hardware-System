@@ -359,7 +359,24 @@ A phase is complete only when its exit criteria have **executed and passed** (re
 - Exit: every endpoint in updated `docs/api-spec.md` covered by tests; permission matrix tests
   pass for each role; N+1 assertions pass.
 
-### Phase 3 — Payment integration
+### Phase 3 — Payment integration (DONE — live sandbox E2E BLOCKED; see `QA_REPORT.md` §2.7)
+> Executed: `store/services/payments.py` provider abstraction + Khalti, eSewa ePay v2
+> (signed form + status API), COD, bank transfer, and test-mode providers; public
+> `/api/v1/payments/methods/`, authenticated `/payments/initiate/` + `/payments/verify/`,
+> CSRF-exempt rate-limited callbacks (`/payments/callback/{khalti,esewa,test}/`) and
+> HMAC-signed test webhook (`/payments/webhook/test/`); server-side verification compares
+> amount, currency and order reference; idempotent transactional finalization with unique
+> provider reference; failed/cancelled payment cancels pending order, releases reservation
+> and restores coupon usage; `expire_payments [--dry-run]` management command; provider
+> refund execution `/crm/refunds/{id}/execute/` and reconciliation endpoints
+> `/crm/payments/reconcile/` + `/crm/payments/{id}/reconcile/`; bank-only manual verification
+> `/crm/payments/{id}/verify/`; migration `0006_payment_provider_choices`; payment env vars
+> documented in `.env.example`; **51 new payment tests (mocked provider HTTP + test mode),
+> full suite 260/260 passing**, 10/10 live route probes + expiry dry-run.
+> Honest blockers/deferrals: live Khalti/eSewa sandbox E2E and Khalti refund call shape are
+> **BLOCKED** without merchant credentials (all provider HTTP is mocked in tests); no
+> PostgreSQL concurrency test; no dedicated payment-throttle 429 test; storefront and CRM
+> UI do not consume these endpoints yet (Phases 4–5).
 - Provider interface + Khalti, eSewa, COD, Bank; sandbox env config; test-mode provider.
 - Order → reserve stock → payment initiation → callback/webhook → independent verification →
   idempotent finalize; expiry command; refunds.
@@ -424,8 +441,10 @@ The brief's 19 acceptance criteria map to phases as follows:
 | Responsive pages; automated tests pass; prod build succeeds | 5, 6, 7 |
 | No critical security issues | 1, 2, 6 |
 
-Honest current status: Phases 0–2 are complete on the backend (209/209 backend tests pass;
-`docs/api-spec.md` matches the implemented Phase 1–2 API). **None of the end-to-end acceptance
-criteria are PASS yet** because the storefront is still mock-backed, the React CRM UI and
-Playwright E2E suite do not exist, and payment providers are not implemented. See
-`IMPLEMENTATION_CHECKLIST.md` and `QA_REPORT.md` for executed evidence and blockers.
+Honest current status: Phases 0–3 are complete on the backend (260/260 backend tests pass;
+`docs/api-spec.md` matches the implemented Phase 1–3 API; payment providers are implemented
+and tested with mocked HTTP + test-mode provider, while live Khalti/eSewa sandbox E2E is
+BLOCKED without credentials). **None of the end-to-end acceptance criteria are PASS yet**
+because the storefront is still mock-backed, the React CRM UI and Playwright E2E suite do not
+exist, and live payment sandbox flows have not been executed. See `IMPLEMENTATION_CHECKLIST.md`
+and `QA_REPORT.md` for executed evidence and blockers.

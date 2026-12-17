@@ -29,6 +29,8 @@ ORDER_PAYMENT_METHODS = {
     Order.PaymentMethod.COD: Payment.Method.COD,
     Order.PaymentMethod.BANK: Payment.Method.BANK,
     Order.PaymentMethod.EWALLET: Payment.Method.ESEWA,
+    Order.PaymentMethod.KHALTI: Payment.Method.KHALTI,
+    Order.PaymentMethod.ESEWA: Payment.Method.ESEWA,
 }
 
 ALLOWED_TRANSITIONS = {
@@ -69,6 +71,11 @@ def create_order(user, shipping_address, payment_method=Order.PaymentMethod.COD,
     payment_method = str(payment_method or Order.PaymentMethod.COD).strip().lower()
     if payment_method not in ORDER_PAYMENT_METHODS:
         raise ServiceError('INVALID_PAYMENT_METHOD', 'Unsupported payment method.')
+
+    # Respect the payment-method toggles managed in CRM settings.
+    from . import payments as payments_service
+    if not payments_service.is_method_enabled(payment_method):
+        raise ServiceError('PAYMENT_METHOD_DISABLED', 'This payment method is currently unavailable.')
 
     cart = get_cart(user)
     items = cart.items or []
@@ -285,6 +292,8 @@ def transition_order(order, new_status, user=None, note=''):
         ).update(status=Payment.Status.CANCELLED, updated_at=timezone.now())
         if order.coupon_id:
             Coupon.objects.filter(pk=order.coupon_id, used_count__gt=0).update(used_count=F('used_count') - 1)
+        if order.payment_status == Order.PaymentStatus.PENDING:
+            order.payment_status = Order.PaymentStatus.CANCELLED
     elif new_status == Order.Status.DELIVERED and order.payment_method == Order.PaymentMethod.COD:
         order.payment_status = Order.PaymentStatus.PAID
         Payment.objects.filter(order=order, method=Payment.Method.COD).update(

@@ -1,10 +1,14 @@
 from decimal import Decimal, InvalidOperation
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Avg, Count, Prefetch, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import csrf_exempt
 from rest_framework import filters, mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -17,13 +21,14 @@ from django_filters.rest_framework import DjangoFilterBackend
 
 from .invoices import render_invoice_html
 from .models import (
-    Brand, Cart, Category, Notification, Order, Product, ProductReview,
+    Brand, Cart, Category, Notification, Order, Payment, Product, ProductReview,
     ShippingZone, StorefrontSettings, WishlistItem,
 )
 from .serializers import (
     BrandSerializer, CartSerializer, CategorySerializer, CouponValidateSerializer,
     LoginSerializer, NotificationSerializer, OrderCreateSerializer,
-    OrderQuoteSerializer, OrderSerializer, ProductDetailSerializer,
+    OrderQuoteSerializer, OrderSerializer, PaymentInitiateSerializer,
+    PaymentVerifySerializer, ProductDetailSerializer,
     ProductListSerializer, ProductReviewInputSerializer, PublicReviewSerializer,
     PublicStorefrontSerializer, RegisterSerializer, ShippingCalculatorSerializer,
     ShippingZoneSerializer, UserProfileSerializer, UserProfileUpdateSerializer,
@@ -31,6 +36,7 @@ from .serializers import (
 )
 from .services import cart as cart_service
 from .services import orders as order_service
+from .services import payments as payments_service
 from .services.errors import ServiceError
 from .services.pricing import money, resolve_coupon
 from .shipping import calculate_shipping, ensure_default_zones
@@ -455,3 +461,155 @@ class NotificationViewSet(viewsets.ReadOnlyModelViewSet):
     @action(detail=False, methods=['post'], url_path='mark-all-read')
     def mark_all_read_alias(self, request):
         return self._mark_all_read(request)
+
+
+# ---------------------------------------------------------------------------
+# Payments (Phase 3) — provider-independent initiation, verification, webhooks
+# ---------------------------------------------------------------------------
+
+def _request_payload_dict(request):
+    payload = {key: value for key, value in request.query_params.items()}
+    data = getattr(request, 'data', None)
+    if isinstance(data, dict):
+        for key, value in data.items():
+            if isinstance(value, (str, int, float, bool)) or value is None:
+                payload.setdefault(key, value)
+    return payload
+
+
+def _payment_callbacks(request):
+    return {
+        'khalti': request.build_absolute_uri(reverse('payment-callback-khalti')),
+        'esewa': request.build_absolute_uri(reverse('payment-callback-esewa')),
+        'test': request.build_absolute_uri(reverse('payment-callback-test')),
+    }
+
+
+class PaymentMethodsView(APIView):
+    """Public list of payment methods with enable/availability flags (no secrets)."""
+    permission_classes = [AllowAny]
+    throttle_scope = 'payment'
+
+    def get(self, request):
+        return Response(payments_service.payment_methods_info())
+
+
+class PaymentInitiateView(APIView):
+    """Start (or restart) a provider payment session for the caller's pending order."""
+    permission_classes = [IsAuthenticated]
+    throttle_scope = 'payment'
+
+    def post(self, request):
+        serializer = PaymentInitiateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        order = get_object_or_404(Order, pk=serializer.validated_data['order_id'], user=request.user)
+        payment = Payment.objects.filter(order=order).first()
+        if payment is None:
+            raise ServiceError('PAYMENT_NOT_FOUND', 'This order has no payment record.', status_code=404)
+        website_url = str(getattr(settings, 'SITE_URL', '') or '') or request.build_absolute_uri('/').rstrip('/')
+        response_data, _attempt = payments_service.initiate_payment(
+            payment, callbacks=_payment_callbacks(request), website_url=website_url,
+        )
+        return Response(response_data)
+
+
+class PaymentVerifyView(APIView):
+    """Verify the caller's own payment server-side (never trusts redirect params)."""
+    permission_classes = [IsAuthenticated]
+    throttle_scope = 'payment'
+
+    def post(self, request):
+        serializer = PaymentVerifySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        order = get_object_or_404(Order, pk=serializer.validated_data['order_id'], user=request.user)
+        payload = serializer.validated_data.get('payload') or {}
+        result = payments_service.verify_order_payment(order, payload=payload)
+        return Response(result)
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class PaymentKhaltiCallbackView(APIView):
+    """Khalti browser return URL. The query string is only used to find the
+    attempt (pidx); success is decided by the server-side Khalti lookup."""
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_scope = 'payment'
+
+    def _handle(self, request):
+        payload = _request_payload_dict(request)
+        pidx = str(payload.get('pidx') or '').strip()
+        attempt = payments_service.canonical_attempt(provider='khalti', reference=pidx)
+        if attempt is None:
+            raise ServiceError('PAYMENT_NOT_FOUND', 'Unknown Khalti payment reference.', status_code=404)
+        return Response(payments_service.verify_and_finalize_attempt(attempt, payload=payload))
+
+    def get(self, request):
+        return self._handle(request)
+
+    def post(self, request):
+        return self._handle(request)
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class PaymentEsewaCallbackView(APIView):
+    """eSewa success/failure return URL. Signature is checked and the final
+    decision comes from the server-side eSewa status API."""
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_scope = 'payment'
+
+    def _handle(self, request):
+        data = request.query_params.get('data')
+        if not data and isinstance(getattr(request, 'data', None), dict):
+            data = request.data.get('data')
+        data = str(data or '')
+        if not data:
+            raise ServiceError('INVALID_PAYLOAD', 'Missing eSewa callback data.', status_code=400)
+        decoded = payments_service.decode_esewa_data(data)
+        if decoded is None:
+            raise ServiceError('INVALID_PAYLOAD', 'Malformed eSewa callback data.', status_code=400)
+        transaction_uuid = str(decoded.get('transaction_uuid') or '').strip()
+        attempt = payments_service.canonical_attempt(provider='esewa', reference=transaction_uuid)
+        if attempt is None:
+            raise ServiceError('PAYMENT_NOT_FOUND', 'Unknown eSewa transaction reference.', status_code=404)
+        return Response(payments_service.verify_and_finalize_attempt(attempt, payload={'data': data}))
+
+    def get(self, request):
+        return self._handle(request)
+
+    def post(self, request):
+        return self._handle(request)
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class PaymentTestCallbackView(APIView):
+    """Test-mode browser redirect URL. It only triggers verification against the
+    simulated provider state (set by a signed webhook), so a bare redirect can
+    never mark an order paid."""
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_scope = 'payment'
+
+    def get(self, request):
+        if not payments_service.test_mode_enabled():
+            raise ServiceError('PAYMENT_PROVIDER_UNAVAILABLE', 'Test payment mode is disabled.', status_code=404)
+        payload = _request_payload_dict(request)
+        reference = str(payload.get('reference') or payload.get('ref') or '').strip()
+        attempt = payments_service.canonical_attempt(provider='test', reference=reference)
+        if attempt is None:
+            raise ServiceError('PAYMENT_NOT_FOUND', 'Unknown test payment reference.', status_code=404)
+        return Response(payments_service.verify_and_finalize_attempt(attempt, payload=payload))
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class PaymentTestWebhookView(APIView):
+    """Signed test-mode webhook (HMAC-SHA256). CSRF-exempt and rate-limited."""
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_scope = 'payment'
+
+    def post(self, request):
+        raw_body = request.body or b''
+        signature = request.headers.get('X-Payment-Signature') or request.META.get('HTTP_X_PAYMENT_SIGNATURE', '')
+        result = payments_service.handle_test_webhook(raw_body, signature)
+        return Response(result)

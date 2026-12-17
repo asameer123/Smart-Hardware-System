@@ -1,6 +1,6 @@
 # Smart Hardware System — Implementation Checklist
 
-**Last updated:** 2026-12-17 (Phase 2 completed; Phase 3 next)
+**Last updated:** 2026-12-17 (Phase 3 completed with live sandbox E2E blocked; Phase 4 next)
 **Legend:** `[x]` DONE · `[~]` PARTIAL · `[ ]` TODO · `[!]` BLOCKED
 A `[x]` is only set when implementation **and** its test/verification actually executed and passed.
 Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** later.
@@ -123,21 +123,24 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 
 ---
 
-## Phase 3 — Payments
+## Phase 3 — Payments (COMPLETED — see `QA_REPORT.md` §2.7)
 
-- [ ] **P0** `PaymentProvider` interface + service layer
-- [ ] **P0** Khalti provider (initiate + server-side lookup verification) — sandbox env config
-- [ ] **P0** eSewa ePay v2 provider (initiate + status verification) — sandbox env config
-- [ ] **P0** COD provider + collection status
-- [ ] **P0** Bank transfer provider
-- [ ] **P0** Order flow: pending payment → stock reservation → initiate → redirect → callback/webhook → verify independently (amount, currency, order ref, txn ref) → idempotent update
-- [ ] **P0** Idempotency: duplicate callback safe; unique constraint on provider reference
-- [ ] **P0** Failed/cancelled/expired payment → release reservation; management command for expiry
-- [ ] **P0** Refunds (provider-supported) + `Refund` records + reconciliation endpoint
-- [ ] **P0** Test-mode provider (`PAYMENTS_TEST_MODE`) for automated tests; never enabled by default
-- [ ] **P0** Webhook CSRF-exempt + rate-limited + signature/verification
-- [ ] **P1** Payment tests: success, failure, cancel, duplicate callback, wrong amount, expiry, rollback, no-mark-paid-on-redirect
-- [!] Live sandbox E2E with real merchant keys — **BLOCKED** until credentials provided
+- [x] **P0** `PaymentProvider` interface (`initiate` / `verify` / `refund`) + `store/services/payments.py` orchestration layer + registry/resolution
+- [x] **P0** Khalti provider (initiate against sandbox/production base URL + server-side lookup verification; env-configured) — **HTTP calls tested with mocked HTTP**
+- [x] **P0** eSewa ePay v2 provider (signed form initiation + signature verification + server-side status API verification) — **HTTP calls tested with mocked HTTP**
+- [x] **P0** COD provider (initiation refused with `PAYMENT_NOT_REQUIRED`; collection continues via existing delivery capture) + exposed in `/payments/methods/`
+- [x] **P0** Bank transfer provider (offline instructions from env; stays pending; finance-write-only manual verification endpoint; refused for online methods)
+- [x] **P0** Order flow: pending payment → stock reservation (already at order create) → `/payments/initiate/` → provider redirect → callback/webhook or authenticated `/payments/verify/` → server-side verification of amount, currency, order ref, provider ref → idempotent finalize (`pending → confirmed`, payment `success`, `payment_status=paid`, stock committed once)
+- [x] **P0** Idempotency: duplicate callbacks/webhooks return existing state without double stock commit/history; `Payment.provider_reference` unique (DB + service check → `DUPLICATE_PROVIDER_REFERENCE`); `PaymentAttempt` canonical-initiation vs verification-log invariant
+- [x] **P0** Failed/cancelled/expired payment cancels pending order, releases/restores reservation and coupon usage, sets `payment_status=failed|cancelled`; management command `expire_payments [--dry-run]` (idempotent)
+- [x] **P0** Refunds: existing `Refund` records + manual `/complete/` (refactored to shared service) + provider-supported `/execute/` (Khalti/test-mode; failure persists `failed` and frees balance) + CRM reconciliation endpoints `/crm/payments/reconcile/` (collection + detail, per-payment error capture)
+- [x] **P0** Test-mode provider gated by `PAYMENTS_TEST_MODE` (default `false`; refused when `ENVIRONMENT=production`); simulated provider state only changes via HMAC-signed webhook so a browser redirect alone can never mark paid
+- [x] **P0** Public webhook/callbacks CSRF-exempt (`csrf_exempt`, no session auth), `payment` throttle scope, HMAC signature verification (test webhook + eSewa callback signature) and/or server-side provider lookup
+- [x] **P1** Payment tests executed: 51 new tests in `store/tests/test_payments_phase3.py` — success, failure, cancel, duplicate callback/webhook, wrong amount, wrong order reference, wrong currency/order checks, expiry command (+dry-run/idempotent), initiation rollback/HTTP error, no-mark-paid-on-redirect, no-mark-paid-from-forged-query, signature tampering, manual bank verification permissions, refund execute success/failure/unsupported, Khalti refund mocked success/failure, reconcile updates/errors/skips/permissions, CSRF exemption, payload sanitizer; full suite **260/260 passing**
+- [x] **P0** Migration `0006_payment_provider_choices` (`Order.PaymentMethod` + `khalti`/`esewa`, `Payment.Method` + `test`, `Notification.Type` + `payment`); applied to dev DB
+- [x] **P0** Settings/env docs: `KHALTI_*`, `ESEWA_*`, `PAYMENTS_TEST_MODE`, `PAYMENTS_WEBHOOK_SECRET`, `BANK_*`, `ENVIRONMENT`, `SITE_URL`, `FRONTEND_URL` added to `settings.py` and `.env.example`; CRM settings exposes only boolean configured flags
+- [x] **P0** Live read/route probes against dev server: 10/10 (`/payments/methods/`, auth/unknown callbacks, CRM payments/refunds/settings/reconcile, no secret leakage) + `expire_payments --dry-run`
+- [!] Live sandbox E2E with real merchant keys (Khalti/eSewa redirect + callback + refund against real sandbox) — **BLOCKED** until credentials provided; provider HTTP shapes are covered by mocked-HTTP tests only
 
 ---
 
@@ -222,11 +225,13 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 | Phase 2 backend APIs (public + CRM) | DONE — all modules implemented & tested; OpenAPI schema not generated |
 | Phase 2 backend tests | 209/209 PASS (81 new) |
 | Live CRM/public read probes (Phase 2) | 40/40 PASS (39 checks + `/categories/` verified plain-list shape) |
-| Phase 3 payments | NOT STARTED |
+| Phase 3 payment providers & verification (Khalti, eSewa, COD, bank, test mode) | DONE — provider HTTP calls tested with mocked HTTP |
+| Phase 3 backend tests | **260/260 PASS** (51 reported Phase 3 tests; 39 test methods incl. subtest iterations) |
+| Live payment-route probes (Phase 3) | 10/10 PASS + `expire_payments --dry-run` (0 overdue) |
 | Phases 4–7 | NOT STARTED |
 | Storefront wired to real API | NOT STARTED (still `USE_MOCK`/localStorage) |
 | React CRM frontend | NOT STARTED |
 | Frontend unit tests | 0 executed (no runner installed) |
 | Playwright E2E (1–25) | BLOCKED (not installed; storefront/CRM UI not built) |
-| Payment sandbox E2E | BLOCKED (no credentials, no integration yet) |
+| Payment sandbox E2E (real Khalti/eSewa keys) | BLOCKED (no credentials; mocked-HTTP tests only) |
 | Live PostgreSQL / true concurrency test | BLOCKED (no server available; SQLite only) |

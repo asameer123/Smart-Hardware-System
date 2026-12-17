@@ -42,6 +42,7 @@ from .permissions import HasCRMRole, IsCRMStaff, Role
 from .serializers import ShippingZoneSerializer
 from .services import inventory as inventory_service
 from .services import orders as order_service
+from .services import payments as payments_service
 from .services import reports as reports_service
 from .services.audit import log_action
 from .services.errors import ServiceError
@@ -1620,6 +1621,7 @@ class BannerViewSet(CRMBaseViewSet):
 
 class CRMPaymentViewSet(CRMReadOnlyViewSet):
     allowed_roles = FINANCE_ROLES
+    write_roles = FINANCE_WRITE
     ordering_fields = ['created_at', 'amount', 'status']
     ordering = ['-created_at']
     search_fields = ['order__order_number', 'provider_reference', 'order__user__email']
@@ -1653,6 +1655,47 @@ class CRMPaymentViewSet(CRMReadOnlyViewSet):
             qs = qs.filter(created_at__lt=_day_start(date_to) + timedelta(days=1))
         return qs
 
+    @action(detail=True, methods=['post'])
+    def verify(self, request, pk=None):
+        """Manually verify an offline bank-transfer payment (finance write roles)."""
+        serializer = cs.PaymentVerifyActionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        payment = self.get_object()
+        result = payments_service.manual_verify_bank_payment(
+            payment, user=request.user,
+            provider_reference=serializer.validated_data.get('provider_reference', ''),
+            note=serializer.validated_data.get('note', ''),
+        )
+        log_action(
+            request, 'payment_verified', 'Payment', payment.pk,
+            {'provider_reference': result.get('provider_reference', '')},
+        )
+        fresh = self.get_queryset().get(pk=payment.pk)
+        data = self.get_serializer(fresh).data
+        return Response({'payment': data, 'verification': result})
+
+    @action(detail=True, methods=['post'], url_path='reconcile')
+    def reconcile_one(self, request, pk=None):
+        payment = self.get_object()
+        result = payments_service.reconcile_payment(payment)
+        log_action(
+            request, 'payment_reconciled', 'Payment', payment.pk,
+            {'outcome': result.get('outcome', ''), 'status': result.get('status', '')},
+        )
+        return Response(result)
+
+    @action(detail=False, methods=['post'], url_path='reconcile')
+    def reconcile_pending(self, request):
+        serializer = cs.PaymentReconcileSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        payment_ids = serializer.validated_data.get('payment_ids') or None
+        result = payments_service.reconcile_payments(payment_ids=payment_ids)
+        log_action(
+            request, 'payment_reconcile', 'Payment', '',
+            {'checked': result['checked'], 'updated': result['updated'], 'errors': result['errors']},
+        )
+        return Response(result)
+
 
 class RefundViewSet(CRMBaseViewSet):
     serializer_class = cs.CRMRefundSerializer
@@ -1675,52 +1718,31 @@ class RefundViewSet(CRMBaseViewSet):
 
     @action(detail=True, methods=['post'])
     def complete(self, request, pk=None):
+        """Manually mark a pending refund as completed (offline / manual refunds)."""
         serializer = cs.RefundActionSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        with transaction.atomic():
-            refund = Refund.objects.select_for_update().select_related('payment__order').get(pk=self.get_object().pk)
-            if refund.status != Refund.Status.PENDING:
-                raise ServiceError('INVALID_STATUS', 'Only pending refunds can be completed.')
-            refund.status = Refund.Status.SUCCESS
-            refund.processed_by = request.user
-            refund.provider_reference = serializer.validated_data.get('provider_reference', '') or refund.provider_reference
-            refund.save(update_fields=['status', 'processed_by', 'provider_reference', 'updated_at'])
-            payment = refund.payment
-            total_refunded = payment.refunds.filter(status=Refund.Status.SUCCESS).aggregate(
-                value=Coalesce(Sum('amount'), Value(0, output_field=MONEY_FIELD)),
-            )['value']
-            full = total_refunded >= payment.amount
-            if full:
-                payment.status = Payment.Status.REFUNDED
-                payment.save(update_fields=['status', 'updated_at'])
-            order = payment.order
-            if full:
-                if order.status not in (Order.Status.CANCELLED, Order.Status.REFUNDED):
-                    if order.status in (Order.Status.SHIPPED, Order.Status.DELIVERED):
-                        order = order_service.transition_order(
-                            order, Order.Status.RETURNED, user=request.user,
-                            note=f'Refund #{refund.pk}',
-                        )
-                    if order.status == Order.Status.RETURNED:
-                        order = order_service.transition_order(
-                            order, Order.Status.REFUNDED, user=request.user,
-                            note=f'Refund #{refund.pk}',
-                        )
-                    else:
-                        order.status = Order.Status.REFUNDED
-                        order.payment_status = Order.PaymentStatus.REFUNDED
-                        order.save(update_fields=['status', 'payment_status', 'updated_at'])
-                        order_service.add_status_history(
-                            order, Order.Status.REFUNDED, user=request.user,
-                            note=f'Refund #{refund.pk}',
-                        )
-                else:
-                    order.payment_status = Order.PaymentStatus.REFUNDED
-                    order.save(update_fields=['payment_status', 'updated_at'])
-            else:
-                order.payment_status = Order.PaymentStatus.PARTIALLY_REFUNDED
-                order.save(update_fields=['payment_status', 'updated_at'])
+        refund = self.get_object()
+        provider_reference = serializer.validated_data.get('provider_reference', '') or ''
+        refund = payments_service.complete_refund(
+            refund, user=request.user, provider_reference=provider_reference,
+        )
+        payment = refund.payment
+        total_refunded = payment.refunds.filter(status=Refund.Status.SUCCESS).aggregate(
+            value=Coalesce(Sum('amount'), Value(0, output_field=MONEY_FIELD)),
+        )['value']
+        full = total_refunded >= payment.amount
         self._audit(request, 'refund_completed', refund, changes={'amount': str(refund.amount), 'full': full})
+        return Response(self.get_serializer(self.get_queryset().get(pk=refund.pk)).data)
+
+    @action(detail=True, methods=['post'])
+    def execute(self, request, pk=None):
+        """Execute a provider-supported refund (Khalti/test mode), then complete it."""
+        refund = self.get_object()
+        refund = payments_service.execute_refund(refund, user=request.user)
+        self._audit(
+            request, 'refund_executed', refund,
+            changes={'amount': str(refund.amount), 'provider_reference': refund.provider_reference},
+        )
         return Response(self.get_serializer(self.get_queryset().get(pk=refund.pk)).data)
 
     @action(detail=True, methods=['post'])

@@ -1,7 +1,7 @@
 # Smart Hardware System — QA Report
 
 **Report date:** 2026-12-17
-**Scope:** Baseline (Phase 0), Phase 1 and Phase 2 verification of the backend and repository
+**Scope:** Baseline (Phase 0), Phase 1, Phase 2 and Phase 3 verification of the backend and repository
 **Status legend:** PASS = executed and succeeded · FAIL = executed and failed · BLOCKED = could not execute (dependency/feature missing) · NOT RUN = not yet attempted
 
 > Only executed checks are marked PASS/FAIL. Planned E2E and payment tests are listed as
@@ -181,6 +181,58 @@ snapshot + `Expense`), report aggregate service, audit service, upload validatio
 - Live probes were read-only against the dev DB (no destructive write probes on dev data); write paths are covered by the automated suite on isolated test databases.
 - Staff-role `Group` sync is not implemented (role field is the source of truth); password reset, customer address CRUD, email delivery and CSV edge fuzzing remain future work.
 
+### 2.7 Phase 3 verification results — Payments (executed 2026-12-17)
+
+**Scope delivered:** Provider-independent payment layer `store/services/payments.py` with
+`PaymentProvider` interface and providers `khalti`, `esewa`, `cod`, `bank`, `test`; public
+`/api/v1/payments/methods/`, authenticated `/payments/initiate/` + `/payments/verify/`,
+CSRF-exempt rate-limited callbacks (`/payments/callback/khalti/`, `/esewa/`, `/test/`) and
+HMAC-signed test webhook (`/payments/webhook/test/`); server-side verification + amount /
+currency / order-reference checks; transactional idempotent finalization; failed/cancelled
+payment cancellation with reservation release + coupon restore; expiry management command
+`expire_payments`; CRM finance actions `/crm/payments/{id}/verify/` (bank only),
+`/crm/payments/reconcile/` (collection + detail), `/crm/refunds/{id}/execute/`
+(provider-supported refunds) with shared `complete_refund` service; test-mode provider gated by
+`PAYMENTS_TEST_MODE` (refused in production); migration `0006_payment_provider_choices`;
+payment env vars documented in `.env.example`; `docs/api-spec.md` §4.8 + finance updates.
+
+| # | Check | Command | Result | Status |
+|---|---|---|---|---|
+| P3-1 | Django system check | `./venv/bin/python manage.py check` | `System check identified no issues (0 silenced).` | **PASS** |
+| P3-2 | Migration drift | `./venv/bin/python manage.py makemigrations --check --dry-run` | `No changes detected` | **PASS** |
+| P3-3 | Dev DB migration state | `manage.py showmigrations store` / `migrate store` | `0006_payment_provider_choices` applied (`0001`–`0006` all `[X]`) | **PASS** |
+| P3-4 | Phase 3 payment tests | `./venv/bin/python manage.py test store.tests.test_payments_phase3` | `Ran 51 tests in 77.940s — OK` (39 test methods incl. subtest iterations) | **PASS** |
+| P3-5 | Full backend suite (Phase 3 regression) | `./venv/bin/python manage.py test store` | `Ran 260 tests in 203.565s — OK` | **PASS** |
+| P3-6 | Live route/permission probes (dev server, seeded DB, admin token) | Python `urllib` probe script | 10/10 PASS — `/payments/methods/` 200 (`test_mode: false`, no secrets), initiate anonymous 401, test callback/webhook 404 while test mode off, Khalti unknown ref 404, eSewa missing `data` 400, CRM payments/refunds/settings 200 (`payment_credentials` all booleans, no secret values), CRM reconcile 200 | **PASS** |
+| P3-7 | Expiry command on dev DB | `./venv/bin/python manage.py expire_payments --dry-run` | `[dry-run] Checked 0 overdue pending order(s); expired 0.` | **PASS** (no overdue orders in dev DB; behavior covered by tests) |
+
+**Phase 3 tests executed (`store/tests/test_payments_phase3.py`, 51 reported tests):**
+
+| Test group | Coverage highlights |
+|---|---|
+| Method & config tests | Public methods endpoint hides secrets and reflects env + CRM toggles; order creation/initiation respect payment toggles; new order methods `khalti`/`esewa` accepted; init auth/ownership/state errors; provider base URL sandbox/production/custom; legacy `ewallet` provider resolution precedence; CRM settings credential booleans never expose secrets |
+| Khalti tests | Initiate payload (paisa amount, order ref, return URL, auth header) + attempt/log without secrets; initiate HTTP error → 502 + rollback; callback server-side lookup success → paid/confirmed/stock committed once; duplicate callback idempotent; wrong amount → 400 not paid; wrong order reference → 400 not paid; pending lookup not paid even if query says Completed; unknown reference 404; failed payment cancels order, releases reservation + coupon; duplicate failure idempotent; lookup HTTP error 502 not paid + `provider_error` log |
+| eSewa tests | Initiate form fields + HMAC signature verified independently (no HTTP call); unconfigured 400; callback valid signature + status API COMPLETE → paid/confirmed/idempotent; invalid/tampered signature → 400 and status API never called, not paid; malformed/missing/unknown data errors; status CANCELED → failed + reservation released, PENDING → pending not paid; status API wrong amount → 400 not paid; signature helper unit tests |
+| Test-mode provider tests | Disabled by default rejects callback/webhook/initiation/methods availability; full flow: initiate → redirect alone pending → forged query ignored → bad signature 401 → signed success webhook finalizes (confirmed/paid/stock committed once/notification) → duplicate webhook & callback idempotent → authenticated verify returns success idempotent; wrong amount and wrong order reference → 400 not paid; failed & cancelled webhook states cancel order + release reservation; payload validation/unknown ref; CSRF-exempt webhook via `Client(enforce_csrf_checks=True)`; `/payments/verify/` auth/ownership/pending/paid/COD/bank checks |
+| Bank & expiry tests | Bank instructions from env, pending payment + `instructions_issued` attempt; CRM manual verify permission matrix (customer/support/store_manager/product/inventory/sales 403, accountant 200, anonymous 401) + success confirms order/commits stock/audit; idempotent repeat keeps reference; duplicate bank reference 400; manual verify refused for non-bank; cancelled order refused; `expire_payments` `--dry-run` mutates nothing; real run cancels only overdue unpaid orders (payment cancelled, reservation expired, attempt cancelled, notification, physical stock unchanged, committed order untouched); idempotent second run |
+| Refund & reconcile tests | Test-mode refund `execute` permission matrix + success (refund/order/payment refunded, `refund_success` attempt) + repeat rejected; provider failure marks refund failed, frees balance, payment untouched; unsupported manual method 400 and manual `complete/` still works; Khalti refund mocked success (payload `transaction_id` + paisa amount) partial refund + mocked failure marks failed; collection reconcile permission matrix, updates one/keeps pending one, stock committed once, audit; per-payment provider error captured; `payment_ids` filter; detail reconcile finalizes; already-settled skipped; payload sanitizer + webhook signature helper |
+
+**Honest gaps/blockers after Phase 3:**
+- **BLOCKED — live Khalti/eSewa sandbox E2E:** no merchant credentials are configured; all
+  provider HTTP calls are exercised with mocked `_http_json`. Real sandbox redirect/callback
+  behaviour (and the Khalti refund call shape) must be validated once keys are provided.
+- **Not executed — live webhook delivery from providers:** Khalti/eSewa flows rely on their
+  documented lookup/status APIs; there is no provider-side webhook test against live systems.
+- **Not executed — PostgreSQL/concurrency:** idempotency is tested sequentially on SQLite with
+  row locks and unique constraints; a true concurrent-callback test on PostgreSQL is still required.
+- **Known limitation:** if a provider reports success for an order that was already cancelled,
+  the payment is not marked paid (`ORDER_NOT_PAYABLE` logged on the attempt); staff must refund
+  via provider tools/manual process.
+- **Not executed — rate-limit test on payment scope:** scoped throttling config is shared with
+  the previously tested auth throttle; a dedicated payment-throttle 429 test was not added.
+- Storefront (Phase 4) and CRM UI (Phase 5) still do not consume these endpoints; E2E tests
+  1–25 remain NOT RUN/BLOCKED.
+
 ---
 
 ## 3. End-to-end test matrix (brief §11, tests 1–25)
@@ -219,7 +271,7 @@ prerequisite now exists.
 | 21 | Change order status | 2, 5 | **BLOCKED** (status transition API tested; CRM UI not built) |
 | 22 | Verify reports and dashboard values | 2, 5 | **BLOCKED** (dashboard/analytics APIs tested with real aggregates; CRM UI not built) |
 | 23 | Verify unauthorized users cannot access CRM | 1, 2, 5 | **BLOCKED** (36-endpoint × role matrix API tests pass; browser-level check needs CRM UI) |
-| 24 | Verify payment failure, cancellation, duplicate callbacks | 3 | **BLOCKED** (no payment provider architecture yet) |
+| 24 | Verify payment failure, cancellation, duplicate callbacks | 3 | **BLOCKED** for browser E2E (no storefront/CRM UI); backend API behavior is executed in 51 payment tests with mocked providers and test-mode provider. Live provider sandbox E2E **BLOCKED** (no credentials) |
 | 25 | Verify responsive layouts | 4, 5, 6 | NOT RUN |
 
 ---
@@ -263,7 +315,11 @@ with Playwright in Phase 6 and recorded here. Do not treat the UI as responsive-
 | SEC-15 | Medium | Multipart uploads could unintentionally create inactive banners/categories/brands (DRF omits-checkbox→False) | Fixed in Phase 2: explicit `default=True` serializers; regression-tested in banner create/public visibility test | **FIXED** |
 | SEC-16 | Info | CRM `cost_price` exposure to support/sales-manager roles | Phase 2: hidden in `CRMProductSerializer.to_representation` for `support` and `sales_manager`; tests + live CRM probe executed | **FIXED** |
 | SEC-17 | Info | Invoice HTML XSS via customer/product fields | Phase 2: `invoices.py` escapes all dynamic values with `django.utils.html.escape`; tested with `<script>` payloads; owner/staff scoping returns 404 cross-user | **FIXED** |
-| SEC-18 | Info | Payment credentials leakage via settings endpoint | Phase 2: `/crm/settings/` returns only boolean `*_configured` flags derived from env, never values; live probe + test assert keys/types | **FIXED** |
+| SEC-18 | Info | Payment credentials leakage via settings endpoint | Phase 2: `/crm/settings/` returns only boolean `*_configured` flags derived from env, never values; live probe + test assert keys/types. Phase 3: booleans now reflect `payments` config helpers; payload sanitizer strips secret-like keys from attempt logs | **FIXED** |
+| SEC-19 | High | Client-side redirect/query could forge a paid status | Phase 3: callbacks only use references to locate attempts; success requires server-side lookup/status verification plus amount/currency/order-reference checks; test-mode redirect before signed webhook stays pending; forged query params ignored — tested | **FIXED** |
+| SEC-20 | High | Payment webhook forgery / CSRF | Phase 3: test webhook verifies HMAC-SHA256 signature before parsing (`INVALID_SIGNATURE` 401); eSewa callback verifies HMAC signature before calling status API; callbacks/webhook have no session auth, are `csrf_exempt`, and are rate-limited via `payment` throttle scope — tested incl. `Client(enforce_csrf_checks=True)` | **FIXED** |
+| SEC-21 | Medium | Test-mode provider accidentally enabled in production | Phase 3: `PAYMENTS_TEST_MODE` defaults to false; settings raises `ValueError` when true with `ENVIRONMENT=production`; when off, test endpoints return 404 and provider shows unavailable — tested at runtime for off-state (module-import guard not unit-tested) | **MITIGATED** |
+| SEC-22 | Medium | Duplicate provider transaction reference / replayed callback | Phase 3: `Payment.provider_reference` unique + service duplicate check (`DUPLICATE_PROVIDER_REFERENCE`); duplicate callbacks/webhooks return existing state idempotently without double stock commit — tested | **FIXED** |
 | SEC-11 | Info | `.env`, `db.sqlite3`, `.logs/`, `venv/` correctly ignored and untracked | B6 | OK |
 | SEC-12 | Info | `SECRET_KEY` required from environment (no hardcoded default) | `settings.py:9-11` | OK |
 | SEC-13 | Info | `?next=` redirect restricted to same-site `*.html` destinations | `auth-guard.js:30-43`; earlier Chrome probes | OK |
@@ -281,22 +337,22 @@ with Playwright in Phase 6 and recorded here. Do not treat the UI as responsive-
 
 ---
 
-## 8. Next QA actions (Phase 3)
+## 8. Next QA actions (Phase 4)
 
-Phase 2 items completed and executed: endpoint-level role matrix (36 endpoints × 7 roles),
-N+1 query-count checks (CRM products/inventory/orders/customers, public detail/category tree),
-`docs/api-spec.md` rewritten, dashboard/analytics/finance aggregate tests against real DB data,
-209/209 backend tests passing.
+Phase 3 items completed and executed: provider abstraction (Khalti, eSewa, COD, bank,
+test mode), server-side verification with amount/currency/order checks, idempotent
+finalization, signed test webhook + CSRF-exempt rate-limited callbacks, expiry command,
+provider-supported refund execution + reconciliation endpoints; 51 Phase 3 tests and
+260/260 backend tests passing; 10/10 live route probes.
 
 Next:
-1. Phase 3: `PaymentProvider` interface, Khalti + eSewa sandbox providers, COD/bank providers,
-   test-mode provider (`PAYMENTS_TEST_MODE`, never default-on), server-side verification,
-   webhook/callback idempotency + amount/order verification, expiry command, refund provider
-   hooks; tests for success/failure/cancel/duplicate callback/wrong amount/expiry/rollback.
-2. Generate machine-readable OpenAPI schema (or cancel as explicit non-requirement if not needed).
-3. Phase 4: migrate storefront off mock/localStorage to the real API, remove `USE_MOCK` from
-   production paths.
-4. Phase 5/6: scaffold React CRM (`frontend/crm` → `frontend/admin`), add npm workspace +
+1. Phase 4: migrate the storefront off mock/localStorage to the real API, remove `USE_MOCK`
+   from production paths, wire login/register, catalogue, product detail, cart, checkout with
+   `/payments/initiate/` + `/payments/verify/` + `/payments/methods/`, orders, account.
+2. Obtain Khalti/eSewa sandbox credentials and execute live sandbox E2E (initiate, callback,
+   reconcile, refund) and record results here.
+3. Phase 5/6: scaffold React CRM (`frontend/crm` → `frontend/admin`), add npm workspace +
    Playwright/Chromium, execute E2E tests 1–25 and responsive/accessibility checks.
-5. Obtain live PostgreSQL instance and add a concurrency test for stock reservations.
+4. Obtain live PostgreSQL instance and add a concurrency test for stock reservations/callbacks.
+5. Generate machine-readable OpenAPI schema (or document as explicit non-requirement).
 6. Re-run full suite after each phase and update this report with actual outputs.

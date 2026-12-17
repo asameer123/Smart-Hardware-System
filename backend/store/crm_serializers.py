@@ -1131,6 +1131,17 @@ class CRMPaymentDetailSerializer(CRMPaymentSerializer):
         fields = CRMPaymentSerializer.Meta.fields + ['attempts', 'refunds']
 
 
+class PaymentVerifyActionSerializer(serializers.Serializer):
+    provider_reference = serializers.CharField(max_length=120, required=False, allow_blank=True, default='')
+    note = serializers.CharField(max_length=200, required=False, allow_blank=True, default='')
+
+
+class PaymentReconcileSerializer(serializers.Serializer):
+    payment_ids = serializers.ListField(
+        child=serializers.IntegerField(), required=False, allow_empty=True, max_length=100,
+    )
+
+
 class RefundActionSerializer(serializers.Serializer):
     provider_reference = serializers.CharField(max_length=120, required=False, allow_blank=True)
 
@@ -1194,10 +1205,12 @@ class StorefrontSettingsSerializer(serializers.ModelSerializer):
 
     def get_payment_credentials(self, obj):
         import os
+
+        from .services import payments as payments_service
         return {
-            'khalti_configured': bool(os.getenv('KHALTI_SECRET_KEY')),
-            'esewa_configured': bool(os.getenv('ESEWA_SECRET_KEY') or os.getenv('ESEWA_MERCHANT_CODE')),
-            'bank_configured': bool(os.getenv('BANK_ACCOUNT_NUMBER')),
+            'khalti_configured': payments_service.khalti_config()['configured'],
+            'esewa_configured': payments_service.esewa_config()['configured'],
+            'bank_configured': bool(payments_service.bank_details().get('account_number')),
             'email_configured': bool(os.getenv('EMAIL_HOST')),
         }
 

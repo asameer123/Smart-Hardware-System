@@ -22,6 +22,13 @@ urlpatterns = [
     path('products/<int:product_id>/reviews/', views.ProductReviewPublicView.as_view(), name='product-reviews'),
     path('coupons/validate/', views.CouponValidateView.as_view(), name='coupon-validate'),
     path('storefront/', views.StorefrontPublicView.as_view(), name='storefront-public'),
+    path('payments/methods/', views.PaymentMethodsView.as_view(), name='payment-methods'),
+    path('payments/initiate/', views.PaymentInitiateView.as_view(), name='payment-initiate'),
+    path('payments/verify/', views.PaymentVerifyView.as_view(), name='payment-verify'),
+    path('payments/callback/khalti/', views.PaymentKhaltiCallbackView.as_view(), name='payment-callback-khalti'),
+    path('payments/callback/esewa/', views.PaymentEsewaCallbackView.as_view(), name='payment-callback-esewa'),
+    path('payments/callback/test/', views.PaymentTestCallbackView.as_view(), name='payment-callback-test'),
+    path('payments/webhook/test/', views.PaymentTestWebhookView.as_view(), name='payment-webhook-test'),
     path('crm/', include('store.crm_urls')),
     path('', include(router.urls)),
 ]
