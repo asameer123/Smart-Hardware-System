@@ -428,10 +428,7 @@ class CMSAndSettingsTests(CRMBaseTestCase):
         self.assertEqual(res.status_code, 200, res.data)
         self.assertEqual(
             set(res.data['payment_credentials'].keys()),
-            {
-                'khalti_configured', 'esewa_configured', 'esewa_qr_configured',
-                'bank_configured', 'email_configured',
-            },
+            {'khalti_configured', 'esewa_configured', 'bank_configured', 'email_configured'},
         )
         for value in res.data['payment_credentials'].values():
             self.assertIsInstance(value, bool)

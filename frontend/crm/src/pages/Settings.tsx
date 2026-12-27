@@ -66,8 +66,7 @@ function PaymentsSettingsTab() {
 
   const credRows: [string, boolean | undefined, string][] = [
     ['Khalti secret key', credentials.khalti_configured, 'KHALTI_SECRET_KEY'],
-    ['eSewa ePay gateway credentials', credentials.esewa_configured, 'ESEWA_SECRET_KEY / ESEWA_PRODUCT_CODE'],
-    ['eSewa QR fallback image', credentials.esewa_qr_configured, 'ESEWA_QR_ENABLED / ESEWA_QR_IMAGE_URL'],
+    ['eSewa secret key + product code', credentials.esewa_configured, 'ESEWA_SECRET_KEY / ESEWA_PRODUCT_CODE'],
     ['Bank account details', credentials.bank_configured, 'BANK_ACCOUNT_NUMBER'],
     ['SMTP email host', credentials.email_configured, 'EMAIL_HOST'],
   ];
@@ -81,7 +80,7 @@ function PaymentsSettingsTab() {
           {([
             ['cod', 'Cash on Delivery', 'Always available; no provider needed.'],
             ['khalti', 'Khalti', 'Requires KHALTI_SECRET_KEY.'],
-            ['esewa', 'eSewa', 'Uses signed ePay gateway with ESEWA_SECRET_KEY + ESEWA_PRODUCT_CODE; otherwise displays the store eSewa QR for manual Finance verification.'],
+            ['esewa', 'eSewa', 'Requires ESEWA_SECRET_KEY + ESEWA_PRODUCT_CODE.'],
             ['bank', 'Bank Transfer', 'Requires published BANK_* account details.'],
           ] as [string, string, string][]).map(([key, label, hint]) => (
             <div key={key} className="rounded-xl border border-line p-4">

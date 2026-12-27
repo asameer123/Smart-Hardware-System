@@ -143,7 +143,6 @@
                             </div>
                             <div class="form-alert error hidden" id="payment-load-error" role="alert"></div>
                             <div class="payment-methods" id="payment-methods"></div>
-                            <div class="esewa-qr-preview hidden" id="esewa-qr-preview"></div>
                             <p class="input-hint" style="margin-top:var(--space-3)">Online payment status is confirmed by the store’s backend after the provider verifies the transaction.</p>
                             <div class="form-alert error hidden" id="payment-error" role="alert" style="margin-top:var(--space-4)"></div>
                             <div class="step-actions">
@@ -224,7 +223,7 @@
         import { startPayment } from '../assets/js/payments.js';
         import {
             debounce, escapeHtml, formatCurrency, phoneErrorMessage, productDisplayName,
-            productImageUrl, productPlaceholderHtml, productSku, safeUrl, showToast,
+            productImageUrl, productPlaceholderHtml, productSku, showToast,
         } from '../assets/js/utils.js';
         import { paymentMethodLabel } from '../assets/js/storefront.js';
 
@@ -239,7 +238,6 @@
             addressError: document.getElementById('address-error'),
             toPayment: document.getElementById('to-payment-btn'),
             paymentMethods: document.getElementById('payment-methods'),
-            esewaQrPreview: document.getElementById('esewa-qr-preview'),
             paymentLoading: document.getElementById('payment-methods-loading'),
             paymentLoadError: document.getElementById('payment-load-error'),
             paymentError: document.getElementById('payment-error'),
@@ -555,10 +553,6 @@
             }
         }
 
-        function isEsewaQrMode(data) {
-            return data?.methods?.esewa?.mode === 'qr' && !!data?.methods?.esewa?.instructions?.image_url;
-        }
-
         function paymentUnavailableNote(key, info, methods) {
             if (!info.enabled) return 'Currently disabled by the store.';
             if (key === 'khalti' || key === 'esewa') return 'Online wallet is not configured yet.';
@@ -566,43 +560,15 @@
             return 'Currently unavailable.';
         }
 
-        function renderEsewaQrPreview() {
-            const data = state.paymentMethods;
-            const qr = data?.methods?.esewa?.instructions;
-            if (state.selectedPayment !== 'esewa' || !isEsewaQrMode(data) || !qr) {
-                els.esewaQrPreview.classList.add('hidden');
-                els.esewaQrPreview.innerHTML = '';
-                return;
-            }
-            const imageUrl = safeUrl(qr.image_url);
-            els.esewaQrPreview.innerHTML = `
-                <h4 style="margin:0 0 var(--space-3)">eSewa QR payment</h4>
-                <div class="esewa-qr-card">
-                    ${imageUrl ? `
-                        <div class="esewa-qr-frame">
-                            <img src="${escapeHtml(imageUrl)}" class="esewa-qr-image" alt="eSewa QR code to pay Smart Hardware">
-                            ${qr.account_name || qr.phone ? `<p class="esewa-qr-caption">${escapeHtml([qr.account_name, qr.phone].filter(Boolean).join(' · '))}</p>` : ''}
-                        </div>
-                    ` : ''}
-                    <div class="esewa-qr-details">
-                        <p>After placing your order you will see the exact amount to send and your order number to include in the eSewa payment note.</p>
-                        <p class="input-hint">The store verifies the QR transfer manually — your order is confirmed once payment is received. Do not pay until you see your order number.</p>
-                    </div>
-                </div>
-            `;
-            els.esewaQrPreview.classList.remove('hidden');
-        }
-
         function renderPaymentMethods() {
             const data = state.paymentMethods;
             const methods = data?.methods || {};
             const bankDetails = data?.bank_details || {};
             const hasBankDetails = Object.values(bankDetails).some((value) => String(value ?? '').trim() !== '');
-            const esewaQrMode = isEsewaQrMode(data);
             const definitions = [
                 { key: 'cod', value: 'cod', icon: 'payments', description: 'Pay in cash when your order is delivered.' },
                 { key: 'khalti', value: 'khalti', icon: 'account_balance_wallet', description: 'Pay securely with Khalti.' },
-                { key: 'esewa', value: 'esewa', icon: 'phone_android', description: esewaQrMode ? 'Scan the store eSewa QR code and quote your order number (verified manually).' : 'Pay securely with eSewa.' },
+                { key: 'esewa', value: 'esewa', icon: 'phone_android', description: 'Pay securely with eSewa.' },
                 { key: 'bank', value: 'bank', icon: 'account_balance', description: 'Transfer to the store bank account using the instructions shown after placing your order.' },
                 { key: 'test', value: 'ewallet', icon: 'science', description: 'Sandbox wallet for testing payments.' },
             ];
@@ -643,14 +609,12 @@
                         els.paymentMethods.querySelectorAll('.payment-method').forEach((label) => {
                             label.classList.toggle('selected', label.dataset.paymentValue === state.selectedPayment);
                         });
-                        renderEsewaQrPreview();
                     });
                 });
                 els.paymentMethods.querySelectorAll('.payment-method').forEach((label) => {
                     label.classList.toggle('selected', label.dataset.paymentValue === state.selectedPayment);
                 });
             }
-            renderEsewaQrPreview();
             els.toReview.disabled = !state.selectedPayment;
         }
 
@@ -659,8 +623,6 @@
             els.paymentLoadError.classList.add('hidden');
             els.paymentError.classList.add('hidden');
             els.paymentMethods.innerHTML = '';
-            els.esewaQrPreview.classList.add('hidden');
-            els.esewaQrPreview.innerHTML = '';
             els.toReview.disabled = true;
             try {
                 state.paymentMethods = await api.getPaymentMethods();
@@ -699,7 +661,7 @@
                 </div>
                 <div class="review-section">
                     <h4>Payment method</h4>
-                    <p><strong>${escapeHtml(paymentLabel)}</strong>${state.selectedPayment === 'cod' ? ' — pay when your order arrives.' : (state.selectedPayment === 'bank' ? ' — bank transfer instructions will be shown after you place the order.' : (state.selectedPayment === 'esewa' && isEsewaQrMode(state.paymentMethods) ? ' — scan the eSewa QR code shown after you place the order and quote your order number.' : ' — you will be redirected to complete payment.'))}</p>
+                    <p><strong>${escapeHtml(paymentLabel)}</strong>${state.selectedPayment === 'cod' ? ' — pay when your order arrives.' : (state.selectedPayment === 'bank' ? ' — bank transfer instructions will be shown after you place the order.' : ' — you will be redirected to complete payment.')}</p>
                     <p><button type="button" class="btn btn-ghost btn-sm" id="review-change-payment">Change payment method</button></p>
                 </div>
                 <div class="review-section">
@@ -826,11 +788,7 @@
             try {
                 const result = await startPayment(order.id);
                 if (result.type === 'instructions' || result.type === 'done' || result.type === 'pending') {
-                    let outcome = '';
-                    if (result.type === 'instructions') {
-                        outcome = result.result?.provider === 'esewa' ? '&payment=esewa_qr' : '&payment=bank';
-                    }
-                    window.location.href = `order-confirmation.html?order_id=${encodeURIComponent(order.id)}${outcome}`;
+                    window.location.href = `order-confirmation.html?order_id=${encodeURIComponent(order.id)}${result.type === 'instructions' ? '&payment=bank' : ''}`;
                 }
             } catch (error) {
                 window.location.href = `order-confirmation.html?order_id=${encodeURIComponent(order.id)}&payment=error`;

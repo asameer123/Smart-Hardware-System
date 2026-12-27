@@ -36,7 +36,7 @@
         import { startPayment, simulateTestPayment } from '../assets/js/payments.js';
         import {
             confirmDialog, escapeHtml, formatCurrency, formatDateTime, productDisplayName,
-            productImageUrl, productPlaceholderHtml, safeUrl, showToast,
+            productImageUrl, productPlaceholderHtml, showToast,
         } from '../assets/js/utils.js';
         import {
             orderStatusBadgeClass, orderStatusLabel, paymentMethodLabel, paymentStatusBadgeClass,
@@ -110,7 +110,6 @@
                 failed: ['error', 'The payment attempt did not complete. You can retry payment below.'],
                 cancelled: ['warning', 'The payment attempt was cancelled. You can retry payment below.'],
                 bank: ['info', 'Bank transfer instructions are shown below. Your order is confirmed only after the store verifies the transfer.'],
-                esewa_qr: ['info', 'Scan the eSewa QR code shown below and include your order number in the payment note. Your order is confirmed only after the store verifies your payment.'],
                 error: ['error', 'We could not verify the payment. If money left your account, please avoid paying again and contact the store with your order number.'],
             };
             const entry = messages[queryOutcome];
@@ -173,37 +172,6 @@
             `;
         }
 
-        function isEsewaQrMode(methods) {
-            const info = methods?.methods?.esewa;
-            return info?.mode === 'qr' && !!info?.instructions?.image_url;
-        }
-
-        function esewaQrInstructionsMarkup(methods, order) {
-            const qr = methods?.methods?.esewa?.instructions || {};
-            const imageUrl = safeUrl(qr.image_url);
-            const recipient = [qr.account_name, qr.phone].filter(Boolean).join(' · ');
-            return `
-                <div class="esewa-qr-card">
-                    ${imageUrl ? `
-                        <div class="esewa-qr-frame">
-                            <img src="${escapeHtml(imageUrl)}" class="esewa-qr-image" alt="eSewa QR code for ${escapeHtml(recipient || 'Smart Hardware')}">
-                            ${recipient ? `<p class="esewa-qr-caption">${escapeHtml(recipient)}</p>` : ''}
-                        </div>
-                    ` : '<p class="text-muted">QR image is unavailable. Please contact the store for eSewa payment details.</p>'}
-                    <div class="esewa-qr-details">
-                        <p class="esewa-qr-amount">Send ${escapeHtml(formatCurrency(order.total))}</p>
-                        <p>Order number: <strong>${escapeHtml(order.order_number)}</strong></p>
-                        <ol class="esewa-qr-steps">
-                            <li>Open the eSewa app and scan the QR code above.</li>
-                            <li>Enter exactly <strong>${escapeHtml(formatCurrency(order.total))}</strong> and add <strong>${escapeHtml(order.order_number)}</strong> in the payment note/message.</li>
-                            <li>Confirm the payment in eSewa. Never share your MPIN or OTP with anyone.</li>
-                            <li>The store verifies the QR transfer and updates your order status. Unpaid orders expire automatically.</li>
-                        </ol>
-                    </div>
-                </div>
-            `;
-        }
-
         function renderPaymentBox(order) {
             const box = document.getElementById('payment-action-box');
             if (!box) return;
@@ -240,18 +208,6 @@
                         <button type="button" class="btn btn-outline btn-sm" id="refresh-payment-status-btn">Refresh status</button>
                     </div>
                     <p class="input-hint">Payment status: <strong>${escapeHtml(paymentStatusLabel(order.payment_status))}</strong>. Refresh this page after the store verifies your transfer.</p>
-                `;
-                box.querySelector('#refresh-payment-status-btn')?.addEventListener('click', () => loadOrder());
-                return;
-            }
-            if (method === 'esewa' && isEsewaQrMode(state.methods)) {
-                box.innerHTML = `
-                    <h3>eSewa QR payment</h3>
-                    ${esewaQrInstructionsMarkup(state.methods, order)}
-                    <div class="order-actions">
-                        <button type="button" class="btn btn-outline btn-sm" id="refresh-payment-status-btn">Refresh status</button>
-                    </div>
-                    <p class="input-hint">Payment status: <strong>${escapeHtml(paymentStatusLabel(order.payment_status))}</strong>. Refresh after the store verifies your eSewa QR payment.</p>
                 `;
                 box.querySelector('#refresh-payment-status-btn')?.addEventListener('click', () => loadOrder());
                 return;

@@ -27,8 +27,8 @@ cd backend
 source venv/bin/activate
 python manage.py check
 python manage.py makemigrations --check --dry-run     # must print: No changes detected
-python manage.py test store                          # 292 pass + 3 PG-only skipped on SQLite
-# Against PostgreSQL (recommended before release; runs all 295 incl. row-lock concurrency):
+python manage.py test store                          # 283 pass + 3 PG-only skipped on SQLite
+# Against PostgreSQL (recommended before release; runs all 286 incl. row-lock concurrency):
 DATABASE_URL="postgres://user:pass@host:5432/dbname" python manage.py test store
 python manage.py check --deploy                       # only documented HSTS opt-ins may remain
 python manage.py migrate --plan                      # review pending migrations
@@ -43,7 +43,7 @@ npm test               # 16 Node unit tests (storefront utils + API client)
 cd crm
 npm ci
 npm run build          # emits ../admin/ (code-split with Vite)
-npm run test:e2e       # 33 Playwright tests against isolated backend (needs Chromium)
+npm run test:e2e       # 32 Playwright tests against isolated backend (needs Chromium)
 ```
 
 Back up the database **before** migrating (section 3).
@@ -119,14 +119,6 @@ cd backend && ./venv/bin/python manage.py expire_payments
   **Reconcile pending** for a batch. Results are audited.
 - Bank transfers are verified manually (CRM → Payments → **Verify bank**) after checking the
   bank statement. This confirms the order and commits stock; it is idempotent.
-- eSewa QR fallback payments (active when `ESEWA_PRODUCT_CODE`/`ESEWA_SECRET_KEY` are absent and
-  `ESEWA_QR_ENABLED=true`) are confirmed manually from CRM → Payments → **Verify eSewa QR**
-  after checking the store eSewa account against the quoted order number/amount and entering
-  the eSewa transaction reference. Only finance-write roles can verify; gateway eSewa payments
-  can never be verified manually. Replace the public QR image at
-  `frontend/assets/img/payments/esewa-qr.jpeg` and update `ESEWA_QR_ACCOUNT_NAME` /
-  `ESEWA_QR_PHONE` (or `ESEWA_QR_IMAGE_URL`) when the receiving account changes; set
-  `ESEWA_QR_ENABLED=false` to disable the fallback.
 - Refunds: create/execute/complete from **Finance → Refunds**. Provider-supported refunds
   (Khalti/test) use **Execute**; COD/bank/manual refunds use **Complete** after the money is
   sent outside the system.

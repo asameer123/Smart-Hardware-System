@@ -2,7 +2,7 @@
 
 **Document owner:** Engineering
 **Date:** 2026-12-27
-**Status:** Phases 0–7 complete plus post-delivery hardening (Phase 8, 2026-12-27) and eSewa QR payment fallback integration: 295 backend tests pass on PostgreSQL 16.15 (292 pass + 3 skipped on SQLite), 33 Playwright E2E pass, 16 Node unit tests pass, OpenAPI schema generated and validated. Live Khalti/eSewa gateway sandbox E2E remains BLOCKED on merchant credentials/network.
+**Status:** Phases 0–7 complete plus post-delivery hardening (Phase 8, 2026-12-27): 286 backend tests pass on PostgreSQL 16.15 (283 pass + 3 skipped on SQLite), 32 Playwright E2E pass, 16 Node unit tests pass, OpenAPI schema generated and validated. Live Khalti/eSewa sandbox E2E remains BLOCKED on merchant credentials/network.
 **Companion docs:** [IMPLEMENTATION_CHECKLIST.md](IMPLEMENTATION_CHECKLIST.md) · [QA_REPORT.md](QA_REPORT.md) · [README.md](README.md) · [docs/api-spec.md](docs/api-spec.md)
 
 ---
@@ -450,30 +450,19 @@ Phase 8 (2026-12-27); live Khalti/eSewa sandbox E2E remains blocked on credentia
   (fixed star-rating ARIA, order filter chips, orange-on-light contrast on product detail, order
   confirmation and cart/checkout).
 - **PostgreSQL 16.15:** 3 real concurrency tests PASS (concurrent last-unit orders, concurrent
-  direct reservations, concurrent duplicate signed webhooks) and full suite **295/295 PASS**
-  (286/286 before the eSewa QR tests). Found + fixed a production-only bug: `FOR UPDATE` on
-  nullable outer join in `expire_order_payment` (now locks payment then order, deadlock-safe).
+  direct reservations, concurrent duplicate signed webhooks) and full suite **286/286 PASS**.
+  Found + fixed a production-only bug: `FOR UPDATE` on nullable outer join in
+  `expire_order_payment` (now locks payment then order, deadlock-safe).
 - **Phone validation alignment:** backend + storefront accept 7–15 digits with optional `+`
   (separators stripped), migration `0007_alter_user_phone`, tests/docs updated (intentional
   relaxation from Nepali-only; customer registration remains Google-email-only, staff emails
   unrestricted).
 - **CRM/storefront polish + E2E:** banner artwork upload UI (`Marketing → Banners`) with E2E
   test; responsive CSS polish; CRM KPI cards; product filter drawer Escape close; rebuilt
-  `frontend/admin/`. Full Playwright suite **33/33 PASS**.
-- **eSewa QR fallback (supplied QR):** `frontend/assets/img/payments/esewa-qr.jpeg` (Sameer
-  Ahmad · 9805927375) used when `ESEWA_PRODUCT_CODE`/`ESEWA_SECRET_KEY` are absent, via
-  `ESEWA_QR_*` env config; signed ePay gateway takes precedence. Checkout previews the QR;
-  order confirmation shows the QR, exact amount, order number, refund/paid-state reference and
-  status refresh; initiation returns `instructions` and keeps payment `pending` (no redirect,
-  no browser-trusted paid state); customer verification refused; CRM Finance manual verification
-  (`manual_verifiable` + "Verify eSewa QR" modal) restricted to finance write roles, audited,
-  idempotent, gateway eSewa / unissued QR refused; reconcile skips QR; expiry releases stock.
-  Added 7 backend QR tests (module now 60) + `e2e/esewa-qr.spec.ts` (Playwright 33/33).
-- **Remaining / blocked:** live Khalti/eSewa gateway sandbox E2E **BLOCKED** (no credentials;
-  sandbox hosts unreachable from build network); eSewa QR payments require finance staff manual
-  confirmation (no automatic eSewa reconciliation without gateway keys); manual screen-reader
-  audit and external penetration test not executed; optional React component test runner and
-  image optimisation/CDN not set up.
+  `frontend/admin/`. Full Playwright suite **32/32 PASS**.
+- **Remaining / blocked:** live Khalti/eSewa sandbox E2E **BLOCKED** (no credentials; sandbox
+  hosts unreachable from build network); manual screen-reader audit and external penetration
+  test not executed; optional React component test runner and image optimisation/CDN not set up.
 
 ---
 
@@ -487,8 +476,7 @@ Phase 8 (2026-12-27); live Khalti/eSewa sandbox E2E remains blocked on credentia
 | No Node/npm project yet; Playwright not installed | E2E blocked initially | Add `frontend/crm` package + root E2E package in Phase 5/6 |
 | Scope size vs single iteration | Risk of shallow implementation | Strict phase gates; no feature marked PASS without executed tests |
 | Storefront static JS duplication | Maintenance cost | Keep shared modules; move complex logic to CRM/API; add tests |
-| PostgreSQL not installed/used locally (resolved 2026-12-27) | Prod parity risk | PostgreSQL 16.15 installed; full 295-test suite + 3 row-lock concurrency tests pass; keep a CI Postgres job |
-| eSewa merchant ePay credentials unavailable | Online eSewa could not be enabled | Manual QR fallback using the supplied store QR + finance verification; gateway automatically takes precedence once credentials are provided |
+| PostgreSQL not installed/used locally (resolved 2026-12-27) | Prod parity risk | PostgreSQL 16.15 installed; full 286-test suite + 3 row-lock concurrency tests pass; keep a CI Postgres job |
 
 ---
 
@@ -509,12 +497,11 @@ The brief's 19 acceptance criteria map to phases as follows:
 | Responsive pages; automated tests pass; prod build succeeds | 5, 6, 7 |
 | No critical security issues | 1, 2, 6 |
 
-Honest current status: Phases 0–8 and the eSewa QR fallback are complete and executed — **295
-backend tests pass on PostgreSQL 16.15** (292 pass + 3 PostgreSQL-only skipped on SQLite),
-**33 Playwright E2E tests pass**, **16 Node unit tests pass**, the **OpenAPI 3 schema is
-generated and validated**, and storefront/CRM acceptance flows are verified end to end. Live
-Khalti/eSewa gateway sandbox E2E remains **BLOCKED** on merchant credentials/network access
-(mocked-HTTP tests + signed test-mode provider cover the integration; eSewa QR fallback is
-verified end-to-end with finance manual verification), and manual screen-reader/external-
-pentest audits were not executed. See `IMPLEMENTATION_CHECKLIST.md` Phase 8 and `QA_REPORT.md`
-§9 for executed evidence and remaining limits.
+Honest current status: Phases 0–8 are complete and executed — **286 backend tests pass on
+PostgreSQL 16.15** (283 pass + 3 PostgreSQL-only skipped on SQLite), **32 Playwright E2E tests
+pass**, **16 Node unit tests pass**, the **OpenAPI 3 schema is generated and validated**, and
+storefront/CRM acceptance flows are verified end to end. Live Khalti/eSewa sandbox E2E remains
+**BLOCKED** on merchant credentials/network access (mocked-HTTP tests + signed test-mode
+provider cover the integration), and manual screen-reader/external-pentest audits were not
+executed. See `IMPLEMENTATION_CHECKLIST.md` Phase 8 and `QA_REPORT.md` §9 for executed evidence
+and remaining limits.

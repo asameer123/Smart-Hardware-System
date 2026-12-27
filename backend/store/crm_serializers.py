@@ -1111,23 +1111,18 @@ class CRMPaymentSerializer(serializers.ModelSerializer):
     order_number = serializers.CharField(source='order.order_number', read_only=True)
     customer_name = serializers.SerializerMethodField()
     customer_email = serializers.EmailField(source='order.user.email', read_only=True)
-    manual_verifiable = serializers.SerializerMethodField()
 
     class Meta:
         model = Payment
         fields = [
             'id', 'order', 'order_number', 'customer_name', 'customer_email', 'method',
             'status', 'amount', 'currency', 'provider_reference', 'paid_at',
-            'created_at', 'updated_at', 'manual_verifiable',
+            'created_at', 'updated_at',
         ]
 
     def get_customer_name(self, obj):
         user = obj.order.user
         return user.get_full_name().strip() or user.username
-
-    def get_manual_verifiable(self, obj):
-        from .services import payments as payments_service
-        return payments_service.manual_verifiable_payment(obj)
 
 
 class CRMPaymentDetailSerializer(CRMPaymentSerializer):
@@ -1216,8 +1211,7 @@ class StorefrontSettingsSerializer(serializers.ModelSerializer):
         from .services import payments as payments_service
         return {
             'khalti_configured': payments_service.khalti_config()['configured'],
-            'esewa_configured': payments_service.esewa_config()['gateway_configured'],
-            'esewa_qr_configured': payments_service.esewa_qr_details()['available'],
+            'esewa_configured': payments_service.esewa_config()['configured'],
             'bank_configured': bool(payments_service.bank_details().get('account_number')),
             'email_configured': bool(os.getenv('EMAIL_HOST')),
         }

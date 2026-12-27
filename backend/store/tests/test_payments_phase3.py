@@ -75,17 +75,6 @@ class PaymentsBaseTestCase(CRMBaseTestCase):
             ESEWA_ENV='sandbox', ESEWA_BASE_URL='', PAYMENTS_TEST_MODE=False,
         )
 
-    def qr_env(self, **extra):
-        values = dict(
-            ESEWA_PRODUCT_CODE='', ESEWA_SECRET_KEY='',
-            ESEWA_QR_ENABLED=True,
-            ESEWA_QR_IMAGE_URL='/assets/img/payments/esewa-qr.jpeg',
-            ESEWA_QR_ACCOUNT_NAME='Sameer Ahmad', ESEWA_QR_PHONE='9805927375',
-            PAYMENTS_TEST_MODE=False,
-        )
-        values.update(extra)
-        return override_settings(**values)
-
     def test_env(self):
         return override_settings(PAYMENTS_TEST_MODE=True)
 
@@ -169,7 +158,7 @@ class MethodAndConfigTests(PaymentsBaseTestCase):
         self.assertFalse(payments_service.test_mode_enabled())
         with override_settings(
             KHALTI_SECRET_KEY='', ESEWA_PRODUCT_CODE='', ESEWA_SECRET_KEY='',
-            ESEWA_QR_ENABLED=False, BANK_ACCOUNT_NUMBER='', PAYMENTS_TEST_MODE=False,
+            BANK_ACCOUNT_NUMBER='', PAYMENTS_TEST_MODE=False,
         ):
             res = self.client.get(METHODS_URL)
         self.assertEqual(res.status_code, 200, res.data)
@@ -179,12 +168,10 @@ class MethodAndConfigTests(PaymentsBaseTestCase):
         self.assertTrue(methods['khalti']['enabled'])
         self.assertFalse(methods['khalti']['available'])
         self.assertFalse(methods['esewa']['available'])
-        self.assertEqual(methods['esewa']['mode'], '')
         self.assertFalse(methods['test']['enabled'])
         self.assertFalse(methods['test']['available'])
         self.assertEqual(methods['bank']['instructions'], {})
         self.assertEqual(res.data['bank_details'], {})
-        self.assertFalse(res.data['esewa_qr']['available'])
         self.assertFalse(res.data['test_mode'])
 
         with override_settings(
@@ -200,11 +187,9 @@ class MethodAndConfigTests(PaymentsBaseTestCase):
         methods = res.data['methods']
         self.assertTrue(methods['khalti']['available'])
         self.assertTrue(methods['esewa']['available'])
-        self.assertEqual(methods['esewa']['mode'], 'gateway')
         self.assertTrue(methods['test']['available'])
         self.assertEqual(methods['bank']['instructions']['account_number'], '123456789')
         self.assertEqual(res.data['bank_details']['bank_name'], 'Nabil Bank')
-        self.assertTrue(res.data['esewa_qr']['available'])
         self.assertTrue(res.data['test_mode'])
 
     def test_methods_endpoint_respects_storefront_toggles(self):
@@ -264,10 +249,7 @@ class MethodAndConfigTests(PaymentsBaseTestCase):
         other = self.make_user(email='other@gmail.com')
         res = self.client.post(INITIATE_URL, {'order_id': order.id}, format='json', **self.auth(other))
         self.assertEqual(res.status_code, 404)
-        with override_settings(
-            KHALTI_SECRET_KEY='', ESEWA_PRODUCT_CODE='', ESEWA_SECRET_KEY='',
-            ESEWA_QR_ENABLED=False, PAYMENTS_TEST_MODE=False,
-        ):
+        with override_settings(KHALTI_SECRET_KEY='', ESEWA_PRODUCT_CODE='', ESEWA_SECRET_KEY='', PAYMENTS_TEST_MODE=False):
             res = self.initiate(order)
         self.assertEqual(res.status_code, 400, res.data)
         self.assertEqual(res.data['error']['code'], 'PAYMENT_PROVIDER_UNAVAILABLE')
@@ -337,7 +319,7 @@ class MethodAndConfigTests(PaymentsBaseTestCase):
         creds = res.data['payment_credentials']
         self.assertEqual(
             set(creds.keys()),
-            {'khalti_configured', 'esewa_configured', 'esewa_qr_configured', 'bank_configured', 'email_configured'},
+            {'khalti_configured', 'esewa_configured', 'bank_configured', 'email_configured'},
         )
         self.assertTrue(creds['khalti_configured'])
         self.assertTrue(creds['esewa_configured'])
@@ -643,10 +625,7 @@ class EsewaTests(PaymentsBaseTestCase):
         self.assertNotIn(ES_SECRET, json.dumps(attempt.request_payload))
 
     def test_esewa_initiate_unconfigured_returns_400(self):
-        with override_settings(
-            ESEWA_PRODUCT_CODE='', ESEWA_SECRET_KEY='', ESEWA_QR_ENABLED=False,
-            PAYMENTS_TEST_MODE=False,
-        ):
+        with override_settings(ESEWA_PRODUCT_CODE='', ESEWA_SECRET_KEY='', PAYMENTS_TEST_MODE=False):
             order = self.place('esewa')
             res = self.initiate(order)
         self.assertEqual(res.status_code, 400, res.data)
@@ -814,263 +793,10 @@ class EsewaTests(PaymentsBaseTestCase):
         self.assertIsNone(payments_service.decode_esewa_data('not-base64!!'))
 
 
-class EsewaQrTests(PaymentsBaseTestCase):
-    def test_methods_expose_qr_fallback_and_gateway_takes_precedence(self):
-        with self.qr_env():
-            res = self.client.get(METHODS_URL)
-        self.assertEqual(res.status_code, 200, res.data)
-        esewa = res.data['methods']['esewa']
-        self.assertTrue(esewa['available'])
-        self.assertEqual(esewa['mode'], 'qr')
-        self.assertEqual(esewa['instructions']['image_url'], '/assets/img/payments/esewa-qr.jpeg')
-        self.assertEqual(esewa['instructions']['account_name'], 'Sameer Ahmad')
-        self.assertEqual(esewa['instructions']['phone'], '9805927375')
-        self.assertTrue(res.data['esewa_qr']['available'])
-        self.assertNotIn('secret', json.dumps(res.data, default=str).lower())
-
-        with self.qr_env(ESEWA_PRODUCT_CODE='EPAYTEST', ESEWA_SECRET_KEY=ES_SECRET):
-            res = self.client.get(METHODS_URL)
-            order = self.place('esewa')
-            with mock.patch(HTTP_TARGET) as http:
-                init = self.initiate(order)
-        self.assertEqual(res.data['methods']['esewa']['mode'], 'gateway')
-        self.assertNotIn('instructions', res.data['methods']['esewa'])
-        self.assertEqual(init.status_code, 200, init.data)
-        self.assertEqual(init.data['http_method'], 'POST')
-        self.assertTrue(init.data['fields']['signature'])
-        http.assert_not_called()
-        self.assertNotIn(ES_SECRET, res.content.decode() + init.content.decode())
-
-        with self.qr_env(ESEWA_QR_ENABLED=False):
-            res = self.client.get(METHODS_URL)
-        self.assertFalse(res.data['methods']['esewa']['available'])
-        self.assertEqual(res.data['methods']['esewa']['mode'], '')
-        self.assertFalse(res.data['esewa_qr']['available'])
-
-    def test_qr_initiate_issues_instructions_without_redirect_or_paid_status(self):
-        with self.qr_env():
-            order = self.place('esewa')
-            with mock.patch(HTTP_TARGET) as http:
-                res = self.initiate(order)
-        self.assertEqual(res.status_code, 200, res.data)
-        http.assert_not_called()
-        self.assertEqual(res.data['provider'], 'esewa')
-        self.assertEqual(res.data['method'], 'esewa')
-        self.assertEqual(res.data['status'], 'pending')
-        self.assertIsNone(res.data['redirect_url'])
-        self.assertIsNone(res.data['fields'])
-        self.assertIsNone(res.data['http_method'])
-        self.assertEqual(res.data['reference'], f'QR-{order.order_number}')
-        instructions = res.data['instructions']
-        self.assertEqual(instructions['mode'], 'qr')
-        self.assertEqual(instructions['image_url'], '/assets/img/payments/esewa-qr.jpeg')
-        self.assertEqual(instructions['account_name'], 'Sameer Ahmad')
-        self.assertEqual(instructions['phone'], '9805927375')
-        self.assertEqual(instructions['amount'], str(order.total))
-        self.assertEqual(instructions['order_number'], order.order_number)
-        self.assertIn(order.order_number, instructions['message'])
-
-        payment = self.payment_of(order)
-        self.assertEqual(payment.status, Payment.Status.PENDING)
-        attempt = payment.attempts.get()
-        self.assertEqual(attempt.provider, 'esewa')
-        self.assertEqual(attempt.status, 'instructions_issued')
-        self.assertEqual(attempt.reference, f'QR-{order.order_number}')
-        self.assertTrue(attempt.response_payload['instructions_issued'])
-        self.assertIsNone(payments_service.latest_provider_attempt(payment))
-        order.refresh_from_db()
-        self.assertEqual(order.status, Order.Status.PENDING)
-        self.assertEqual(order.payment_status, Order.PaymentStatus.PENDING)
-        self.product.refresh_from_db()
-        self.assertEqual(self.product.stock_quantity, 10)
-        self.assertEqual(self.reserve_of(order).status, StockReservation.Status.ACTIVE)
-
-        crm = self.client.get(f'{PAYMENTS_CRM}{payment.id}/', **self.staff_headers[Role.ACCOUNTANT])
-        self.assertTrue(crm.data['manual_verifiable'])
-
-        # A browser/customer verification call can never mark a QR payment paid.
-        with self.qr_env():
-            verify = self.client.post(VERIFY_URL, {'order_id': order.id}, format='json', **self.customer_headers)
-        self.assertEqual(verify.status_code, 400, verify.data)
-        self.assertEqual(verify.data['error']['code'], 'PAYMENT_NOT_VERIFIABLE')
-        self.assertEqual(self.payment_of(order).status, Payment.Status.PENDING)
-
-    def test_qr_manual_verification_permissions_finalization_and_idempotency(self):
-        with self.qr_env():
-            order = self.place('esewa')
-            res = self.initiate(order)
-            self.assertEqual(res.status_code, 200, res.data)
-            payment = self.payment_of(order)
-
-            res = self.client.post(f'{PAYMENTS_CRM}{payment.id}/verify/', {}, format='json', **self.customer_headers)
-            self.assertEqual(res.status_code, 403)
-            for role in (Role.SUPPORT, Role.STORE_MANAGER, Role.PRODUCT_MANAGER, Role.INVENTORY_MANAGER, Role.SALES_MANAGER):
-                res = self.client.post(
-                    f'{PAYMENTS_CRM}{payment.id}/verify/', {}, format='json', **self.staff_headers[role],
-                )
-                self.assertEqual(res.status_code, 403, f'{role}: {res.data}')
-            res = self.client.post(f'{PAYMENTS_CRM}{payment.id}/verify/', {}, format='json')
-            self.assertEqual(res.status_code, 401)
-
-            headers = self.staff_headers[Role.ACCOUNTANT]
-            res = self.client.post(
-                f'{PAYMENTS_CRM}{payment.id}/verify/',
-                {'provider_reference': 'ESEWA-QR-REF-1', 'note': 'Scanned QR at counter'},
-                format='json', **headers,
-            )
-            self.assertEqual(res.status_code, 200, res.data)
-            self.assertEqual(res.data['payment']['status'], 'success')
-            self.assertEqual(res.data['payment']['provider_reference'], 'ESEWA-QR-REF-1')
-            self.assertTrue(res.data['verification']['verified'])
-            self.assertEqual(res.data['verification']['provider'], 'esewa')
-            payment.refresh_from_db()
-            order.refresh_from_db()
-            self.assertEqual(payment.status, Payment.Status.SUCCESS)
-            self.assertEqual(payment.provider_reference, 'ESEWA-QR-REF-1')
-            self.assertIsNotNone(payment.paid_at)
-            self.assertEqual(order.status, Order.Status.CONFIRMED)
-            self.assertEqual(order.payment_status, Order.PaymentStatus.PAID)
-            self.product.refresh_from_db()
-            self.assertEqual(self.product.stock_quantity, 9)
-            self.assertEqual(self.reserve_of(order).status, StockReservation.Status.COMMITTED)
-            self.assertEqual(payment.attempts.get(reference=f'QR-{order.order_number}').status, 'success')
-            self.assertEqual(payment.attempts.filter(reference='', status='verified').count(), 1)
-            self.assertTrue(
-                self.staff[Role.ACCOUNTANT].audit_logs.filter(
-                    action='payment_verified', object_id=str(payment.id),
-                ).exists()
-            )
-
-            # Repeat verification is idempotent.
-            res = self.client.post(
-                f'{PAYMENTS_CRM}{payment.id}/verify/', {'provider_reference': 'OTHER'},
-                format='json', **headers,
-            )
-            self.assertEqual(res.status_code, 200, res.data)
-            self.assertTrue(res.data['verification']['idempotent'])
-            payment.refresh_from_db()
-            self.assertEqual(payment.provider_reference, 'ESEWA-QR-REF-1')
-            self.product.refresh_from_db()
-            self.assertEqual(self.product.stock_quantity, 9)
-            self.assertEqual(payment.attempts.filter(reference='', status='verified').count(), 1)
-
-            # Duplicate reference on another QR order is rejected.
-            order2 = self.place('esewa')
-            self.assertEqual(self.initiate(order2).status_code, 200)
-            payment2 = self.payment_of(order2)
-            res = self.client.post(
-                f'{PAYMENTS_CRM}{payment2.id}/verify/', {'provider_reference': 'ESEWA-QR-REF-1'},
-                format='json', **headers,
-            )
-            self.assertEqual(res.status_code, 400, res.data)
-            self.assertEqual(res.data['error']['code'], 'DUPLICATE_PROVIDER_REFERENCE')
-            self.assertEqual(payment2.status, Payment.Status.PENDING)
-
-            # Blank reference defaults to ESEWA-QR-<order_number>.
-            res = self.client.post(f'{PAYMENTS_CRM}{payment2.id}/verify/', {}, format='json', **headers)
-            self.assertEqual(res.status_code, 200, res.data)
-            self.assertEqual(res.data['payment']['provider_reference'], f'ESEWA-QR-{order2.order_number}')
-
-    def test_manual_verification_forbidden_for_gateway_or_unissued_qr(self):
-        headers = self.staff_headers[Role.ACCOUNTANT]
-        with self.esewa_env():
-            gateway_order = self.place('esewa')
-            self.assertEqual(self.initiate(gateway_order).status_code, 200)
-            gateway_payment = self.payment_of(gateway_order)
-            self.assertFalse(payments_service.manual_verifiable_payment(gateway_payment))
-            res = self.client.post(f'{PAYMENTS_CRM}{gateway_payment.id}/verify/', {}, format='json', **headers)
-            self.assertEqual(res.status_code, 400, res.data)
-            self.assertEqual(res.data['error']['code'], 'MANUAL_VERIFY_NOT_ALLOWED')
-            self.assertEqual(gateway_payment.status, Payment.Status.INITIATED)
-
-        with self.qr_env():
-            # No QR instructions issued yet -> cannot be self-confirmed by staff.
-            unissued_order = self.place('esewa')
-            unissued_payment = self.payment_of(unissued_order)
-            self.assertFalse(payments_service.manual_verifiable_payment(unissued_payment))
-            res = self.client.post(f'{PAYMENTS_CRM}{unissued_payment.id}/verify/', {}, format='json', **headers)
-            self.assertEqual(res.status_code, 400, res.data)
-            self.assertEqual(res.data['error']['code'], 'MANUAL_VERIFY_NOT_ALLOWED')
-            self.assertEqual(unissued_payment.status, Payment.Status.PENDING)
-
-    def test_qr_payment_initiated_before_gateway_switch_stays_manually_verifiable(self):
-        with self.qr_env():
-            order = self.place('esewa')
-            self.assertEqual(self.initiate(order).status_code, 200)
-            payment = self.payment_of(order)
-        with self.qr_env(ESEWA_PRODUCT_CODE='EPAYTEST', ESEWA_SECRET_KEY=ES_SECRET):
-            methods = self.client.get(METHODS_URL).data
-            self.assertEqual(methods['methods']['esewa']['mode'], 'gateway')
-            # Customer verification still refuses the QR payment after a config switch.
-            res = self.client.post(VERIFY_URL, {'order_id': order.id}, format='json', **self.customer_headers)
-            self.assertEqual(res.status_code, 400, res.data)
-            self.assertEqual(res.data['error']['code'], 'PAYMENT_NOT_VERIFIABLE')
-            self.assertTrue(payments_service.manual_verifiable_payment(payment))
-            res = self.client.post(
-                f'{PAYMENTS_CRM}{payment.id}/verify/', {'provider_reference': 'ESEWA-QR-SWITCH'},
-                format='json', **self.staff_headers[Role.ACCOUNTANT],
-            )
-            self.assertEqual(res.status_code, 200, res.data)
-            self.assertEqual(res.data['payment']['status'], 'success')
-            self.assertEqual(res.data['payment']['provider_reference'], 'ESEWA-QR-SWITCH')
-            # A genuine gateway-initiated eSewa payment in the same config stays forbidden.
-            gateway_order = self.place('esewa')
-            self.assertEqual(self.initiate(gateway_order).status_code, 200)
-            gateway_payment = self.payment_of(gateway_order)
-            self.assertFalse(payments_service.manual_verifiable_payment(gateway_payment))
-            res = self.client.post(
-                f'{PAYMENTS_CRM}{gateway_payment.id}/verify/', {},
-                format='json', **self.staff_headers[Role.ACCOUNTANT],
-            )
-            self.assertEqual(res.status_code, 400, res.data)
-            self.assertEqual(res.data['error']['code'], 'MANUAL_VERIFY_NOT_ALLOWED')
-            self.assertEqual(gateway_payment.status, Payment.Status.INITIATED)
-
-    def test_qr_reconcile_is_skipped_and_expiry_releases_order(self):
-        with self.qr_env():
-            order = self.place('esewa')
-            self.assertEqual(self.initiate(order).status_code, 200)
-            payment = self.payment_of(order)
-            with mock.patch(HTTP_TARGET) as http:
-                result = payments_service.reconcile_payment(payment)
-                bulk = payments_service.reconcile_payments()
-            http.assert_not_called()
-            self.assertEqual(result['outcome'], 'skipped')
-            self.assertEqual(bulk['errors'], 0)
-            self.assertGreaterEqual(bulk['skipped'], 1)
-            self.assertEqual(self.payment_of(order).status, Payment.Status.PENDING)
-
-            StockReservation.objects.filter(order=order).update(expires_at=timezone.now() - timedelta(minutes=5))
-            out = StringIO()
-            call_command('expire_payments', stdout=out)
-            self.assertIn('expired 1', out.getvalue())
-            order.refresh_from_db()
-            payment.refresh_from_db()
-            self.assertEqual(order.status, Order.Status.CANCELLED)
-            self.assertEqual(payment.status, Payment.Status.CANCELLED)
-            self.assertEqual(payment.attempts.get(reference=f'QR-{order.order_number}').status, 'cancelled')
-            self.assertEqual(self.reserve_of(order).status, StockReservation.Status.EXPIRED)
-            self.product.refresh_from_db()
-            self.assertEqual(self.product.stock_quantity, 10)
-            res = self.client.post(
-                f'{PAYMENTS_CRM}{payment.id}/verify/', {}, format='json',
-                **self.staff_headers[Role.ACCOUNTANT],
-            )
-            self.assertEqual(res.status_code, 400, res.data)
-            self.assertEqual(res.data['error']['code'], 'INVALID_PAYMENT_STATE')
-
-    def test_qr_disabled_without_gateway_refuses_initiation(self):
-        with self.qr_env(ESEWA_QR_ENABLED=False):
-            order = self.place('esewa')
-            res = self.initiate(order)
-        self.assertEqual(res.status_code, 400, res.data)
-        self.assertEqual(res.data['error']['code'], 'PAYMENT_PROVIDER_UNAVAILABLE')
-
-
 class TestModeProviderTests(PaymentsBaseTestCase):
     def test_test_mode_disabled_by_default_rejects_test_endpoints(self):
         self.assertFalse(payments_service.test_mode_enabled())
-        with override_settings(PAYMENTS_TEST_MODE=False, ESEWA_QR_ENABLED=False):
+        with override_settings(PAYMENTS_TEST_MODE=False):
             res = self.client.get(f'{TEST_CB}?reference=TEST-ABC')
             self.assertEqual(res.status_code, 404, res.data)
             self.assertEqual(res.data['error']['code'], 'PAYMENT_PROVIDER_UNAVAILABLE')

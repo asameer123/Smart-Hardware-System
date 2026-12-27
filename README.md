@@ -4,11 +4,10 @@ A production-shaped e-commerce + CRM platform for a hardware store: a customer s
 staff back-office (12 modules), and a Django REST API with server-authoritative pricing,
 stock, orders and provider-independent payments (Khalti, eSewa, COD, bank transfer).
 
-Phases 0–7 of the build are complete, plus post-delivery hardening (OpenAPI schema,
-CRM code-splitting, frontend unit tests, keyboard/axe accessibility, a full PostgreSQL 16
-verification run) and eSewa QR fallback payment support (store QR asset, checkout/confirmation
-display, Finance manual verification). Everything below is implemented and tested; the honest
-remaining limits are listed at the end.
+Phases 0–7 of the build are complete, plus a post-delivery hardening pass (OpenAPI schema,
+CRM code-splitting, frontend unit tests, keyboard/axe accessibility, and a full PostgreSQL 16
+verification run). Everything below is implemented and tested; the honest remaining limits are
+listed at the end.
 
 ---
 
@@ -28,15 +27,11 @@ remaining limits are listed at the end.
   movement ledger, CSV product import/export, invoices, audit logging, paginated JSON API.
 - **Payments** are provider-independent and server-verified: never marked paid from a browser
   redirect; amount, currency and order reference are checked; callbacks are idempotent;
-  test-mode provider is gated by `PAYMENTS_TEST_MODE` and refused in production. When ePay v2
-  credentials are absent, eSewa falls back to the supplied **QR payment** (`ESEWA_QR_*`):
-  checkout previews the QR, order confirmation shows the exact amount + order number, and
-  finance staff verify receipt in CRM → Finance (audited, role-restricted, idempotent).
-  Gateway credentials always take precedence; QR is never marked paid from the browser.
-- **Tests**: 295 backend tests (292 pass + 3 PostgreSQL-only concurrency tests skipped on
-  SQLite; **all 295 pass on PostgreSQL 16**), 16 Node frontend unit tests and 33 Playwright E2E
-  tests (brief matrix 1–25 + security + keyboard/accessibility + banner upload + eSewa QR
-  fallback). See [QA_REPORT.md](QA_REPORT.md).
+  test-mode provider is gated by `PAYMENTS_TEST_MODE` and refused in production.
+- **Tests**: 286 backend tests (283 pass + 3 PostgreSQL-only concurrency tests skipped on
+  SQLite; **all 286 pass on PostgreSQL 16**), 16 Node frontend unit tests and 32 Playwright E2E
+  tests (brief matrix 1–25 + security + keyboard/accessibility + banner upload). See
+  [QA_REPORT.md](QA_REPORT.md).
 
 ---
 
@@ -48,7 +43,7 @@ remaining limits are listed at the end.
 | CRM | React 19, TypeScript, Vite, Tailwind CSS v4, React Router (hash), Recharts |
 | Backend | Python 3, Django 4.2+, Django REST Framework, SimpleJWT |
 | Data | SQLite for local dev; PostgreSQL 16 verified via `DATABASE_URL` (full suite + concurrency tests) |
-| Payments | Khalti, eSewa ePay v2 (or eSewa QR manual fallback), Cash on Delivery, Bank Transfer, sandbox test provider |
+| Payments | Khalti, eSewa ePay v2, Cash on Delivery, Bank Transfer, sandbox test provider |
 | Tests | Django test runner (SQLite + PostgreSQL 16), Node built-in test runner, Playwright + axe-core |
 
 ---
@@ -63,14 +58,14 @@ SMART-HARDWARE-PRODUCT/
 │   ├── store/                     # models, views, serializers, services, tests
 │   │   ├── services/              # pricing, inventory, cart, orders, payments, …
 │   │   ├── management/commands/   # seed, expire_payments, generate_api_schema
-│   │   └── tests/                 # 295 backend tests (3 PG-only concurrency tests)
+│   │   └── tests/                 # 286 backend tests (3 PG-only concurrency tests)
 │   ├── .env.example
 │   └── manage.py
 ├── frontend/
 │   ├── storefront/                # 11 customer pages
-│   ├── assets/{css,js,img}/        # design system + API client/modules + payment QR image
+│   ├── assets/{css,js}/            # design system + API client/modules
 │   ├── tests/                     # Node built-in unit tests (16)
-│   ├── crm/                       # React + TS source, Playwright E2E (33 tests)
+│   ├── crm/                       # React + TS source, Playwright E2E (32 tests)
 │   └── admin/                     # committed CRM production build (code-split)
 ├── docs/
 │   ├── api-spec.md                # narrative API contract
@@ -157,8 +152,7 @@ commented list. Key variables:
 | `SITE_URL` / `FRONTEND_URL` | Absolute URLs used for payment callbacks and password-reset links. |
 | `ENVIRONMENT` | `development` (default) or `production`. Enables HTTPS/cookie hardening when production. |
 | `KHALTI_SECRET_KEY`, `KHALTI_ENV` | Khalti credentials + sandbox/production base URL. |
-| `ESEWA_PRODUCT_CODE`, `ESEWA_SECRET_KEY`, `ESEWA_ENV` | eSewa ePay v2 credentials (take precedence when set). |
-| `ESEWA_QR_ENABLED`, `ESEWA_QR_IMAGE_URL`, `ESEWA_QR_ACCOUNT_NAME`, `ESEWA_QR_PHONE` | Public eSewa QR manual fallback used when ePay credentials are absent. Defaults point to the supplied QR (`frontend/assets/img/payments/esewa-qr.jpeg`, Sameer Ahmad · 9805927375). Set `ESEWA_QR_ENABLED=false` to disable. |
+| `ESEWA_PRODUCT_CODE`, `ESEWA_SECRET_KEY`, `ESEWA_ENV` | eSewa ePay v2 credentials. |
 | `PAYMENTS_TEST_MODE` | Sandbox wallet for tests/demos; **refused in production**. |
 | `PAYMENTS_WEBHOOK_SECRET` | HMAC secret for test-mode webhooks (falls back to `SECRET_KEY`). |
 | `BANK_NAME`, `BANK_ACCOUNT_NAME`, `BANK_ACCOUNT_NUMBER`, `BANK_BRANCH` | Bank-transfer instructions. |
@@ -170,11 +164,11 @@ commented list. Key variables:
 ## Testing
 
 ```bash
-# Backend (295 tests: 292 pass + 3 PG-only concurrency tests skipped on SQLite, ~4 minutes)
+# Backend (286 tests: 283 pass + 3 PG-only concurrency tests skipped on SQLite, ~4 minutes)
 cd backend
 ./venv/bin/python manage.py test store
 
-# Backend against PostgreSQL (all 295 tests, including real row-lock concurrency tests)
+# Backend against PostgreSQL (all 286 tests, including real row-lock concurrency tests)
 DATABASE_URL=postgres://user@127.0.0.1:5432/smart_hardware \
   ./venv/bin/python manage.py test store
 # Targeted concurrency suite only (skipped on SQLite):
@@ -185,7 +179,7 @@ DATABASE_URL=postgres://user@127.0.0.1:5432/smart_hardware \
 cd frontend
 npm test
 
-# CRM/storefront E2E (33 Playwright tests, including the eSewa QR flow)
+# CRM/storefront E2E (32 Playwright tests)
 cd frontend/crm
 npx playwright install chromium   # first run only
 npm run test:e2e
@@ -194,8 +188,7 @@ npm run test:e2e
 The E2E config (`frontend/crm/playwright.config.ts`) starts its **own isolated backend** on
 `:8001` with a fresh seeded SQLite DB and test-mode payments, and reuses the static frontend on
 `:8080`. It never touches the dev database on `:8000`. Tests 9/10/24 use the signed test-mode
-provider; the storefront eSewa flow runs against the QR manual fallback in E2E; live
-Khalti/eSewa sandbox runs need real merchant credentials.
+provider; live Khalti/eSewa sandbox runs need real merchant credentials.
 
 Useful checks:
 
@@ -252,8 +245,7 @@ the `{ "error": { "code", "message", "fields"? } }` envelope.
 
 - **Live Khalti/eSewa sandbox E2E is BLOCKED** without merchant credentials (and eSewa sandbox
   hosts were unreachable from the build network); provider HTTP is covered by mocked tests and
-  the signed test-mode provider is E2E-tested. The eSewa QR fallback is verified end-to-end
-  with staff manual confirmation, not by a live eSewa merchant API.
+  the signed test-mode provider is E2E-tested.
 - No external penetration test, and no manual screen-reader (VoiceOver/NVDA) audit has been
   recorded. Automated keyboard, focus, ARIA and axe WCAG A/AA checks pass across the storefront
   flows and all 12 CRM modules; targeted security checks + the automated suite are recorded in
@@ -262,7 +254,7 @@ the `{ "error": { "code", "message", "fields"? } }` envelope.
   type hints), and a few responses intentionally fall back to generic `object` schemas. All
   documented endpoints are present with typed request/response bodies where practical.
 - No automated React component test runner is configured; storefront/API logic is covered by
-  16 Node unit tests and all UI flows by 33 Playwright tests. Image optimisation/CDN delivery
+  16 Node unit tests and all UI flows by 32 Playwright tests. Image optimisation/CDN delivery
   remains an optional follow-up.
 
 ---

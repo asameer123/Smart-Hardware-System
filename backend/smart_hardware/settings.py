@@ -224,15 +224,6 @@ ESEWA_SECRET_KEY = os.getenv('ESEWA_SECRET_KEY', '')
 ESEWA_ENV = os.getenv('ESEWA_ENV', 'sandbox').strip().lower()
 ESEWA_BASE_URL = os.getenv('ESEWA_BASE_URL', '').rstrip('/')
 
-# eSewa QR fallback (manual verification): used when ePay v2 gateway credentials
-# are absent, so customers can still pay by scanning the store's eSewa QR code.
-# The QR image is public (non-secret) and served by the static frontend; finance
-# staff confirm receipt in the CRM. Never marks a payment paid from the browser.
-ESEWA_QR_ENABLED = env_bool('ESEWA_QR_ENABLED', True)
-ESEWA_QR_IMAGE_URL = os.getenv('ESEWA_QR_IMAGE_URL', '/assets/img/payments/esewa-qr.jpeg').strip()
-ESEWA_QR_ACCOUNT_NAME = os.getenv('ESEWA_QR_ACCOUNT_NAME', 'Sameer Ahmad').strip()
-ESEWA_QR_PHONE = os.getenv('ESEWA_QR_PHONE', '9805927375').strip()
-
 # HMAC secret used to sign test-mode webhooks (falls back to SECRET_KEY).
 PAYMENTS_WEBHOOK_SECRET = os.getenv('PAYMENTS_WEBHOOK_SECRET', '')
 

@@ -1,6 +1,6 @@
 # Smart Hardware System — Implementation Checklist
 
-**Last updated:** 2026-12-27 (post-delivery hardening + eSewa QR payment fallback completed: OpenAPI schema, CRM code-splitting, Node unit tests, keyboard + expanded axe audits, PostgreSQL 16 concurrency + full suite, supplied eSewa QR integrated in checkout/confirmation with Finance manual verification; live Khalti/eSewa gateway sandbox E2E still BLOCKED on credentials)
+**Last updated:** 2026-12-27 (post-delivery hardening completed: OpenAPI schema, CRM code-splitting, Node unit tests, keyboard + expanded axe audits, PostgreSQL 16 concurrency + full suite; live Khalti/eSewa sandbox E2E still BLOCKED on credentials)
 **Legend:** `[x]` DONE · `[~]` PARTIAL · `[ ]` TODO · `[!]` BLOCKED
 A `[x]` is only set when implementation **and** its test/verification actually executed and passed.
 Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** later.
@@ -22,7 +22,7 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 
 ### Configuration / infrastructure
 - [~] **P0** Settings split by environment: env-driven single `settings.py` with `DEBUG` defaulting to `False` when unset; separate base/dev/prod modules **not** created
-- [x] **P0** `DATABASE_URL` supports SQLite (fallback) and PostgreSQL (env-driven); parser unit-tested, fresh SQLite migrate + seed verified; **live PostgreSQL 16.15 full suite (295/295) + 3 real concurrency tests executed 2026-12-27**
+- [x] **P0** `DATABASE_URL` supports SQLite (fallback) and PostgreSQL (env-driven); parser unit-tested, fresh SQLite migrate + seed verified; **live PostgreSQL 16.15 full suite (286/286) + 3 real concurrency tests executed 2026-12-27**
 - [~] **P0** Logging: console LOGGING config for root / `django.request` / `store`; no bodies or tokens logged; JSON structured logging not implemented
 - [x] **P0** Error envelope `{error:{code,message,fields?}}` for DRF + service errors; executed tests cover 400/401/404/405/429
 - [x] **P0** Throttling via `ScopedRateThrottle` (`auth`, `public`, `payment` scopes); login 429 test executed
@@ -60,7 +60,7 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 - [x] **P0** `StorefrontSettings` (singleton: identity, colours, tax, free-shipping threshold, payment/notification/CMS JSON blocks)
 - [x] **P1** `ProductReview`, `WishlistItem`
 - [x] **P1** `NotificationTemplate`, `AuditLog`
-- [x] **P1** Migrations `0004_...` (Phase 1), `0005_orderitem_unit_cost_expense` (Phase 2), `0006_payment_provider_choices` (Phase 3, applied to dev DB), `0007_alter_user_phone` (2026-12-27 phone-rule alignment); `makemigrations --check` clean; fresh empty-DB `migrate` + `seed` verified; full migrate + 295-test suite verified on PostgreSQL 16.15
+- [x] **P1** Migrations `0004_...` (Phase 1), `0005_orderitem_unit_cost_expense` (Phase 2), `0006_payment_provider_choices` (Phase 3, applied to dev DB), `0007_alter_user_phone` (2026-12-27 phone-rule alignment); `makemigrations --check` clean; fresh empty-DB `migrate` + `seed` verified; full migrate + 286-test suite verified on PostgreSQL 16.15
 
 ### Service layer
 - [x] **P0** `services/pricing.py` — subtotal/discount/coupon/tax/total (Decimal, server-authoritative)
@@ -128,18 +128,17 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 - [x] **P0** `PaymentProvider` interface (`initiate` / `verify` / `refund`) + `store/services/payments.py` orchestration layer + registry/resolution
 - [x] **P0** Khalti provider (initiate against sandbox/production base URL + server-side lookup verification; env-configured) — **HTTP calls tested with mocked HTTP**
 - [x] **P0** eSewa ePay v2 provider (signed form initiation + signature verification + server-side status API verification) — **HTTP calls tested with mocked HTTP**
-- [x] **P0** eSewa QR fallback provider (2026-12-27): supplied QR asset `frontend/assets/img/payments/esewa-qr.jpeg` (Sameer Ahmad · 9805927375) used when ePay credentials are absent; gateway takes precedence; QR initiate returns non-secret `instructions` (amount, order number, account, image) and keeps payment `pending` with no redirect; customer `/payments/verify/` refuses (`PAYMENT_NOT_VERIFIABLE`); Finance manual verification (finance write roles only, idempotent, duplicate-reference guard, audited) confirms order/stock once; gateway eSewa and unissued QR attempts refused (`MANUAL_VERIFY_NOT_ALLOWED`); reconcile skips QR; expiry cancels + releases stock; storefront QR preview/confirmation + CRM modal/Settings flags; **7 backend tests + 1 Playwright E2E**
 - [x] **P0** COD provider (initiation refused with `PAYMENT_NOT_REQUIRED`; collection continues via existing delivery capture) + exposed in `/payments/methods/`
-- [x] **P0** Bank transfer provider (offline instructions from env; stays pending; finance-write-only manual verification endpoint; refused for online methods) + eSewa QR manual verification shares this guarded flow (only when QR mode is active and instructions were issued)
+- [x] **P0** Bank transfer provider (offline instructions from env; stays pending; finance-write-only manual verification endpoint; refused for online methods)
 - [x] **P0** Order flow: pending payment → stock reservation (already at order create) → `/payments/initiate/` → provider redirect → callback/webhook or authenticated `/payments/verify/` → server-side verification of amount, currency, order ref, provider ref → idempotent finalize (`pending → confirmed`, payment `success`, `payment_status=paid`, stock committed once)
 - [x] **P0** Idempotency: duplicate callbacks/webhooks return existing state without double stock commit/history; `Payment.provider_reference` unique (DB + service check → `DUPLICATE_PROVIDER_REFERENCE`); `PaymentAttempt` canonical-initiation vs verification-log invariant
 - [x] **P0** Failed/cancelled/expired payment cancels pending order, releases/restores reservation and coupon usage, sets `payment_status=failed|cancelled`; management command `expire_payments [--dry-run]` (idempotent)
 - [x] **P0** Refunds: existing `Refund` records + manual `/complete/` (refactored to shared service) + provider-supported `/execute/` (Khalti/test-mode; failure persists `failed` and frees balance) + CRM reconciliation endpoints `/crm/payments/reconcile/` (collection + detail, per-payment error capture)
 - [x] **P0** Test-mode provider gated by `PAYMENTS_TEST_MODE` (default `false`; refused when `ENVIRONMENT=production`); simulated provider state only changes via HMAC-signed webhook so a browser redirect alone can never mark paid
 - [x] **P0** Public webhook/callbacks CSRF-exempt (`csrf_exempt`, no session auth), `payment` throttle scope, HMAC signature verification (test webhook + eSewa callback signature) and/or server-side provider lookup
-- [x] **P1** Payment tests executed: 51 new Phase 3 tests (+7 eSewa QR tests added 2026-12-27; `test_payments_phase3.py` now 60 tests) in `store/tests/test_payments_phase3.py` — success, failure, cancel, duplicate callback/webhook, wrong amount, wrong order reference, wrong currency/order checks, expiry command (+dry-run/idempotent), initiation rollback/HTTP error, no-mark-paid-on-redirect, no-mark-paid-from-forged-query, signature tampering, manual bank verification permissions, refund execute success/failure/unsupported, Khalti refund mocked success/failure, reconcile updates/errors/skips/permissions, CSRF exemption, payload sanitizer; full suite **260/260 passing**
+- [x] **P1** Payment tests executed: 51 new tests in `store/tests/test_payments_phase3.py` — success, failure, cancel, duplicate callback/webhook, wrong amount, wrong order reference, wrong currency/order checks, expiry command (+dry-run/idempotent), initiation rollback/HTTP error, no-mark-paid-on-redirect, no-mark-paid-from-forged-query, signature tampering, manual bank verification permissions, refund execute success/failure/unsupported, Khalti refund mocked success/failure, reconcile updates/errors/skips/permissions, CSRF exemption, payload sanitizer; full suite **260/260 passing**
 - [x] **P0** Migration `0006_payment_provider_choices` (`Order.PaymentMethod` + `khalti`/`esewa`, `Payment.Method` + `test`, `Notification.Type` + `payment`); applied to dev DB
-- [x] **P0** Settings/env docs: `KHALTI_*`, `ESEWA_*`, `ESEWA_QR_*` (added 2026-12-27), `PAYMENTS_TEST_MODE`, `PAYMENTS_WEBHOOK_SECRET`, `BANK_*`, `ENVIRONMENT`, `SITE_URL`, `FRONTEND_URL` added to `settings.py` and `.env.example`; CRM settings exposes only boolean configured flags (`esewa_configured` gateway + `esewa_qr_configured` fallback)
+- [x] **P0** Settings/env docs: `KHALTI_*`, `ESEWA_*`, `PAYMENTS_TEST_MODE`, `PAYMENTS_WEBHOOK_SECRET`, `BANK_*`, `ENVIRONMENT`, `SITE_URL`, `FRONTEND_URL` added to `settings.py` and `.env.example`; CRM settings exposes only boolean configured flags
 - [x] **P0** Live read/route probes against dev server: 10/10 (`/payments/methods/`, auth/unknown callbacks, CRM payments/refunds/settings/reconcile, no secret leakage) + `expire_payments --dry-run`
 - [!] Live sandbox E2E with real merchant keys (Khalti/eSewa redirect + callback + refund against real sandbox) — **BLOCKED** until credentials provided; provider HTTP shapes are covered by mocked-HTTP tests only
 
@@ -163,7 +162,7 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 - [ ] **P1** Guest-cart merge on login (if desired) — not implemented; cart is server-backed for authenticated users only (login-gated buying per requirements)
 - [x] **P0** Remove duplicate validators (`utils.js` vs `auth-guard.js` requireAuth), unify — `auth-guard.js` is the sole gate with safe same-site `next`
 - [x] **P0** Fix `buyNow()` null-return path; no success toast when redirected to login — detail add/buy-now use the auth guard and only toast after a successful server cart mutation
-- [x] **P0** Storefront tests (component/API client/form validation/cart/product card config) — backend: `store/tests/test_storefront_phase4.py` 16 tests PASS; committed Playwright E2E suite (33 tests, includes matrix 1–25 + eSewa QR fallback) PASS; Node unit tests `frontend/tests/*.test.mjs` 16/16 PASS (validators incl. 7–15 digit phone, escaping, API client single-flight refresh)
+- [x] **P0** Storefront tests (component/API client/form validation/cart/product card config) — backend: `store/tests/test_storefront_phase4.py` 16 tests PASS; committed Playwright E2E suite (32 tests, includes matrix 1–25) PASS; Node unit tests `frontend/tests/*.test.mjs` 16/16 PASS (validators incl. 7–15 digit phone, escaping, API client single-flight refresh)
 
 ---
 
@@ -181,25 +180,25 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 - [x] **P0** G. Order Management (timeline, status, invoice, notes, cancel/return/refund) — status pipeline transitions with notes, internal notes, invoice download, cancel; Returns tab (approve/reject/receive-restock/refund)
 - [x] **P1** H. Customer CRM — segments, lifetime spend, detail with profile edit (segment/discount/contractor/notes), saved addresses, order history deep links, notes + activity logging, CSV export
 - [x] **P1** I. Marketing (coupons, promotions, banners) — coupon/promotion CRUD with scheduling; banner text/link/placement/scheduling plus **artwork upload from CRM Marketing → Banners** (multipart `PATCH /crm/banners/{id}/`, JPG/PNG/WEBP ≤5 MB, validated client + server; E2E "marketing banner artwork upload" PASS)
-- [x] **P0** J. Finance & Payments — summary KPIs, payments list with attempt-log detail, bank **and eSewa QR** manual verification (server-driven by `manual_verifiable`), per-payment + bulk reconciliation, refunds (create/execute/complete/fail), expenses CRUD
+- [x] **P0** J. Finance & Payments — summary KPIs, payments list with attempt-log detail, bank manual verification, per-payment + bulk reconciliation, refunds (create/execute/complete/fail), expenses CRUD
 - [x] **P0** K. Website CMS — business/brand, structured hero, navigation editor, homepage section order/visibility, footer columns, category order, extra-pages JSON; saves apply on the storefront immediately
 - [x] **P0** L. System Settings + audit history — payment-method toggles with credential status (booleans only), tax/currency/free-delivery threshold, shipping zones, notification templates, staff accounts (create/deactivate), audit log viewer
 - [x] **P0** Reusable UI states: loading skeletons, empty states, toasts, error/success states — shared `ui.tsx` primitives (`ResourcePage`, `Modal`, `Badge`, `Pagination`, `ToastHost`, skeleton/empty/error states) used across modules
-- [~] **P0** Component tests + responsive checks 320–1440 — responsive matrix automated in E2E #25 (320/375/768/1024/1440, no horizontal overflow) PASS; storefront/API logic covered by 16 Node unit tests + 33 Playwright tests; no React component test runner (Vitest/Jest) is configured
-- [x] **P0** Playwright CRM tests (admin login, product CRUD, image upload, card designer publish → storefront reflects) — committed `frontend/crm/e2e/{storefront,crm,payments,responsive,accessibility,esewa-qr}.spec.ts`; **33/33 PASS** (2026-12-27) including banner artwork upload, eSewa QR manual verification and keyboard/accessibility tests
+- [~] **P0** Component tests + responsive checks 320–1440 — responsive matrix automated in E2E #25 (320/375/768/1024/1440, no horizontal overflow) PASS; storefront/API logic covered by 16 Node unit tests + 32 Playwright tests; no React component test runner (Vitest/Jest) is configured
+- [x] **P0** Playwright CRM tests (admin login, product CRUD, image upload, card designer publish → storefront reflects) — committed `frontend/crm/e2e/{storefront,crm,payments,responsive,accessibility}.spec.ts`; **32/32 PASS** (2026-12-27) including banner artwork upload and keyboard/accessibility tests
 
 ---
 
 ## Phase 6 — QA, security, performance
 
-- [x] **P0** Playwright E2E suite — tests 1–25 from brief (see `QA_REPORT.md` matrix) — `frontend/crm/e2e/*.spec.ts`; `npm run test:e2e` → **33/33 passed** (2026-12-27; matrix 1–25 + security + responsive + keyboard + expanded axe + banner upload + eSewa QR fallback; originally 27 at Phase 6). Tests 9/10/24 use the signed test-mode provider; live Khalti/eSewa sandbox remains BLOCKED on credentials.
+- [x] **P0** Playwright E2E suite — tests 1–25 from brief (see `QA_REPORT.md` matrix) — `frontend/crm/e2e/*.spec.ts`; `npm run test:e2e` → **32/32 passed** (2026-12-27; matrix 1–25 + security + responsive + keyboard + expanded axe + banner upload; originally 27 at Phase 6). Tests 9/10/24 use the signed test-mode provider; live Khalti/eSewa sandbox remains BLOCKED on credentials.
 - [x] **P0** Dedicated test DB + payment test-mode provider; no live keys/accounts — Playwright `webServer` boots an isolated backend on :8001 with a fresh seeded SQLite DB and `PAYMENTS_TEST_MODE=True`; the dev server/data on :8000 is untouched.
-- [x] **P0** Security review: IDOR, XSS, CSRF, SQLi, upload validation, rate limits, headers, CORS, secrets scan — executed targeted checks: public API no `cost_price`/supplier, customer CRM 403, duplicate signed webhook idempotent + stock once, stored-XSS name escaped (no execution), no real provider secrets tracked; `check --deploy` has only the 2 intentionally opt-in HSTS warnings. IDOR/CSRF/upload/throttle are covered by the 295-test backend suite. No external pentest.
+- [x] **P0** Security review: IDOR, XSS, CSRF, SQLi, upload validation, rate limits, headers, CORS, secrets scan — executed targeted checks: public API no `cost_price`/supplier, customer CRM 403, duplicate signed webhook idempotent + stock once, stored-XSS name escaped (no execution), no real provider secrets tracked; `check --deploy` has only the 2 intentionally opt-in HSTS warnings. IDOR/CSRF/upload/throttle are covered by the 286-test backend suite. No external pentest.
 - [~] **P0** Performance: `select_related`/`prefetch_related`, indexes, pagination everywhere, image lazy-load/optimization — audited/timed: key endpoints 4–17 ms locally, 51 select_related/prefetch usages, DRF pagination on list endpoints, list images lazy-loaded. CRM bundle code-split 2026-12-27: initial entry ~91 kB gzip (was ~915 kB / 250 kB gzip single chunk), Dashboard + Recharts lazy (~127 kB gzip); image optimisation/CDN remains an optional Phase 8 follow-up
 - [x] **P0** Responsive matrix screenshots/checks at 320/375/768/1024/1280/1440+ — Playwright #25 at 320/375/768/1024/1440 (1440 covers 1280+), no horizontal overflow; fixed hero-grid min-content, header search, CRM icon font and a long-alert wrap bug. Automated screenshots on failure only.
 - [~] **P0** Accessibility: keyboard nav, focus indicators, contrast, semantic HTML — automated pass 2026-12-27: skip links on storefront + CRM (`<main id="main-content" tabindex="-1">`), Escape closes storefront mobile menu / product filter drawer / CRM mobile drawer with focus restored to trigger, visible `:focus-visible` rings, axe WCAG 2 A/AA zero serious/critical across every storefront flow + all 12 CRM modules; contrast/ARIA bugs fixed (star rating role, order filter chips, orange-on-light text). Manual screen-reader (VoiceOver/NVDA) pass was not executed
 - [x] **P0** Production build succeeds (CRM build + Django collectstatic/check --deploy) — CRM `npm run build` clean → `frontend/admin/`; Django check clean; 161 static files collected; `check --deploy` passes except the 2 documented HSTS opt-ins.
-- [x] **P0** Full test run recorded in `QA_REPORT.md` with honest PASS/FAIL/BLOCKED — SQLite backend **292 pass + 3 skipped**; PostgreSQL 16.15 backend **295/295 pass**; E2E **33/33 pass**; Node unit tests **16/16 pass**; OpenAPI tests **5/5 pass** (2026-12-27). Phase 6 table + post-delivery section + matrix statuses updated.
+- [x] **P0** Full test run recorded in `QA_REPORT.md` with honest PASS/FAIL/BLOCKED — SQLite backend **283 pass + 3 skipped**; PostgreSQL 16.15 backend **286/286 pass**; E2E **32/32 pass**; Node unit tests **16/16 pass**; OpenAPI tests **5/5 pass** (2026-12-27). Phase 6 table + post-delivery section + matrix statuses updated.
 
 ---
 
@@ -220,8 +219,7 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 - [x] **P0** Frontend unit tests: `frontend/package.json` + `frontend/tests/{utils,api}.test.mjs`, Node built-in test runner, **16/16 PASS** (escaping, safe URLs, product helpers, email/phone/password validators, error envelope, session, single-flight 401 refresh).
 - [x] **P0** Keyboard accessibility: storefront + CRM skip links (visually hidden until focused, focusable `<main id="main-content">`), `:focus-visible` ring, Escape closes storefront mobile menu, products filter drawer and CRM mobile drawer with focus return; E2E keyboard tests PASS.
 - [x] **P0** Expanded axe WCAG A/AA audit: zero serious/critical across all storefront flows + all 12 CRM modules; fixed star-rating `role="img"`, my-orders `role="group"`/`aria-pressed`, orange-on-light contrast in product detail, order confirmation and cart/checkout.
-- [x] **P0** PostgreSQL 16.15 validation: 3 real concurrency tests (last-unit order oversell, direct reservations, concurrent duplicate signed webhooks) PASS; full suite **295/295 PASS** (250.0s; 286/286 before the eSewa QR tests). Found + fixed production-only `FOR UPDATE` on nullable outer join in `expire_order_payment` (locks payment then order, deadlock-safe).
-- [x] **P0** eSewa QR payment fallback integrated (2026-12-27): supplied QR asset committed; env-driven QR config; ePay gateway precedence; QR initiation instructions; storefront checkout preview + confirmation QR card with exact amount/order number/status refresh + paid-state payment reference; CRM Finance "Verify eSewa QR" modal + `manual_verifiable` flag; Settings credential status; **60 tests in `test_payments_phase3.py`**; **Playwright 33/33** including `e2e/esewa-qr.spec.ts`; `docs/openapi.yaml` regenerated + validated (143 paths / 248 ops / 192 schemas).
+- [x] **P0** PostgreSQL 16.15 validation: 3 real concurrency tests (last-unit order oversell, direct reservations, concurrent duplicate signed webhooks) PASS; full suite **286/286 PASS** (247.2s). Found + fixed production-only `FOR UPDATE` on nullable outer join in `expire_order_payment` (locks payment then order, deadlock-safe).
 - [x] **P0** Phone validation aligned: backend + storefront accept **7–15 digits with optional `+`** (separators stripped), migration `0007_alter_user_phone`, tests updated (intentional relaxation from Nepali-only; customer email remains Google-only, staff unrestricted).
 - [x] **P0** CRM Marketing banner artwork upload UI (multipart PATCH, JPG/PNG/WEBP ≤5 MB) with E2E test; responsive CSS polish (cart/checkout/confirmation/product detail/auth/products/profile); CRM KPI cards; products filter drawer Escape close; rebuilt `frontend/admin/`.
 - [x] **P0** Docs updated: README, QA_REPORT (post-delivery section + §8/§9), IMPLEMENTATION_CHECKLIST, DEVELOPMENT_PLAN, docs/api-spec.md, docs/operations-runbook.md.
@@ -235,17 +233,16 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 | Item | Status |
 |---|---|
 | Phases 0–7 | DONE |
-| Storefront wired to real API | DONE — 33 Playwright tests pass |
+| Storefront wired to real API | DONE — 32 Playwright tests pass |
 | React CRM frontend (12 modules, code-split) | DONE — initial entry ~91 kB gzip |
-| Backend APIs + payments + CRM | DONE — PostgreSQL 16.15 **295/295 PASS**; SQLite **292 pass + 3 skipped** (PG-only concurrency tests) |
+| Backend APIs + payments + CRM | DONE — PostgreSQL 16.15 **286/286 PASS**; SQLite **283 pass + 3 skipped** (PG-only concurrency tests) |
 | OpenAPI schema | DONE — `docs/openapi.yaml` 143 paths / 248 ops / 192 schemas + staff-only `/api/schema/` |
 | Frontend unit tests | **16/16 PASS** (Node built-in runner) |
-| Playwright E2E (matrix 1–25 + security + a11y + banner upload + eSewa QR) | **33/33 PASS** |
-| eSewa QR payment fallback | **DONE** — checkout preview + confirmation QR card + Finance manual verification (audited, role-restricted, idempotent); gateway precedence preserved |
+| Playwright E2E (matrix 1–25 + security + a11y + banner upload) | **32/32 PASS** |
 | Responsive matrix 320–1440 | PASS |
 | Keyboard + axe WCAG A/AA | PASS automated (manual screen-reader not run) |
-| PostgreSQL concurrency tests | **3/3 PASS** + full suite 295/295 |
+| PostgreSQL concurrency tests | **3/3 PASS** + full suite 286/286 |
 | Phone validation | 7–15 digits, optional `+` (migration `0007`); email Google-only for customers |
-| Payment sandbox E2E (real Khalti/eSewa keys) | **BLOCKED** (no credentials; test-mode E2E + eSewa QR fallback E2E PASS) |
+| Payment sandbox E2E (real Khalti/eSewa keys) | **BLOCKED** (no credentials; test-mode E2E PASS) |
 | External pentest / manual screen reader | NOT RUN |
 | React component test runner / image CDN | Optional — not set up |

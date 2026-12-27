@@ -91,20 +91,6 @@ def khalti_config():
     return {'secret': secret, 'env': env, 'base': base, 'configured': bool(secret)}
 
 
-def esewa_qr_details():
-    """Public eSewa QR fallback details (no secrets)."""
-    enabled = bool(getattr(settings, 'ESEWA_QR_ENABLED', True))
-    image_url = str(getattr(settings, 'ESEWA_QR_IMAGE_URL', '') or '').strip()
-    return {
-        'mode': 'qr',
-        'enabled': enabled,
-        'image_url': image_url,
-        'account_name': str(getattr(settings, 'ESEWA_QR_ACCOUNT_NAME', '') or '').strip(),
-        'phone': str(getattr(settings, 'ESEWA_QR_PHONE', '') or '').strip(),
-        'available': enabled and bool(image_url),
-    }
-
-
 def esewa_config():
     product_code = str(getattr(settings, 'ESEWA_PRODUCT_CODE', '') or '').strip()
     secret = str(getattr(settings, 'ESEWA_SECRET_KEY', '') or '').strip()
@@ -112,8 +98,6 @@ def esewa_config():
     base = str(getattr(settings, 'ESEWA_BASE_URL', '') or '').strip().rstrip('/')
     if not base:
         base = 'https://epay.esewa.com.np' if env == 'production' else 'https://rc-epay.esewa.com.np'
-    qr = esewa_qr_details()
-    gateway_configured = bool(product_code and secret)
     return {
         'product_code': product_code,
         'secret': secret,
@@ -121,26 +105,7 @@ def esewa_config():
         'base': base,
         'form_url': f'{base}/api/epay/main/v2/form',
         'status_url': f'{base}/api/epay/transaction/status/',
-        # 'configured' means the signed ePay gateway is configured; QR is separate.
-        'gateway_configured': gateway_configured,
-        'configured': gateway_configured,
-        'qr': qr,
-    }
-
-
-def esewa_qr_instructions(payment, qr=None):
-    """Non-secret QR payment instructions for one specific order/payment."""
-    qr = qr or esewa_qr_details()
-    return {
-        **qr,
-        'amount': f'{Decimal(payment.amount):.2f}',
-        'order_number': payment.order.order_number,
-        'currency': payment.currency or 'NPR',
-        'message': (
-            'Scan the eSewa QR code in the eSewa app, send the exact order total, '
-            f'and include order number {payment.order.order_number} in the payment note. '
-            'The store verifies the transfer manually and updates the order status.'
-        ),
+        'configured': bool(product_code and secret),
     }
 
 
@@ -439,27 +404,13 @@ class EsewaProvider(PaymentProvider):
     supports_refund = False
 
     def is_configured(self):
-        cfg = esewa_config()
-        return cfg['gateway_configured'] or cfg['qr']['available']
+        return esewa_config()['configured']
 
     def initiate(self, payment, context):
         cfg = esewa_config()
-        order = payment.order
-        if not cfg['gateway_configured'] and cfg['qr']['available']:
-            # Manual eSewa QR mode: no gateway redirect, no browser-trusted
-            # confirmation. The payment stays pending until finance verifies it.
-            instructions = esewa_qr_instructions(payment, cfg['qr'])
-            return {
-                'reference': f'QR-{order.order_number}',
-                'redirect_url': None,
-                'fields': None,
-                'http_method': None,
-                'instructions': instructions,
-                'request_payload': {'order_number': order.order_number, 'mode': 'qr'},
-                'response_payload': {'instructions_issued': True, 'mode': 'qr'},
-            }
-        if not cfg['gateway_configured']:
+        if not cfg['configured']:
             raise ServiceError('PAYMENT_PROVIDER_UNAVAILABLE', 'eSewa is not configured.', status_code=400)
+        order = payment.order
         total = f'{Decimal(payment.amount):.2f}'
         transaction_uuid = f'{order.order_number}-{uuid.uuid4().hex[:10].upper()}'
         signed_field_names = 'total_amount,transaction_uuid,product_code'
@@ -737,22 +688,9 @@ def is_method_enabled(method):
 def payment_methods_info():
     khalti = KhaltiProvider()
     esewa = EsewaProvider()
-    esewa_cfg = esewa_config()
-    qr = esewa_cfg['qr']
-    gateway_mode = esewa_cfg['gateway_configured']
-    qr_mode = not gateway_mode and qr['available']
     test_on = test_mode_enabled()
     details = bank_details()
     bank_configured = bool(details.get('account_number'))
-    esewa_method = {
-        'label': 'eSewa',
-        'enabled': is_method_enabled('esewa'),
-        'available': esewa.is_configured(),
-        'provider': 'esewa',
-        'mode': 'gateway' if gateway_mode else ('qr' if qr_mode else ''),
-    }
-    if qr_mode:
-        esewa_method['instructions'] = qr
     return {
         'test_mode': test_on,
         'methods': {
@@ -768,7 +706,12 @@ def payment_methods_info():
                 'available': khalti.is_configured(),
                 'provider': 'khalti',
             },
-            'esewa': esewa_method,
+            'esewa': {
+                'label': 'eSewa',
+                'enabled': is_method_enabled('esewa'),
+                'available': esewa.is_configured(),
+                'provider': 'esewa',
+            },
             'test': {
                 'label': 'Test Wallet (sandbox)',
                 'enabled': test_on,
@@ -784,7 +727,6 @@ def payment_methods_info():
             },
         },
         'bank_details': details if bank_configured else {},
-        'esewa_qr': qr,
     }
 
 
@@ -875,15 +817,14 @@ def initiate_payment(payment, callbacks, website_url=''):
     new_method = PROVIDER_TO_METHOD.get(provider.code)
     if new_method and payment.method != new_method:
         payment.method = new_method
-    instructions_only = result.get('instructions') is not None
-    if provider.code not in ('bank', 'cod') and not instructions_only:
+    if provider.code not in ('bank', 'cod'):
         payment.status = Payment.Status.INITIATED
     payment.save(update_fields=['method', 'status', 'updated_at'])
 
     attempt = PaymentAttempt.objects.create(
         payment=payment,
         provider=provider.code,
-        status='instructions_issued' if instructions_only else 'initiated',
+        status='instructions_issued' if provider.code == 'bank' else 'initiated',
         reference=result.get('reference') or '',
         amount=payment.amount,
         request_payload=_safe_payload(result.get('request_payload') or {}),
@@ -930,14 +871,7 @@ def canonical_attempt(provider=None, reference=''):
 
 
 def latest_provider_attempt(payment):
-    # Offline instructions (bank transfer / eSewa QR) are verified by finance
-    # staff, never by a customer-triggered provider lookup.
-    return (
-        payment.attempts.filter(reference__gt='')
-        .exclude(provider__in=['cod', 'bank'])
-        .exclude(status='instructions_issued')
-        .order_by('-id').first()
-    )
+    return payment.attempts.filter(reference__gt='').exclude(provider__in=['cod', 'bank']).order_by('-id').first()
 
 
 # ---------------------------------------------------------------------------
@@ -1176,14 +1110,6 @@ def verify_order_payment(order, payload=None):
             payment, order, (attempt.provider if attempt else payment.method), 'failed',
             message='Payment failed or was cancelled.', idempotent=True,
         )
-    if payment.method == Payment.Method.ESEWA and payment.attempts.filter(
-        provider='esewa', status='instructions_issued',
-    ).exists():
-        raise ServiceError(
-            'PAYMENT_NOT_VERIFIABLE',
-            'This payment method cannot be verified online.',
-            status_code=400,
-        )
     attempt = latest_provider_attempt(payment)
     if attempt is None:
         raise ServiceError('PAYMENT_NOT_INITIATED', 'Start the payment before verifying it.', status_code=400)
@@ -1191,67 +1117,31 @@ def verify_order_payment(order, payload=None):
 
 
 # ---------------------------------------------------------------------------
-# Manual verification (offline bank transfer & eSewa QR fallback)
+# Manual verification (bank transfer only)
 # ---------------------------------------------------------------------------
 
-def manual_verifiable_payment(payment):
-    """Whether finance staff may verify this payment manually."""
-    if payment.status not in (Payment.Status.PENDING, Payment.Status.INITIATED):
-        return False
-    if payment.method == Payment.Method.BANK:
-        return True
-    if payment.method == Payment.Method.ESEWA:
-        # Only payments that actually received QR instructions (initiated in QR
-        # mode) are manually verifiable; gateway eSewa attempts never are.
-        return payment.attempts.filter(
-            provider='esewa', status='instructions_issued', reference__gt='',
-        ).exists()
-    return False
-
-
 @transaction.atomic
-def manual_verify_offline_payment(payment, user=None, provider_reference='', note=''):
-    """Finance-confirmed offline settlement (bank transfer or eSewa QR scan).
-
-    Gateway eSewa / Khalti payments are never verifiable here — they must pass
-    server-side signature + provider status checks.
-    """
+def manual_verify_bank_payment(payment, user=None, provider_reference='', note=''):
     payment = Payment.objects.select_for_update().select_related('order__user').get(pk=payment.pk)
-    if payment.status in (Payment.Status.SUCCESS, Payment.Status.REFUNDED):
-        provider_code = 'bank' if payment.method == Payment.Method.BANK else 'esewa'
-        order = Order.objects.get(pk=payment.order_id)
-        return _result_payload(
-            payment, order, provider_code, 'success',
-            message='Payment was already verified.', idempotent=True,
-        )
-    if payment.status not in (Payment.Status.PENDING, Payment.Status.INITIATED):
-        raise ServiceError('INVALID_PAYMENT_STATE', 'This payment cannot be verified.', status_code=400)
-    if payment.method == Payment.Method.BANK:
-        provider_code = 'bank'
-        message = 'Bank transfer verified by finance staff.'
-        reference_label = 'bank'
-        reference_prefix = 'BANK'
-    elif payment.method == Payment.Method.ESEWA and payment.attempts.filter(
-        provider='esewa', status='instructions_issued', reference__gt='',
-    ).exists():
-        provider_code = 'esewa'
-        message = 'eSewa QR payment verified by finance staff.'
-        reference_label = 'eSewa QR'
-        reference_prefix = 'ESEWA-QR'
-    else:
+    if payment.method != Payment.Method.BANK:
         raise ServiceError(
             'MANUAL_VERIFY_NOT_ALLOWED',
-            'Only bank transfer and eSewa QR payments can be verified manually.',
+            'Only bank transfer payments can be verified manually.',
             status_code=400,
         )
+    if payment.status in (Payment.Status.SUCCESS, Payment.Status.REFUNDED):
+        order = Order.objects.get(pk=payment.order_id)
+        return _result_payload(payment, order, 'bank', 'success', message='Payment was already verified.', idempotent=True)
+    if payment.status not in (Payment.Status.PENDING, Payment.Status.INITIATED):
+        raise ServiceError('INVALID_PAYMENT_STATE', 'This payment cannot be verified.', status_code=400)
     order = Order.objects.select_for_update().get(pk=payment.order_id)
     if order.status != Order.Status.PENDING:
         raise ServiceError('INVALID_PAYMENT_STATE', 'This order is not awaiting payment.', status_code=400)
-    reference = str(provider_reference or '').strip() or f'{reference_prefix}-{order.order_number}'
+    reference = str(provider_reference or '').strip() or f'BANK-{order.order_number}'
     if Payment.objects.filter(provider_reference=reference).exclude(pk=payment.pk).exists():
         raise ServiceError(
             'DUPLICATE_PROVIDER_REFERENCE',
-            f'This {reference_label} reference is already used by another payment.',
+            'This bank reference is already used by another payment.',
             status_code=400,
         )
     result = VerificationResult(
@@ -1260,17 +1150,17 @@ def manual_verify_offline_payment(payment, user=None, provider_reference='', not
         currency=payment.currency or 'NPR',
         provider_reference=reference,
         order_reference=order.order_number,
-        message=message,
+        message='Bank transfer verified by finance staff.',
         raw={
             'verified_by': getattr(user, 'pk', None),
             'note': note[:200] if note else '',
             'manual': True,
-            'mode': 'bank' if provider_code == 'bank' else 'qr',
         },
     )
-    attempt = payment.attempts.filter(
-        provider=provider_code, status='instructions_issued', reference__gt='',
-    ).order_by('-id').first()
+    attempt = payment.attempts.filter(reference__gt='').exclude(provider='cod').order_by('-id').first()
+    if attempt is not None and attempt.provider != 'bank':
+        # A legacy/manual bank payment should always log under the bank provider.
+        attempt = None
     return apply_verification(payment, attempt, result, {'manual': True})
 
 
@@ -1568,8 +1458,6 @@ def reconcile_payment(payment):
     if payment.status not in (Payment.Status.PENDING, Payment.Status.INITIATED):
         return base('skipped', message='Payment is not awaiting confirmation.')
     if attempt is None:
-        if manual_verifiable_payment(payment):
-            return base('skipped', message='Offline payment is verified by finance staff.')
         return base('skipped', message='No online provider attempt to reconcile.')
     provider = get_provider(attempt.provider)
     if not provider.is_configured():
