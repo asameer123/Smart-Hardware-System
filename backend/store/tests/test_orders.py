@@ -161,7 +161,7 @@ class OrderCreationTests(BaseAPITestCase):
 
         normalized = self.place_order(self.user, 'cod', phone='+977 981-234-5678')
         self.assertEqual(normalized.status_code, 201, normalized.data)
-        self.assertEqual(normalized.data['shipping_phone'], '9812345678')
+        self.assertEqual(normalized.data['shipping_phone'], '+9779812345678')
 
     def test_coupon_applied_and_usage_incremented(self):
         coupon = Coupon.objects.create(

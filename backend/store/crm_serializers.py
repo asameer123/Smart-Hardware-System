@@ -8,6 +8,7 @@ from django.db.models import Sum
 from django.utils import timezone
 from django.utils.text import slugify
 from rest_framework import serializers
+from drf_spectacular.utils import extend_schema_serializer
 
 from .models import (
     AuditLog, Banner, Brand, Category, Coupon, CustomerActivity, CustomerAddress,
@@ -24,7 +25,7 @@ from .serializers import PaymentSerializer, file_url
 from .services import inventory as inventory_service
 from .services.errors import ServiceError
 from .services.product_cards import resolve_card_config, validate_card_config
-from .validators import validate_nepali_phone, validate_password_strength
+from .validators import validate_phone_number, validate_password_strength
 
 HEX_COLOR_RE = re.compile(r'^#[0-9A-Fa-f]{6}$')
 STAFF_ROLE_CHOICES = [(role, role.replace('_', ' ').title()) for role in Role.STAFF_ROLES]
@@ -38,7 +39,7 @@ def _nice_phone(value):
     if value in (None, ''):
         return ''
     try:
-        return validate_nepali_phone(value)
+        return validate_phone_number(value)
     except DjangoValidationError as exc:
         raise serializers.ValidationError(list(exc.messages))
 
@@ -820,6 +821,7 @@ class ReturnRequestSerializer(serializers.ModelSerializer):
 # Customers
 # ---------------------------------------------------------------------------
 
+@extend_schema_serializer(component_name='CRMCustomerAddress')
 class CustomerAddressSerializer(serializers.ModelSerializer):
     class Meta:
         model = CustomerAddress

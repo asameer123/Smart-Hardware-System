@@ -1,7 +1,7 @@
 # Smart Hardware System — QA Report
 
-**Report date:** 2026-12-17
-**Scope:** Baseline (Phase 0) through Phase 6 verification of the backend, storefront, CRM and Playwright E2E suite
+**Report date:** 2026-12-27 (post-delivery hardening appended; baseline through Phase 6 dated 2026-12-17)
+**Scope:** Baseline (Phase 0) through Phase 7 verification, plus post-delivery hardening (OpenAPI, code-splitting, frontend unit tests, keyboard/expanded axe, PostgreSQL 16 full suite + concurrency)
 **Status legend:** PASS = executed and succeeded · FAIL = executed and failed · BLOCKED = could not execute (dependency/feature missing) · NOT RUN = not yet attempted
 
 > Only executed checks are marked PASS/FAIL. Planned E2E and payment tests are listed as
@@ -114,7 +114,7 @@ auth fixes (register/login/me/logout/refresh rotation/blacklist), role-based per
 | L14 | Refresh with logged-out token | 401 (blacklist effective) | **PASS** |
 
 **Test coverage by area (128 executed tests):**
-- Validators (Google email, Nepali phone normalization/landline/mobile, password strength)
+- Validators (Google email, phone normalization — initially Nepali mobile only, relaxed on 2026-12-27 to 7–15 digits with optional `+` country code, password strength)
 - Auth (register contract/validation/duplicates, login shape, me auth + patch, refresh rotation, logout/blacklist, throttle 429)
 - Catalog public API (no-leak assertions, detail images/variants/card_config, filters/ordering, category tree, brands, shipping calculator, error envelope 404/405)
 - Cart API (auth, server pricing, discount price, merge, stock limits, strict quantity parsing, patch/delete/clear, per-user isolation)
@@ -173,11 +173,11 @@ snapshot + `Expense`), report aggregate service, audit service, upload validatio
 8. Product `card_override` stored the full default-merged config — now stores only whitelisted overridden keys (empty object clears).
 
 **Honest gaps/blockers after Phase 2:**
-- **Not executed — OpenAPI schema:** `docs/api-spec.md` is accurate, but no machine-readable OpenAPI/`drf-spectacular` schema exists.
-- **Not executed — live PostgreSQL / true concurrency:** all 209 tests ran on SQLite; row locks are tested sequentially only.
+- **Not executed — OpenAPI schema** _(resolved in post-delivery hardening)_: `docs/api-spec.md` is accurate, but no machine-readable OpenAPI/`drf-spectacular` schema exists.
+- **Not executed — live PostgreSQL / true concurrency** _(resolved in post-delivery hardening)_: all 209 tests ran on SQLite; row locks are tested sequentially only.
 - **Blocked — payment providers:** no Khalti/eSewa credentials or provider integration yet (Phase 3 test-mode provider planned).
 - **Blocked — Playwright/E2E 1–25:** no `package.json`/Playwright; storefront remains mock/localStorage (Phase 4) and CRM UI does not exist (Phase 5).
-- **Not executed — frontend unit tests:** no JS test runner installed.
+- **Not executed — frontend unit tests** _(storefront utils/API client resolved in post-delivery hardening; React component tests still not set up)_: no JS test runner installed.
 - Live probes were read-only against the dev DB (no destructive write probes on dev data); write paths are covered by the automated suite on isolated test databases.
 - Staff-role `Group` sync is not implemented (role field is the source of truth); password reset, customer address CRUD, email delivery and CSV edge fuzzing remain future work.
 
@@ -328,18 +328,54 @@ dev server and its data are untouched. Frontend served by the repo static server
 - No component/unit test runner for the frontend (Playwright E2E covers the flows); CRM bundle
   code-splitting and image optimisation remain Phase 7 opportunities.
 
+*Resolved in the post-delivery hardening pass below (2026-12-27): OpenAPI schema, frontend
+unit tests, keyboard/axe expansion, CRM code-splitting, PostgreSQL 16 concurrency + full suite.
+Live payment sandbox E2E, external pentest and manual screen-reader audit remain open.*
+
+---
+
+### Post-delivery hardening verification — executed 2026-12-27
+
+Follow-up pass on the remaining/blocked items and the working-tree changes (phone validator
+relaxation, responsive CSS polish, banner artwork upload UI, CRM KPI cards, filter drawer).
+All commands below were executed against the repository as committed in this pass.
+
+| # | Check | Command / evidence | Result | Status |
+|---|---|---|---|---|
+| P8-1 | Phone validator alignment + migration | `manage.py makemigrations --check --dry-run`; full suites | Backend `validate_phone_number` and storefront `utils.js` accept **7–15 digits with optional `+` country code** (separators stripped); migration `0007_alter_user_phone`; no drift; validator/auth tests pass. Customer email remains Google-only; staff emails unrestricted | **PASS** |
+| P8-2 | OpenAPI schema generation | `manage.py generate_api_schema`; `openapi-spec-validator`; `manage.py test store.tests.test_openapi_schema` | `docs/openapi.yaml` is OpenAPI 3.0.3: **143 paths, 248 operations, 192 schemas**, JWT `jwtAuth` scheme; validated valid OpenAPI 3. Live `GET /api/schema/` is staff-only (anonymous 401, customer 403, staff YAML). **5/5 tests pass**. Non-fatal `drf-spectacular` warnings / generic `object` responses documented | **PASS** (caveat noted) |
+| P8-3 | CRM bundle code-splitting | `cd frontend/crm && npm run build`; E2E | Route-level `React.lazy` + `Suspense` for Login, Layout and all 12 modules. Entry chunk **~91 kB gzip** (was 250 kB gzip single 915 kB bundle); Dashboard + Recharts loads lazily after login (~127 kB gzip). Rebuilt `frontend/admin/` committed | **PASS** |
+| P8-4 | Frontend unit tests | `cd frontend && npm test` (Node built-in runner) | **16/16 pass** in `frontend/tests/{utils,api}.test.mjs`: HTML/URL escaping, safe links, formatting, product display helpers, Google-only email, 7–15 digit phone, password policy, API error envelope, session storage, single-flight JWT refresh across concurrent 401s, failed-refresh session clearing | **PASS** |
+| P8-5 | Keyboard accessibility | `npx playwright test e2e/accessibility.spec.ts` | Skip link on every storefront page and CRM (hidden until focused, first tab stop, Enter moves focus to `<main id="main-content">`); visible `:focus-visible` ring; Escape closes storefront mobile menu, products filter drawer and CRM mobile drawer, restoring focus to the trigger | **PASS** |
+| P8-6 | Expanded axe WCAG 2 A/AA audit | same spec | Zero serious/critical violations on all storefront flows (home, products, product detail, login, register, reset password, order confirmation, my orders, wishlist, cart, checkout, profile) and **all 12 CRM modules**. Found + fixed: star rating `aria-label` on plain span → `role="img"`; my-orders filter tablist misuse → `role="group"` + `aria-pressed`; orange-on-light contrast in product detail (active tab, context badge, sale badge), order confirmation (step label, dispatch badge), cart/checkout (step indicator, SKU pill, free-delivery text) | **PASS** |
+| P8-7 | PostgreSQL 16.15 concurrency tests | `DATABASE_URL=postgres://... manage.py test store.tests.test_concurrency` | **3/3 pass** (real threads + separate DB connections): (1) 5 concurrent last-unit order creations → exactly 1 succeeds, 4 `INSUFFICIENT_STOCK`, stock stays 1, 1 active reservation; (2) 8 concurrent direct `reserve_stock` → 1 wins, active qty 1; (3) 5 concurrent duplicate signed test webhooks → 1 non-idempotent finalize, order confirmed/paid once, stock 0, 1 outgoing movement, 1 verified attempt, 2 status-history rows | **PASS** |
+| P8-8 | Full backend suite on PostgreSQL 16.15 | `DATABASE_URL=postgres://... manage.py test store` | **286/286 pass** in 247.2s. Caught a production-only bug: `expire_order_payment` used `Order.objects.select_for_update().select_related('payment', 'user')` → PostgreSQL error `FOR UPDATE cannot be applied to the nullable side of an outer join`. Fixed by locking the payment row then the order (same lock order as `apply_verification`, avoiding deadlocks) | **PASS** (bug found + fixed) |
+| P8-9 | Full Playwright E2E regression | `cd frontend/crm && npm run test:e2e` | **32/32 pass** (~60s): matrix 1–25, security/responsive, new keyboard + expanded axe tests, CRM Marketing banner artwork upload test | **PASS** |
+| P8-10 | SQLite backend suite regression | `manage.py test store` | **283 passed, 3 skipped** (PostgreSQL-only concurrency tests skipped by design on SQLite); no failures | **PASS** |
+
+**Honest gaps after post-delivery hardening:**
+- Live Khalti/eSewa sandbox E2E still **BLOCKED** (no merchant credentials; sandbox hosts
+  unreachable from this network).
+- No external penetration test and no manual screen-reader (VoiceOver/NVDA) audit recorded;
+  automated keyboard/focus/ARIA and axe checks pass.
+- `drf-spectacular` emits non-fatal warnings and a few generic `object` response schemas.
+- No React component test runner; storefront/API logic has Node unit tests and all UI flows have
+  Playwright coverage. Image optimisation/CDN remains an optional deployment follow-up.
+
 ---
 
 ## 3. End-to-end test matrix (brief §11, tests 1–25)
 
-**Overall status: PASS for tests 1–25 (Playwright, 2026-12-17).** The committed suite is
-`frontend/crm/e2e/*.spec.ts` (run with `cd frontend/crm && npm run test:e2e`): 27 tests, all
-passing against an isolated freshly-seeded SQLite backend on `:8001` with the **test-mode**
-payment provider enabled (no live keys) and the static frontend on `:8080`. Tests 9, 10 and the
-payment parts of 24 use the signed test-mode provider/webhook, not live Khalti/eSewa sandbox
-credentials, so the live-provider variants remain **BLOCKED** (see Phase 3/6 notes). The
-registration/login, catalogue, cart, checkout, CRM, inventory and responsive flows are the real
-UI against the real API.
+**Overall status: PASS for tests 1–25 (Playwright, 2026-12-17; re-run 2026-12-27).** The
+committed suite is `frontend/crm/e2e/*.spec.ts` (run with `cd frontend/crm && npm run test:e2e`):
+**32 tests, all passing** against an isolated freshly-seeded SQLite backend on `:8001` with the
+**test-mode** payment provider enabled (no live keys) and the static frontend on `:8080`.
+Tests 9, 10 and the payment parts of 24 use the signed test-mode provider/webhook, not live
+Khalti/eSewa sandbox credentials, so the live-provider variants remain **BLOCKED** (see Phase
+3/6 notes). The registration/login, catalogue, cart, checkout, CRM, inventory and responsive
+flows are the real UI against the real API. The 32 tests are the 27 tests covering matrix 1–25
+plus security/accessibility, the 4 keyboard/expanded-axe tests in
+`e2e/accessibility.spec.ts`, and 1 marketing banner-artwork upload test.
 
 | # | E2E Test | Phase required | Status |
 |---|---|---|---|
@@ -389,11 +425,13 @@ in the CRM, and long dashboard alert text wraps instead of pushing a "Stock" lin
 
 | Area | Status | Notes |
 |---|---|---|
-| Component tests | NOT RUN | No component/unit runner (Vitest etc.) is set up; Playwright E2E covers user flows |
-| API client / E2E flows | **PASS** | 27 Playwright tests: `frontend/crm/e2e/{storefront,crm,payments,responsive}.spec.ts` |
-| Form validation tests | **PARTIAL** | Gmail-only registration + Nepali phone validation are enforced client- and server-side; the E2E suite exercises valid paths, not every invalid-input branch |
+| Storefront unit tests (Node built-in runner) | **PASS** | **16/16** via `cd frontend && npm test`: `frontend/tests/{utils,api}.test.mjs` cover HTML/URL escaping, product display helpers, Google-only email, 7–15 digit phone validation, password policy, API error envelope, session storage and single-flight JWT refresh on concurrent 401s |
+| React component tests | NOT RUN | No React component test runner (Vitest/Jest) is set up; Playwright E2E covers every CRM module and flow, and API client logic has Node unit tests |
+| API client / E2E flows | **PASS** | **32** Playwright tests: `frontend/crm/e2e/{storefront,crm,payments,responsive,accessibility}.spec.ts` (re-run 2026-12-27) |
+| Form validation tests | **PASS** (unit) | Gmail-only customer registration and 7–15 digit phone validation (optional `+` country code) are enforced client- and server-side; Node unit tests cover the valid/invalid branches; backend `test_validators`/`test_auth` cover the server |
 | Cart interaction tests | **PASS** | E2E #5–#7 (add, quantity change, remove) against the server cart |
 | Product card config tests | **PASS** | E2E #17–#19 (CRM customize/save → storefront renders) + backend `card_config` tests |
+| Keyboard & accessibility tests | **PASS** | E2E keyboard tests for skip links, focus indicators, mobile menu/drawer/filter-drawer Escape + focus return; axe WCAG A/AA scans on all storefront flows and all 12 CRM modules (zero serious/critical) |
 | Loading/error state tests | **PARTIAL** | Error/empty states render in normal flows and were scanned by axe; injected failure scenarios are not systematically E2E-tested |
 
 ---
@@ -437,23 +475,27 @@ in the CRM, and long dashboard alert text wraps instead of pushing a "Stock" lin
 
 ---
 
-## 8. Next QA actions (Phase 7)
+## 8. Next QA actions (post-hardening status)
 
-Phase 6 items completed and executed: Playwright + Chromium installed; 27 E2E tests covering
-matrix 1–25 plus security and accessibility all passing in an isolated seeded test-mode backend;
-responsive matrix 320–1440 clean; axe WCAG A/AA clean on the verified pages; targeted security
-review and deploy check (2 accepted HSTS opt-in warnings); endpoint timings and query audit;
-CRM production build + 161 static files collected. Backend suite: 277/277 passing. See the
-Phase 6 verification table and section 3 above.
+Completed and executed (details in the post-delivery section above):
+1. Phase 7 documentation/runbook delivered and kept current.
+2. Machine-readable OpenAPI schema generated (`docs/openapi.yaml`), staff-only `/api/schema/`,
+   5 schema tests passing.
+3. Frontend unit tests added (Node built-in runner, 16 passing).
+4. CRM bundle code-split then rebuilt (`frontend/admin/`); entry chunk ~91 kB gzip.
+5. Live PostgreSQL 16.15 full suite run (286/286 passing) and concurrency tests added
+   (last-unit oversell, direct reservations, concurrent duplicate webhooks).
+6. Keyboard accessibility + Escape/focus-return implemented and E2E-tested; axe WCAG A/AA scans
+   expanded to every storefront flow and all 12 CRM modules; banner artwork upload E2E added.
+7. `QA_REPORT.md` QA snapshot updated; E2E suite 32/32 passing.
 
-Next:
-1. Phase 7: final README, API docs, environment/deployment guide and operations runbook; final
-   QA summary and completion report.
-2. Obtain Khalti/eSewa sandbox credentials and execute live sandbox E2E (initiate, callback,
-   reconcile, refund) and record results here.
-3. Obtain a live PostgreSQL instance and add a concurrency test for stock reservations/callbacks.
-4. Generate a machine-readable OpenAPI schema (or document it as an explicit non-requirement).
-5. Optional frontend hardening: code-split the CRM bundle and set up component/unit tests.
+Remaining open items:
+1. **BLOCKED:** obtain Khalti/eSewa merchant sandbox credentials (and network access to the
+   sandbox hosts) and execute live sandbox E2E (initiate, callback, reconcile, refund).
+2. Manual screen-reader audit (VoiceOver/NVDA) and an external penetration test have not been
+   executed.
+3. Optional: configure a React component test runner, reduce `drf-spectacular` warnings /
+   generic schemas, and add CDN/image-optimisation work for production.
 
 ---
 
@@ -461,16 +503,23 @@ Next:
 
 | Area | Result |
 |---|---|
-| Backend test suite | **277/277 PASS** (`manage.py test store`, 225.5s) |
-| Playwright E2E (matrix 1–25 + security + a11y) | **27/27 PASS** (`frontend/crm`, isolated test-mode backend) |
+| Backend test suite (SQLite) | **283 pass + 3 skipped** (`manage.py test store`; skips are PostgreSQL-only concurrency tests) |
+| Backend test suite (PostgreSQL 16.15) | **286/286 PASS** in 247.2s (includes 3 real concurrency tests) |
+| Playwright E2E (matrix 1–25 + security + a11y) | **32/32 PASS** (`frontend/crm`, isolated test-mode backend) |
+| Frontend unit tests (Node) | **16/16 PASS** (`cd frontend && npm test`) |
+| OpenAPI schema | **PASS** — `docs/openapi.yaml` 143 paths / 248 ops / 192 schemas, validated; 5/5 schema tests |
 | Responsive matrix 320–1440 | **PASS** (storefront + CRM) |
-| Accessibility (axe WCAG A/AA) | **PASS** on verified storefront + CRM pages (no serious/critical) |
-| Production build | CRM build clean; `frontend/admin/` committed; `collectstatic` 161 files |
+| Accessibility (axe WCAG A/AA + keyboard E2E) | **PASS** on all storefront flows + all 12 CRM modules (zero serious/critical); no manual screen-reader audit |
+| CRM production build | Clean; route-level code splitting (entry ~91 kB gzip); `frontend/admin/` committed |
+| CRUD/storefront UX follow-ups | Banner artwork upload UI + E2E, responsive polish, CRM KPI cards, filter drawer Escape PASS |
 | Deployment check | Clean except HSTS subdomain/preload, intentionally opt-in |
 | CRM browser routes | All 12 modules render; full browser sweep 16/16 PASS |
+| Phone validation | Aligned client/server: 7–15 digits with optional `+` country code (migration `0007`) |
 
 **Remaining blockers / honest limits**
-- Live Khalti/eSewa sandbox E2E: **BLOCKED** on merchant credentials (test-mode E2E is PASS).
-- No live PostgreSQL concurrency test (SQLite in this environment).
-- No external penetration test or manual screen-reader/keyboard audit recorded.
-- No machine-readable OpenAPI schema; CRM JS bundle is not code-split.
+- Live Khalti/eSewa sandbox E2E: **BLOCKED** on merchant credentials (and sandbox hosts were
+  unreachable from this network); test-mode E2E is PASS.
+- No external penetration test or manual screen-reader (VoiceOver/NVDA) audit recorded.
+- `drf-spectacular` non-fatal warnings / some generic `object` response schemas.
+- No automated React component test runner; optional image optimisation/CDN remains a
+  production follow-up.

@@ -18,7 +18,7 @@ from .models import (
 from .services.pricing import money
 from .services.product_cards import resolve_card_config
 from .validators import (
-    validate_google_email, validate_nepali_phone, validate_password_strength,
+    validate_google_email, validate_phone_number, validate_password_strength,
 )
 
 User = get_user_model()
@@ -62,7 +62,7 @@ class RegisterSerializer(serializers.Serializer):
 
     def validate_phone(self, value):
         try:
-            return validate_nepali_phone(value)
+            return validate_phone_number(value)
         except DjangoValidationError as exc:
             raise serializers.ValidationError(list(exc.messages))
 
@@ -139,7 +139,7 @@ class UserProfileUpdateSerializer(serializers.Serializer):
         if not str(value or '').strip():
             return ''
         try:
-            return validate_nepali_phone(value)
+            return validate_phone_number(value)
         except DjangoValidationError as exc:
             raise serializers.ValidationError(list(exc.messages))
 
@@ -203,7 +203,7 @@ class CustomerAddressSerializer(serializers.ModelSerializer):
 
     def validate_phone(self, value):
         try:
-            return validate_nepali_phone(value)
+            return validate_phone_number(value)
         except DjangoValidationError as exc:
             raise serializers.ValidationError(list(exc.messages))
 
@@ -518,7 +518,7 @@ class OrderShippingSerializer(serializers.Serializer):
 
     def validate_phone(self, value):
         try:
-            return validate_nepali_phone(value)
+            return validate_phone_number(value)
         except DjangoValidationError as exc:
             raise serializers.ValidationError(list(exc.messages))
 

@@ -4,8 +4,10 @@ A production-shaped e-commerce + CRM platform for a hardware store: a customer s
 staff back-office (12 modules), and a Django REST API with server-authoritative pricing,
 stock, orders and provider-independent payments (Khalti, eSewa, COD, bank transfer).
 
-Phases 0–6 of the build are complete. Everything below is implemented and tested; the honest
-remaining limits are listed at the end.
+Phases 0–7 of the build are complete, plus a post-delivery hardening pass (OpenAPI schema,
+CRM code-splitting, frontend unit tests, keyboard/axe accessibility, and a full PostgreSQL 16
+verification run). Everything below is implemented and tested; the honest remaining limits are
+listed at the end.
 
 ---
 
@@ -26,8 +28,10 @@ remaining limits are listed at the end.
 - **Payments** are provider-independent and server-verified: never marked paid from a browser
   redirect; amount, currency and order reference are checked; callbacks are idempotent;
   test-mode provider is gated by `PAYMENTS_TEST_MODE` and refused in production.
-- **Tests**: 277 backend tests and 27 Playwright E2E tests (brief matrix 1–25 + security +
-  accessibility). See [QA_REPORT.md](QA_REPORT.md).
+- **Tests**: 286 backend tests (283 pass + 3 PostgreSQL-only concurrency tests skipped on
+  SQLite; **all 286 pass on PostgreSQL 16**), 16 Node frontend unit tests and 32 Playwright E2E
+  tests (brief matrix 1–25 + security + keyboard/accessibility + banner upload). See
+  [QA_REPORT.md](QA_REPORT.md).
 
 ---
 
@@ -38,9 +42,9 @@ remaining limits are listed at the end.
 | Storefront | HTML5, CSS3 design tokens, vanilla ES modules |
 | CRM | React 19, TypeScript, Vite, Tailwind CSS v4, React Router (hash), Recharts |
 | Backend | Python 3, Django 4.2+, Django REST Framework, SimpleJWT |
-| Data | SQLite for local dev; PostgreSQL-ready via `DATABASE_URL` |
+| Data | SQLite for local dev; PostgreSQL 16 verified via `DATABASE_URL` (full suite + concurrency tests) |
 | Payments | Khalti, eSewa ePay v2, Cash on Delivery, Bank Transfer, sandbox test provider |
-| Tests | Django test runner, Playwright + axe-core |
+| Tests | Django test runner (SQLite + PostgreSQL 16), Node built-in test runner, Playwright + axe-core |
 
 ---
 
@@ -53,17 +57,19 @@ SMART-HARDWARE-PRODUCT/
 │   ├── smart_hardware/            # settings, urls, wsgi
 │   ├── store/                     # models, views, serializers, services, tests
 │   │   ├── services/              # pricing, inventory, cart, orders, payments, …
-│   │   ├── management/commands/   # seed, expire_payments
-│   │   └── tests/                 # 277 backend tests
+│   │   ├── management/commands/   # seed, expire_payments, generate_api_schema
+│   │   └── tests/                 # 286 backend tests (3 PG-only concurrency tests)
 │   ├── .env.example
 │   └── manage.py
 ├── frontend/
 │   ├── storefront/                # 11 customer pages
 │   ├── assets/{css,js}/            # design system + API client/modules
-│   ├── crm/                       # React + TS source, Playwright E2E
-│   └── admin/                     # committed CRM production build
+│   ├── tests/                     # Node built-in unit tests (16)
+│   ├── crm/                       # React + TS source, Playwright E2E (32 tests)
+│   └── admin/                     # committed CRM production build (code-split)
 ├── docs/
-│   ├── api-spec.md                # API contract
+│   ├── api-spec.md                # narrative API contract
+│   ├── openapi.yaml               # machine-readable OpenAPI 3 schema (generated)
 │   └── operations-runbook.md      # deploy, backup/restore, incidents
 ├── DEVELOPMENT_PLAN.md
 ├── IMPLEMENTATION_CHECKLIST.md
@@ -113,8 +119,11 @@ Open:
 | Owner / superuser | `admin@smarthardware.com.np` | `admin123` | Owner (CRM access) |
 | Demo customer | `demo@example.com` | `demo1234` | Customer |
 
-> New **customer** registration accepts Gmail/Google domains only and enforces Nepali phone
-> numbers. Staff email addresses are unrestricted. The pre-seeded demo customer is an
+> New **customer** registration accepts Gmail/Google domains only. Phone numbers accept
+> **7–15 digits with an optional leading `+` country code** (spaces, brackets, slashes, dashes,
+> parentheses and dots are stripped); this applies to customer registration, profile/address
+> updates and staff
+> records. Staff email addresses are unrestricted. The pre-seeded demo customer is an
 > intentional exception. Change these passwords anywhere real.
 
 ### CRM development
@@ -155,11 +164,22 @@ commented list. Key variables:
 ## Testing
 
 ```bash
-# Backend (277 tests, ~4 minutes)
+# Backend (286 tests: 283 pass + 3 PG-only concurrency tests skipped on SQLite, ~4 minutes)
 cd backend
 ./venv/bin/python manage.py test store
 
-# CRM/storefront E2E (27 Playwright tests)
+# Backend against PostgreSQL (all 286 tests, including real row-lock concurrency tests)
+DATABASE_URL=postgres://user@127.0.0.1:5432/smart_hardware \
+  ./venv/bin/python manage.py test store
+# Targeted concurrency suite only (skipped on SQLite):
+DATABASE_URL=postgres://user@127.0.0.1:5432/smart_hardware \
+  ./venv/bin/python manage.py test store.tests.test_concurrency
+
+# Frontend unit tests (Node >= 20 built-in runner, 16 tests, no dependencies needed)
+cd frontend
+npm test
+
+# CRM/storefront E2E (32 Playwright tests)
 cd frontend/crm
 npx playwright install chromium   # first run only
 npm run test:e2e
@@ -177,6 +197,7 @@ cd backend
 ./venv/bin/python manage.py check
 ./venv/bin/python manage.py makemigrations --check --dry-run
 ./venv/bin/python manage.py expire_payments --dry-run
+./venv/bin/python manage.py generate_api_schema   # rewrites docs/openapi.yaml
 ```
 
 ---
@@ -211,24 +232,30 @@ payment reconciliation and incident procedures.
 ## API
 
 Versioned under `/api/v1/` with trailing-slash routes. Customer, CRM (`/api/v1/crm/`),
-payment and webhook endpoints are documented in [docs/api-spec.md](docs/api-spec.md). Errors
-use the `{ "error": { "code", "message", "fields"? } }` envelope.
+payment and webhook endpoints are documented in [docs/api-spec.md](docs/api-spec.md), with a
+machine-readable **OpenAPI 3.0.3** schema in [docs/openapi.yaml](docs/openapi.yaml)
+(143 paths, 248 operations, 192 schemas; generated by `drf-spectacular` and validated with
+`openapi-spec-validator`). Staff can fetch the live YAML at `GET /api/schema/` (staff-only,
+`IsCRMStaff`); regenerate the checked-in file with `manage.py generate_api_schema`. Errors use
+the `{ "error": { "code", "message", "fields"? } }` envelope.
 
 ---
 
 ## Known Limitations (honest)
 
-- **Live Khalti/eSewa sandbox E2E is BLOCKED** without merchant credentials; provider HTTP is
-  covered by mocked tests and the signed test-mode provider is E2E-tested.
-- No live PostgreSQL/concurrency test in this environment (SQLite only); idempotency is tested
-  sequentially with row locks/unique constraints.
-- No external penetration test. Targeted security checks + the automated suite are recorded in
+- **Live Khalti/eSewa sandbox E2E is BLOCKED** without merchant credentials (and eSewa sandbox
+  hosts were unreachable from the build network); provider HTTP is covered by mocked tests and
+  the signed test-mode provider is E2E-tested.
+- No external penetration test, and no manual screen-reader (VoiceOver/NVDA) audit has been
+  recorded. Automated keyboard, focus, ARIA and axe WCAG A/AA checks pass across the storefront
+  flows and all 12 CRM modules; targeted security checks + the automated suite are recorded in
   `QA_REPORT.md`.
-- CRM ships as one JavaScript chunk (~915 kB, 250 kB gzip); code-splitting is a future
-  optimisation.
-- No machine-readable OpenAPI schema (the Markdown API spec is authoritative).
-- Manual keyboard-only/screen-reader passes are not yet recorded (axe WCAG A/AA is clean on the
-  verified pages).
+- OpenAPI generation emits non-fatal `drf-spectacular` warnings (e.g. `SerializerMethodField`
+  type hints), and a few responses intentionally fall back to generic `object` schemas. All
+  documented endpoints are present with typed request/response bodies where practical.
+- No automated React component test runner is configured; storefront/API logic is covered by
+  16 Node unit tests and all UI flows by 32 Playwright tests. Image optimisation/CDN delivery
+  remains an optional follow-up.
 
 ---
 

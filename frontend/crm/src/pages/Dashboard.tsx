@@ -2,26 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import api, { formatCurrency, formatDate } from '../lib/api';
-import { Badge, Card, ErrorState, PageHeader, SkeletonRows, StatusBadge } from '../components/ui';
-
-interface Kpi { label: string; value: string; icon: string; hint?: string }
-
-function KpiCard({ label, value, icon, hint }: Kpi) {
-  return (
-    <Card className="p-5">
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-neutral-400">{label}</p>
-          <p className="mt-1.5 font-display text-[26px] font-extrabold leading-none text-ink" data-testid={`kpi-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}>{value}</p>
-          {hint ? <p className="mt-2 text-xs text-neutral-400">{hint}</p> : null}
-        </div>
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-brand">
-          <span className="material-symbols-outlined text-[22px]" aria-hidden="true">{icon}</span>
-        </span>
-      </div>
-    </Card>
-  );
-}
+import { Badge, Card, ErrorState, KpiCard, PageHeader, SkeletonRows, StatusBadge } from '../components/ui';
 
 type RangeKey = 'trend' | '7d' | '30d' | '12m';
 
@@ -87,7 +68,7 @@ export default function DashboardPage() {
   const best: any[] = Array.isArray(data.best_sellers) ? data.best_sellers : [];
   const lowStock: any[] = Array.isArray(data.low_stock) ? data.low_stock : [];
 
-  const kpis: Kpi[] = [
+  const kpis = [
     { label: 'Total sales', value: formatCurrency(s.total_sales), icon: 'payments', hint: 'Billable orders, all time' },
     { label: 'Net profit', value: formatCurrency(s.net_profit), icon: 'trending_up', hint: 'After discounts and COGS' },
     { label: 'Orders', value: String(s.order_count ?? 0), icon: 'receipt_long', hint: `${s.pending_orders ?? 0} pending confirmation` },
@@ -116,8 +97,10 @@ export default function DashboardPage() {
         </button>
       } />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {kpis.map((k) => <KpiCard key={k.label} {...k} />)}
+      <div className="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2 xl:grid-cols-3">
+        {kpis.map((k) => (
+          <KpiCard key={k.label} {...k} testId={`kpi-${k.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`} />
+        ))}
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
@@ -206,25 +189,33 @@ export default function DashboardPage() {
           </div>
           {recent.length === 0 ? <p className="px-5 pb-6 text-sm text-neutral-400">No orders yet.</p> : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[520px] text-left text-sm">
+              <table className="w-full min-w-[500px] text-left text-sm sm:min-w-0 sm:table-fixed">
                 <thead>
                   <tr className="border-y border-line bg-neutral-50 text-xs uppercase tracking-wide text-neutral-500">
-                    <th className="px-5 py-2.5 font-semibold">Order</th><th className="px-4 py-2.5 font-semibold">Customer</th>
-                    <th className="px-4 py-2.5 font-semibold">Status</th><th className="px-4 py-2.5 font-semibold">Payment</th>
-                    <th className="px-4 py-2.5 text-right font-semibold">Total</th>
+                    <th className="w-[26%] px-3 py-2.5 font-semibold sm:pl-5">Order</th>
+                    <th className="w-[24%] px-3 py-2.5 font-semibold">Customer</th>
+                    <th className="w-[22%] px-3 py-2.5 font-semibold">Status</th>
+                    <th className="w-[28%] px-3 py-2.5 text-right font-semibold sm:pr-5">Total</th>
                   </tr>
                 </thead>
                 <tbody>
                   {recent.map((o: any) => (
                     <tr key={o.id} className="border-b border-line/70 last:border-0 hover:bg-orange-50/40">
-                      <td className="px-5 py-3">
+                      <td className="px-3 py-3 sm:pl-5">
                         <Link className="font-medium text-brand hover:underline" to={`/orders?order=${o.id}`}>#{o.order_number}</Link>
                         <span className="block text-xs text-neutral-400">{formatDate(o.created_at)}</span>
                       </td>
-                      <td className="max-w-[180px] truncate px-4 py-3">{o.customer_name}<span className="block truncate text-xs text-neutral-400">{o.customer_email}</span></td>
-                      <td className="px-4 py-3"><StatusBadge value={o.status} /></td>
-                      <td className="px-4 py-3"><StatusBadge value={o.payment_status} /></td>
-                      <td className="px-4 py-3 text-right font-medium">{formatCurrency(o.total)}</td>
+                      <td className="truncate px-3 py-3">
+                        <span className="block truncate font-medium">{o.customer_name}</span>
+                        <span className="block truncate text-xs text-neutral-400">{o.customer_email}</span>
+                      </td>
+                      <td className="px-3 py-3">
+                        <div className="flex flex-col items-start gap-1">
+                          <StatusBadge value={o.status} />
+                          <StatusBadge value={o.payment_status} />
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3 text-right font-medium sm:pr-5">{formatCurrency(o.total)}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -50,6 +50,29 @@ test('#16 upload product images', async ({ page, request }) => {
   await expect(dialog.locator('figure img')).toHaveCount(1, { timeout: 20_000 });
 });
 
+test('marketing banner artwork upload', async ({ page, request }) => {
+  await loginCrm(page);
+  const token = await adminToken(page);
+  const title = `E2E Banner ${Date.now()}`;
+  const create = await request.post(`${API_BASE}/crm/banners/`, {
+    headers: authHeader(token),
+    data: { title, subtitle: 'Banner upload E2E', placement: 'home', is_active: true, sort_order: 0 },
+  });
+  expect(create.ok(), await create.text()).toBeTruthy();
+
+  await goto(page, '/admin/#/marketing');
+  await page.getByRole('button', { name: 'Banners' }).click();
+  const row = page.locator('tbody tr', { hasText: title });
+  await expect(row).toBeVisible();
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    row.getByRole('button', { name: /artwork for/i }).click(),
+  ]);
+  await chooser.setFiles(path.resolve('e2e/fixtures/test-image.png'));
+  await expect(page.getByText(/Artwork updated for/)).toBeVisible({ timeout: 20_000 });
+  await expect(row.locator('img')).toHaveCount(1, { timeout: 20_000 });
+});
+
 test('#17–#19 customize, save/publish and verify the storefront reflects it', async ({ page, request }) => {
   await loginCrm(page);
   const token = await adminToken(page);

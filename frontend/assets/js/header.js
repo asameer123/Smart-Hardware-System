@@ -71,6 +71,12 @@ export function renderHeader(activePage = '', settings = FALLBACK_SETTINGS, cate
     const header = document.getElementById('site-header');
     if (!header) return;
 
+    // Skip link target: make <main> programmatically focusable (keep an existing id if present).
+    const mainEl = document.querySelector('main');
+    if (mainEl && !mainEl.id) mainEl.id = 'main-content';
+    if (mainEl) mainEl.setAttribute('tabindex', '-1');
+    const skipTarget = mainEl?.id || 'main-content';
+
     const loggedIn = isLoggedIn();
     const user = getStoredUser();
     const name = businessName(settings);
@@ -94,6 +100,7 @@ export function renderHeader(activePage = '', settings = FALLBACK_SETTINGS, cate
     `).join('');
 
     header.innerHTML = `
+        <a href="#${escapeHtml(skipTarget)}" class="skip-link">Skip to main content</a>
         <header class="store-header">
             <div class="header-main">
                 <div class="header-container">
@@ -247,7 +254,10 @@ function bindHeaderEvents(header) {
             if (window.innerWidth >= 1024) closeMenu();
         });
         document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape') closeMenu();
+            if (event.key === 'Escape' && mobileMenu.classList.contains('open')) {
+                closeMenu();
+                navToggle?.focus();
+            }
         });
     }
 }

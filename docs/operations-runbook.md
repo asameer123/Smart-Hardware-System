@@ -27,18 +27,23 @@ cd backend
 source venv/bin/activate
 python manage.py check
 python manage.py makemigrations --check --dry-run     # must print: No changes detected
-python manage.py test store                          # 277 tests
+python manage.py test store                          # 283 pass + 3 PG-only skipped on SQLite
+# Against PostgreSQL (recommended before release; runs all 286 incl. row-lock concurrency):
+DATABASE_URL="postgres://user:pass@host:5432/dbname" python manage.py test store
 python manage.py check --deploy                       # only documented HSTS opt-ins may remain
 python manage.py migrate --plan                      # review pending migrations
 ```
 
-Also build and verify the CRM if its source changed:
+Also verify the frontend if its source changed:
 
 ```bash
-cd frontend/crm
+cd frontend
+npm test               # 16 Node unit tests (storefront utils + API client)
+
+cd crm
 npm ci
-npm run build          # emits ../admin/
-npm run test:e2e       # isolated backend + Playwright (needs Chromium)
+npm run build          # emits ../admin/ (code-split with Vite)
+npm run test:e2e       # 32 Playwright tests against isolated backend (needs Chromium)
 ```
 
 Back up the database **before** migrating (section 3).
@@ -125,8 +130,22 @@ links are only printed to the server log (safe for development, not for producti
 
 ### Product cards / CMS
 
-Changes in the CRM (Product Card Designer, Website CMS) take effect on the storefront
-immediately through the public API; no redeploy is needed.
+Changes in the CRM (Product Card Designer, Website CMS, Marketing banners) take effect on the
+storefront immediately through the public API; no redeploy is needed.
+
+### OpenAPI schema
+
+The machine-readable contract lives in `docs/openapi.yaml` (OpenAPI 3.0.3, generated with
+`drf-spectacular`). Regenerate and commit it whenever API views/serializers change:
+
+```bash
+cd backend
+./venv/bin/python manage.py generate_api_schema   # rewrites docs/openapi.yaml
+./venv/bin/python manage.py test store.tests.test_openapi_schema
+```
+
+Staff can also fetch the live YAML from `GET /api/schema/` (staff-only; anonymous → 401,
+customer → 403). `docs/api-spec.md` remains the narrative guide.
 
 ---
 

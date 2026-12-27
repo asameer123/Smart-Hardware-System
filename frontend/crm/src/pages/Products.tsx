@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api, { apiFetch, extractResults, formatCurrency } from '../lib/api';
-import { Badge, Btn, Card, EmptyState, ErrorState, Field, Modal, PageHeader, Pagination, SkeletonRows, StatusBadge, confirmAction, downloadBlob, inputCls, toast, useResourceList } from '../components/ui';
+import { Badge, Btn, Card, EmptyState, ErrorState, Field, Modal, PageHeader, Pagination, SkeletonRows, StatusBadge, confirmAction, downloadBlob, inputCls, selectCls, toast, useResourceList } from '../components/ui';
 import { ApiError } from '../lib/api';
 
 interface Option { value: string; label: string }
@@ -301,15 +301,15 @@ export default function ProductsPage() {
           <input className={`${inputCls} pl-10`} placeholder="Search name, SKU…" value={list.search}
             onChange={(e) => { list.setSearch(e.target.value); list.setPage(1); }} aria-label="Search products" />
         </div>
-        <select className={`${inputCls} w-auto`} value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); list.setPage(1); }} aria-label="Filter by category">
+        <select className={selectCls} value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); list.setPage(1); }} aria-label="Filter by category">
           <option value="">All categories</option>
           {categories.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
         </select>
-        <select className={`${inputCls} w-auto`} value={brandFilter} onChange={(e) => { setBrandFilter(e.target.value); list.setPage(1); }} aria-label="Filter by brand">
+        <select className={selectCls} value={brandFilter} onChange={(e) => { setBrandFilter(e.target.value); list.setPage(1); }} aria-label="Filter by brand">
           <option value="">All brands</option>
           {brands.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}
         </select>
-        <select className={`${inputCls} w-auto`} value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); list.setPage(1); }} aria-label="Filter by status">
+        <select className={selectCls} value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); list.setPage(1); }} aria-label="Filter by status">
           <option value="">All statuses</option>
           <option value="active">Active</option>
           <option value="archived">Archived</option>

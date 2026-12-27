@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import api, { extractResults, formatCurrency, formatDate, formatDateTime } from '../lib/api';
-import { Badge, Btn, Card, EmptyState, ErrorState, Field, Modal, PageHeader, Pagination, ResourcePage, SkeletonRows, StatusBadge, confirmAction, inputCls, toast, useResourceList } from '../components/ui';
+import { Badge, Btn, Card, EmptyState, ErrorState, Field, Modal, PageHeader, Pagination, ResourcePage, SkeletonRows, StatusBadge, confirmAction, inputCls, selectCls, toast, useResourceList } from '../components/ui';
 import { ApiError } from '../lib/api';
 import type { ColumnDef, FieldDef } from '../components/ui';
 
@@ -135,7 +135,7 @@ function PurchaseOrdersTab() {
           <input className={`${inputCls} pl-10`} placeholder="Search PO number or supplier…" value={list.search}
             onChange={(e) => { list.setSearch(e.target.value); list.setPage(1); }} aria-label="Search purchase orders" />
         </div>
-        <select className={`${inputCls} w-auto`} value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); list.setPage(1); }} aria-label="Filter by status">
+        <select className={selectCls} value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); list.setPage(1); }} aria-label="Filter by status">
           {statusOptions.map((s) => <option key={s || 'all'} value={s}>{s ? s.replace(/_/g, ' ') : 'All statuses'}</option>)}
         </select>
         <span className="text-sm text-neutral-400">{list.count} total</span>

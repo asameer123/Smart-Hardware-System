@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { formatDateTime } from '../lib/api';
-import { Badge, PageHeader, ResourcePage } from '../components/ui';
+import { useRef, useState } from 'react';
+import api, { ApiError, apiFetch, formatDateTime } from '../lib/api';
+import { Badge, PageHeader, ResourcePage, toast } from '../components/ui';
 import type { ColumnDef, FieldDef } from '../components/ui';
 
 type TabKey = 'coupons' | 'promotions' | 'banners';
@@ -92,8 +92,43 @@ function idsToList(value: unknown): number[] {
   return String(value ?? '').split(',').map((s) => Number(s.trim())).filter((n) => Number.isInteger(n) && n > 0);
 }
 
+const ARTWORK_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const ARTWORK_MAX_BYTES = 5 * 1024 * 1024;
+
 export default function MarketingPage() {
   const [tab, setTab] = useState<TabKey>('coupons');
+  const artworkInputRef = useRef<HTMLInputElement>(null);
+  const artworkTargetRef = useRef<{ row: any; reload: () => Promise<void> } | null>(null);
+  const [uploadingId, setUploadingId] = useState<number | null>(null);
+
+  const pickArtwork = (row: any, reload: () => Promise<void>) => {
+    artworkTargetRef.current = { row, reload };
+    artworkInputRef.current?.click();
+  };
+
+  const onArtworkSelected = async (file: File | undefined) => {
+    const target = artworkTargetRef.current;
+    artworkTargetRef.current = null;
+    if (!file || !target) return;
+    if (!ARTWORK_TYPES.includes(file.type)) {
+      toast('Banner artwork must be a JPG, PNG or WEBP image.', 'error');
+      return;
+    }
+    if (file.size > ARTWORK_MAX_BYTES) {
+      toast('Banner artwork must be 5 MB or smaller.', 'error');
+      return;
+    }
+    setUploadingId(target.row.id);
+    try {
+      const fd = new FormData();
+      fd.append('image', file);
+      await apiFetch(`/crm/banners/${target.row.id}/`, { method: 'PATCH', body: fd });
+      toast(`Artwork updated for “${target.row.title}”.`, 'success');
+      await target.reload();
+    } catch (err) {
+      toast(err instanceof ApiError ? err.message : 'Artwork upload failed.', 'error');
+    } finally { setUploadingId(null); }
+  };
 
   const tabs: [TabKey, string, string][] = [
     ['coupons', 'Coupons', 'confirmation_number'],
@@ -153,7 +188,7 @@ export default function MarketingPage() {
       ) : (
         <ResourcePage
           title="Banners"
-          subtitle="Banner artwork itself is uploaded to the media endpoint (multipart); titles, links, placement and scheduling are managed here."
+          subtitle="Titles, links, placement and scheduling are managed here. Use the image button on a banner row to upload or replace its artwork (JPG, PNG or WEBP, max 5 MB)."
           endpoint="banners"
           icon="image"
           fields={bannerFields}
@@ -165,8 +200,18 @@ export default function MarketingPage() {
             starts_at: v.starts_at || null,
             expires_at: v.expires_at || null,
           })}
+          renderRowActions={(row, helpers) => (
+            <button type="button" onClick={() => pickArtwork(row, helpers.reload)} disabled={uploadingId === row.id}
+              className="rounded-lg p-1.5 text-neutral-500 hover:bg-neutral-100 disabled:opacity-50"
+              title={row.image_url ? 'Replace artwork' : 'Upload artwork'}
+              aria-label={`${row.image_url ? 'Replace' : 'Upload'} artwork for ${row.title}`}>
+              <span className="material-symbols-outlined text-[18px]">{uploadingId === row.id ? 'hourglass_top' : 'add_photo_alternate'}</span>
+            </button>
+          )}
         />
       )}
+      <input ref={artworkInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" aria-label="Choose banner artwork file"
+        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void onArtworkSelected(f); }} />
     </div>
   );
 }

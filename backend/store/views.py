@@ -14,7 +14,7 @@ from django.utils.decorators import method_decorator
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.views.decorators.csrf import csrf_exempt
-from rest_framework import filters, mixins, status, viewsets
+from rest_framework import filters, mixins, serializers as drf_serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -23,6 +23,10 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from django_filters.rest_framework import DjangoFilterBackend
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import (
+    OpenApiParameter, OpenApiResponse, extend_schema, extend_schema_view,
+)
 
 from .invoices import render_invoice_html
 from .models import (
@@ -53,6 +57,55 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 logger = logging.getLogger(__name__)
 
 
+# ---------------------------------------------------------------------------
+# Schema-only request/response shapes for the OpenAPI document. They mirror
+# the dicts returned by the custom APIViews below (never used at runtime).
+# ---------------------------------------------------------------------------
+
+class AuthSessionResponseSerializer(drf_serializers.Serializer):
+    user = UserProfileSerializer()
+    access = drf_serializers.CharField()
+    refresh = drf_serializers.CharField()
+
+
+class RefreshResponseSerializer(drf_serializers.Serializer):
+    access = drf_serializers.CharField()
+    refresh = drf_serializers.CharField(required=False)
+
+
+class RefreshRequestSerializer(drf_serializers.Serializer):
+    refresh = drf_serializers.CharField()
+
+
+class DetailResponseSerializer(drf_serializers.Serializer):
+    detail = drf_serializers.CharField()
+
+
+class CartItemRequestSerializer(drf_serializers.Serializer):
+    product_id = drf_serializers.IntegerField()
+    quantity = drf_serializers.IntegerField(required=False, default=1, min_value=1)
+
+
+class CartQuantitySerializer(drf_serializers.Serializer):
+    quantity = drf_serializers.IntegerField(min_value=1)
+
+
+class WishlistCreateRequestSerializer(drf_serializers.Serializer):
+    product_id = drf_serializers.IntegerField()
+
+
+class PaymentSimulateRequestSerializer(drf_serializers.Serializer):
+    order_id = drf_serializers.IntegerField()
+    state = drf_serializers.ChoiceField(
+        choices=['success', 'failed', 'cancelled'], required=False, default='success',
+    )
+
+
+class PublicReviewListResponseSerializer(drf_serializers.Serializer):
+    count = drf_serializers.IntegerField()
+    results = PublicReviewSerializer(many=True)
+
+
 def _annotated_active_categories():
     return Category.objects.filter(is_active=True).annotate(
         active_product_count=Count('products', filter=Q(products__is_active=True)),
@@ -67,6 +120,11 @@ class RegisterView(APIView):
     permission_classes = [AllowAny]
     throttle_scope = 'auth'
 
+    @extend_schema(
+        request=RegisterSerializer,
+        responses={201: AuthSessionResponseSerializer},
+        summary='Register a customer account',
+    )
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -79,11 +137,25 @@ class RegisterView(APIView):
         }, status=status.HTTP_201_CREATED)
 
 
+@extend_schema_view(
+    post=extend_schema(
+        request=LoginSerializer,
+        responses={200: AuthSessionResponseSerializer},
+        summary='Log in and receive JWT access/refresh tokens',
+    ),
+)
 class LoginView(TokenObtainPairView):
     serializer_class = LoginSerializer
     throttle_scope = 'auth'
 
 
+@extend_schema_view(
+    post=extend_schema(
+        request=RefreshRequestSerializer,
+        responses={200: RefreshResponseSerializer},
+        summary='Rotate an access token using a refresh token',
+    ),
+)
 class RefreshView(TokenRefreshView):
     throttle_scope = 'auth'
 
@@ -92,6 +164,7 @@ class LogoutView(APIView):
     permission_classes = [IsAuthenticated]
     throttle_scope = 'auth'
 
+    @extend_schema(request=RefreshRequestSerializer, responses={205: DetailResponseSerializer})
     def post(self, request):
         refresh = request.data.get('refresh')
         if not refresh:
@@ -103,6 +176,10 @@ class LogoutView(APIView):
         return Response({'detail': 'Logged out.'}, status=status.HTTP_205_RESET_CONTENT)
 
 
+@extend_schema_view(
+    get=extend_schema(responses=UserProfileSerializer, summary='Current user profile'),
+    patch=extend_schema(request=UserProfileUpdateSerializer, responses=UserProfileSerializer),
+)
 class MeView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -120,6 +197,7 @@ class PasswordChangeView(APIView):
     permission_classes = [IsAuthenticated]
     throttle_scope = 'auth'
 
+    @extend_schema(request=PasswordChangeSerializer, responses={200: DetailResponseSerializer})
     def post(self, request):
         serializer = PasswordChangeSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -142,6 +220,7 @@ class PasswordResetRequestView(APIView):
     permission_classes = [AllowAny]
     throttle_scope = 'auth'
 
+    @extend_schema(request=PasswordResetRequestSerializer, responses={200: DetailResponseSerializer})
     def post(self, request):
         serializer = PasswordResetRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -177,6 +256,7 @@ class PasswordResetConfirmView(APIView):
     permission_classes = [AllowAny]
     throttle_scope = 'auth'
 
+    @extend_schema(request=PasswordResetConfirmSerializer, responses={200: DetailResponseSerializer})
     def post(self, request):
         serializer = PasswordResetConfirmSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -210,6 +290,8 @@ class AddressViewSet(viewsets.ModelViewSet):
     MAX_ADDRESSES = 20
 
     def get_queryset(self):
+        if getattr(self, 'swagger_fake_view', False):
+            return CustomerAddress.objects.none()
         return CustomerAddress.objects.filter(user=self.request.user)
 
     @transaction.atomic
@@ -331,6 +413,14 @@ class BrandViewSet(viewsets.ReadOnlyModelViewSet):
         return Brand.objects.filter(is_active=True)
 
 
+@extend_schema_view(
+    list=extend_schema(responses=ShippingZoneSerializer(many=True), summary='List shipping zones'),
+    calculate=extend_schema(
+        request=ShippingCalculatorSerializer,
+        responses={200: OpenApiTypes.OBJECT},
+        summary='Calculate the delivery fee for a city, subtotal and weight',
+    ),
+)
 class ShippingViewSet(viewsets.ViewSet):
     permission_classes = [AllowAny]
     throttle_scope = 'public'
@@ -372,12 +462,17 @@ class ProductReviewPublicView(APIView):
             return [AllowAny()]
         return [IsAuthenticated()]
 
+    @extend_schema(responses={200: PublicReviewListResponseSerializer})
     def get(self, request, product_id):
         product = get_object_or_404(Product, pk=product_id, is_active=True)
         qs = product.reviews.filter(is_approved=True).select_related('user').order_by('-created_at')
         data = PublicReviewSerializer(qs, many=True).data
         return Response({'count': len(data), 'results': data})
 
+    @extend_schema(
+        request=ProductReviewInputSerializer,
+        responses={201: PublicReviewSerializer, 200: PublicReviewSerializer},
+    )
     @transaction.atomic
     def post(self, request, product_id):
         product = get_object_or_404(Product, pk=product_id, is_active=True)
@@ -408,10 +503,16 @@ class WishlistViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     serializer_class = WishlistItemSerializer
 
     def get_queryset(self):
+        if getattr(self, 'swagger_fake_view', False):
+            return WishlistItem.objects.none()
         return WishlistItem.objects.filter(user=self.request.user).select_related(
             'product__category', 'product__brand',
         )
 
+    @extend_schema(
+        request=WishlistCreateRequestSerializer,
+        responses={201: WishlistItemSerializer, 200: WishlistItemSerializer},
+    )
     def create(self, request):
         product_id = request.data.get('product_id')
         try:
@@ -425,6 +526,7 @@ class WishlistViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
             status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
         )
 
+    @extend_schema(request=None, responses={204: None})
     @action(detail=False, methods=['delete'], url_path=r'item/(?P<product_id>[0-9]+)')
     def remove_item(self, request, product_id=None):
         deleted, _ = WishlistItem.objects.filter(user=request.user, product_id=product_id).delete()
@@ -437,6 +539,7 @@ class CouponValidateView(APIView):
     permission_classes = [IsAuthenticated]
     throttle_scope = 'public'
 
+    @extend_schema(request=CouponValidateSerializer, responses={200: OpenApiTypes.OBJECT})
     def post(self, request):
         serializer = CouponValidateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -461,6 +564,7 @@ class StorefrontPublicView(APIView):
     permission_classes = [AllowAny]
     throttle_scope = 'public'
 
+    @extend_schema(responses=PublicStorefrontSerializer, summary='Public storefront settings, banners, categories and CMS content')
     def get(self, request):
         settings_obj = StorefrontSettings.load()
         return Response(PublicStorefrontSerializer(settings_obj, context={'request': request}).data)
@@ -479,12 +583,14 @@ class CartViewSet(viewsets.ViewSet):
             status=status_code,
         )
 
+    @extend_schema(responses=CartSerializer)
     def list(self, request):
         """Return the user's cart with live prices, creating it on first access."""
         cart = cart_service.get_cart(request.user)
         cart = cart_service.recalculate(cart)
         return self._serialize(cart, request)
 
+    @extend_schema(request=CartItemRequestSerializer, responses={201: CartSerializer})
     @action(detail=False, methods=['post'], url_path='items')
     def add_item(self, request):
         product_id = request.data.get('product_id')
@@ -492,6 +598,8 @@ class CartViewSet(viewsets.ViewSet):
         cart = cart_service.add_item(request.user, product_id, quantity)
         return self._serialize(cart, request, status.HTTP_201_CREATED)
 
+    @extend_schema(methods=['PATCH'], request=CartQuantitySerializer, responses={200: CartSerializer})
+    @extend_schema(methods=['DELETE'], request=None, responses={200: CartSerializer})
     @action(detail=False, methods=['patch', 'delete'], url_path=r'items/(?P<product_id>[0-9]+)')
     def item_detail(self, request, product_id=None):
         if request.method == 'DELETE':
@@ -502,6 +610,8 @@ class CartViewSet(viewsets.ViewSet):
             cart = cart_service.update_item(request.user, product_id, request.data.get('quantity'))
         return self._serialize(cart, request)
 
+    @extend_schema(methods=['POST'], request=None, responses={200: CartSerializer})
+    @extend_schema(methods=['DELETE'], request=None, responses={200: CartSerializer})
     @action(detail=False, methods=['post', 'delete'], url_path='clear')
     def clear(self, request):
         cart = cart_service.clear_cart(request.user)
@@ -517,6 +627,8 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
     serializer_class = OrderSerializer
 
     def get_queryset(self):
+        if getattr(self, 'swagger_fake_view', False):
+            return Order.objects.none()
         qs = (
             Order.objects.filter(user=self.request.user)
             .select_related('shipping_zone', 'coupon', 'payment')
@@ -529,6 +641,7 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
             qs = qs.filter(status=status_filter)
         return qs
 
+    @extend_schema(request=OrderCreateSerializer, responses={201: OrderSerializer})
     def create(self, request):
         """Create an order from the cart using server-side pricing and stock."""
         serializer = OrderCreateSerializer(data=request.data)
@@ -546,6 +659,7 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
             status=status.HTTP_201_CREATED,
         )
 
+    @extend_schema(request=OrderQuoteSerializer, responses={200: OpenApiTypes.OBJECT})
     @action(detail=False, methods=['post'])
     def quote(self, request):
         """Price the current cart (delivery, coupon, tax) without creating an order."""
@@ -572,6 +686,7 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
             },
         })
 
+    @extend_schema(request=None, responses=OrderSerializer)
     @action(detail=True, methods=['post'])
     def cancel(self, request, pk=None):
         """Cancel the order and release/restore stock."""
@@ -580,6 +695,7 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
         order = self.get_queryset().get(pk=order.pk)
         return Response(OrderSerializer(order, context=self.get_serializer_context()).data)
 
+    @extend_schema(responses={(200, 'text/html'): OpenApiTypes.STR})
     @action(detail=True, methods=['get'])
     def invoice(self, request, pk=None):
         """Printable HTML invoice for the customer's own order."""
@@ -596,12 +712,15 @@ class NotificationViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = NotificationSerializer
 
     def get_queryset(self):
+        if getattr(self, 'swagger_fake_view', False):
+            return Notification.objects.none()
         return Notification.objects.filter(user=self.request.user)
 
     def _mark_all_read(self, request):
         marked = self.get_queryset().filter(is_read=False).update(is_read=True)
         return Response({'marked': marked, 'unread_count': 0})
 
+    @extend_schema(request=None, responses=NotificationSerializer)
     @action(detail=True, methods=['patch', 'post'])
     def read(self, request, pk=None):
         notification = self.get_object()
@@ -610,10 +729,12 @@ class NotificationViewSet(viewsets.ReadOnlyModelViewSet):
             notification.save(update_fields=['is_read'])
         return Response(self.get_serializer(notification).data)
 
+    @extend_schema(request=None, responses={200: OpenApiTypes.OBJECT})
     @action(detail=False, methods=['post'], url_path='mark_all_read')
     def mark_all_read(self, request):
         return self._mark_all_read(request)
 
+    @extend_schema(request=None, responses={200: OpenApiTypes.OBJECT})
     @action(detail=False, methods=['post'], url_path='mark-all-read')
     def mark_all_read_alias(self, request):
         return self._mark_all_read(request)
@@ -677,6 +798,7 @@ class PaymentMethodsView(APIView):
     permission_classes = [AllowAny]
     throttle_scope = 'payment'
 
+    @extend_schema(responses={200: OpenApiTypes.OBJECT}, summary='Public payment methods and availability')
     def get(self, request):
         return Response(payments_service.payment_methods_info())
 
@@ -686,6 +808,7 @@ class PaymentInitiateView(APIView):
     permission_classes = [IsAuthenticated]
     throttle_scope = 'payment'
 
+    @extend_schema(request=PaymentInitiateSerializer, responses={200: OpenApiTypes.OBJECT})
     def post(self, request):
         serializer = PaymentInitiateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -705,6 +828,7 @@ class PaymentVerifyView(APIView):
     permission_classes = [IsAuthenticated]
     throttle_scope = 'payment'
 
+    @extend_schema(request=PaymentVerifySerializer, responses={200: OpenApiTypes.OBJECT})
     def post(self, request):
         serializer = PaymentVerifySerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -714,6 +838,17 @@ class PaymentVerifyView(APIView):
         return Response(result)
 
 
+@extend_schema_view(
+    get=extend_schema(
+        parameters=[OpenApiParameter('pidx', str, OpenApiParameter.QUERY)],
+        responses={200: OpenApiTypes.OBJECT, 302: OpenApiResponse(description='Browser redirect to storefront confirmation')},
+    ),
+    post=extend_schema(
+        parameters=[OpenApiParameter('pidx', str, OpenApiParameter.QUERY)],
+        request=OpenApiTypes.OBJECT,
+        responses={200: OpenApiTypes.OBJECT, 302: OpenApiResponse(description='Browser redirect to storefront confirmation')},
+    ),
+)
 @method_decorator(csrf_exempt, name='dispatch')
 class PaymentKhaltiCallbackView(APIView):
     """Khalti browser return URL. The query string is only used to find the
@@ -737,6 +872,17 @@ class PaymentKhaltiCallbackView(APIView):
         return self._handle(request)
 
 
+@extend_schema_view(
+    get=extend_schema(
+        parameters=[OpenApiParameter('data', str, OpenApiParameter.QUERY)],
+        responses={200: OpenApiTypes.OBJECT, 302: OpenApiResponse(description='Browser redirect to storefront confirmation')},
+    ),
+    post=extend_schema(
+        parameters=[OpenApiParameter('data', str, OpenApiParameter.QUERY)],
+        request=OpenApiTypes.OBJECT,
+        responses={200: OpenApiTypes.OBJECT, 302: OpenApiResponse(description='Browser redirect to storefront confirmation')},
+    ),
+)
 @method_decorator(csrf_exempt, name='dispatch')
 class PaymentEsewaCallbackView(APIView):
     """eSewa success/failure return URL. Signature is checked and the final
@@ -768,6 +914,12 @@ class PaymentEsewaCallbackView(APIView):
         return self._handle(request)
 
 
+@extend_schema_view(
+    get=extend_schema(
+        parameters=[OpenApiParameter('reference', str, OpenApiParameter.QUERY)],
+        responses={200: OpenApiTypes.OBJECT, 302: OpenApiResponse(description='Browser redirect to storefront confirmation')},
+    ),
+)
 @method_decorator(csrf_exempt, name='dispatch')
 class PaymentTestCallbackView(APIView):
     """Test-mode browser redirect URL. It only triggers verification against the
@@ -796,6 +948,7 @@ class PaymentTestSimulateView(APIView):
     permission_classes = [IsAuthenticated]
     throttle_scope = 'payment'
 
+    @extend_schema(request=PaymentSimulateRequestSerializer, responses={200: OpenApiTypes.OBJECT})
     def post(self, request):
         if not payments_service.test_mode_enabled():
             raise ServiceError('PAYMENT_PROVIDER_UNAVAILABLE', 'Test payment mode is disabled.', status_code=404)
@@ -819,6 +972,12 @@ class PaymentTestWebhookView(APIView):
     permission_classes = [AllowAny]
     throttle_scope = 'payment'
 
+    @extend_schema(
+        parameters=[OpenApiParameter('X-Payment-Signature', str, OpenApiParameter.HEADER, required=True)],
+        request=OpenApiTypes.OBJECT,
+        responses={200: OpenApiTypes.OBJECT},
+        summary='Signed test-mode payment webhook (requires PAYMENTS_TEST_MODE)',
+    )
     def post(self, request):
         raw_body = request.body or b''
         signature = request.headers.get('X-Payment-Signature') or request.META.get('HTTP_X_PAYMENT_SIGNATURE', '')

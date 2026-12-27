@@ -29,14 +29,14 @@
                 <span class="products-count" id="orders-count"></span>
             </div>
 
-            <div class="orders-filters" id="order-filters" role="tablist" aria-label="Filter orders by status">
-                <button type="button" class="filter-chip active" data-filter="all">All Orders</button>
-                <button type="button" class="filter-chip" data-filter="pending">Pending</button>
-                <button type="button" class="filter-chip" data-filter="confirmed">Confirmed</button>
-                <button type="button" class="filter-chip" data-filter="packed">Packed</button>
-                <button type="button" class="filter-chip" data-filter="shipped">Shipped</button>
-                <button type="button" class="filter-chip" data-filter="delivered">Delivered</button>
-                <button type="button" class="filter-chip" data-filter="cancelled">Cancelled</button>
+            <div class="orders-filters" id="order-filters" role="group" aria-label="Filter orders by status">
+                <button type="button" class="filter-chip active" data-filter="all" aria-pressed="true">All Orders</button>
+                <button type="button" class="filter-chip" data-filter="pending" aria-pressed="false">Pending</button>
+                <button type="button" class="filter-chip" data-filter="confirmed" aria-pressed="false">Confirmed</button>
+                <button type="button" class="filter-chip" data-filter="packed" aria-pressed="false">Packed</button>
+                <button type="button" class="filter-chip" data-filter="shipped" aria-pressed="false">Shipped</button>
+                <button type="button" class="filter-chip" data-filter="delivered" aria-pressed="false">Delivered</button>
+                <button type="button" class="filter-chip" data-filter="cancelled" aria-pressed="false">Cancelled</button>
             </div>
 
             <div class="orders-list" id="orders-list">
@@ -101,7 +101,7 @@
         function renderFilterChips() {
             els.filters.querySelectorAll('.filter-chip').forEach((button) => {
                 button.classList.toggle('active', button.dataset.filter === state.status);
-                button.setAttribute('aria-selected', String(button.dataset.filter === state.status));
+                button.setAttribute('aria-pressed', String(button.dataset.filter === state.status));
             });
         }
 

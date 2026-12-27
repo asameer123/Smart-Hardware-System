@@ -89,7 +89,12 @@
                             <span class="material-symbols-outlined">tune</span>
                             <span>Filters</span>
                         </div>
-                        <button type="button" class="filter-clear-all" id="clear-filters-sidebar">Clear all</button>
+                        <div class="filter-header-actions">
+                            <button type="button" class="filter-clear-all" id="clear-filters-sidebar">Clear all</button>
+                            <button type="button" class="filter-close" id="filters-close" aria-label="Close filters">
+                                <span class="material-symbols-outlined">close</span>
+                            </button>
+                        </div>
                     </div>
 
                     <div class="filter-group">
@@ -592,6 +597,21 @@
             els.filtersToggle?.addEventListener('click', () => {
                 const open = els.sidebar.classList.toggle('open');
                 els.filtersToggle.setAttribute('aria-expanded', String(open));
+            });
+            const closeFilters = () => {
+                if (!els.sidebar?.classList.contains('open')) return;
+                els.sidebar.classList.remove('open');
+                els.filtersToggle?.setAttribute('aria-expanded', 'false');
+            };
+            document.getElementById('filters-close')?.addEventListener('click', () => {
+                closeFilters();
+                els.filtersToggle?.focus();
+            });
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && els.sidebar?.classList.contains('open')) {
+                    closeFilters();
+                    els.filtersToggle?.focus();
+                }
             });
 
             await loadProducts();

@@ -762,8 +762,6 @@
 }
 
 .cart-item .cart-item-image.product-media {
-    width: 92px;
-    height: 92px;
     flex-shrink: 0;
     border-radius: var(--radius-md);
     overflow: hidden;
@@ -831,6 +829,7 @@
 
 .coupon-input-row .input-field {
     flex: 1;
+    min-width: 0;
     text-transform: uppercase;
 }
 
@@ -1321,4 +1320,42 @@ footer a,
 #site-footer .footer-bottom,
 #site-footer .footer-bottom p {
     color: #CBD2D9;
+}
+
+/* Product detail: orange accents on light surfaces need AA contrast. */
+.context-badge-primary,
+.context-badge .material-symbols-outlined {
+    color: #A63E00;
+}
+
+.tab.active {
+    color: #A63E00;
+    border-bottom-color: #C2410C;
+}
+
+.badge-sale {
+    background: #C2410C;
+    color: #fff;
+}
+
+/* Order confirmation: orange accent text on white/tinted surfaces needs AA contrast. */
+.confirmation-step.current .confirmation-step-label,
+.confirmation-dispatch-badge .dispatch-label {
+    color: #A63E00;
+}
+
+/* Cart & checkout step indicators / totals: darker orange for AA text contrast. */
+.step-indicator-item.active {
+    color: #A63E00;
+}
+
+.step-indicator-item.active .step-indicator-num {
+    background-color: #C2410C;
+    color: #fff;
+}
+
+.po-ref,
+.free-delivery-amount,
+.free-delivery-label .material-symbols-outlined {
+    color: #A63E00;
 }

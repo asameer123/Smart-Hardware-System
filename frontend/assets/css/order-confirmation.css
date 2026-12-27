@@ -329,6 +329,69 @@
     margin: 0 0 var(--space-4) 0;
 }
 
+/* Summary rows / dividers are shared with cart & checkout, which this page
+   does not load — define them here so totals and items stay aligned. */
+.confirmation-summary .summary-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    font-size: var(--text-sm);
+    color: var(--color-slate);
+    padding: var(--space-1) 0;
+}
+
+.confirmation-summary .summary-row > :last-child {
+    color: var(--color-on-surface);
+    font-weight: var(--weight-medium);
+    white-space: nowrap;
+}
+
+.confirmation-summary .summary-total {
+    font-size: var(--text-lg);
+    font-weight: 700;
+    color: var(--color-on-surface);
+    padding-top: var(--space-3);
+    margin-top: var(--space-2);
+    border-top: 1px solid var(--color-border);
+}
+
+.confirmation-summary .summary-divider {
+    height: 1px;
+    background-color: var(--color-border);
+    margin: var(--space-4) 0;
+}
+
+.confirmation-summary .confirm-items {
+    gap: var(--space-4);
+}
+
+.confirmation-summary .confirm-item > .price {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+    color: var(--color-on-surface);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.confirmation-summary h4 {
+    font-size: var(--text-sm);
+    font-weight: 700;
+    color: var(--color-on-surface);
+}
+
+@media (max-width: 767px) {
+    .confirmation-summary .confirm-item {
+        align-items: flex-start;
+    }
+
+    .confirmation-summary .confirm-item-name {
+        white-space: normal;
+        overflow: visible;
+        line-height: 1.35;
+    }
+}
+
 /* ---------- Responsive ---------- */
 @media (max-width: 768px) {
     .confirmation-hero {

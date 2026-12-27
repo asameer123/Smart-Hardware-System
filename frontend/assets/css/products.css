@@ -240,7 +240,7 @@
 /* ---------- Layout ---------- */
 .products-layout {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-6);
     align-items: start;
 }
@@ -255,6 +255,7 @@
 .filters-sidebar {
     display: flex;
     flex-direction: column;
+    min-width: 0;
     background-color: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
@@ -282,6 +283,33 @@
 
 .filter-header-left .material-symbols-outlined {
     color: var(--color-primary);
+    font-size: 20px;
+}
+
+.filter-header-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.filter-close {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-md);
+    color: var(--color-slate);
+    background-color: var(--color-surface-low);
+    transition: all var(--transition-fast);
+}
+
+.filter-close:hover {
+    color: var(--color-on-surface);
+    background-color: var(--color-surface-high);
+}
+
+.filter-close .material-symbols-outlined {
     font-size: 20px;
 }
 
@@ -355,6 +383,7 @@
 .products-content {
     display: flex;
     flex-direction: column;
+    min-width: 0;
     gap: var(--space-6);
 }
 
@@ -418,6 +447,10 @@
 /* ---------- Responsive ---------- */
 @media (max-width: 1023px) {
     .filters-toggle {
+        display: inline-flex;
+    }
+
+    .filter-close {
         display: inline-flex;
     }
 

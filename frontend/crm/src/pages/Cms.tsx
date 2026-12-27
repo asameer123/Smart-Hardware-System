@@ -246,13 +246,15 @@ export default function CmsPage() {
             {sections.map((s, idx) => {
               const label = SECTION_DEFS.find(([k]) => k === s.key)?.[1] ?? s.key;
               return (
-                <div key={s.key} className="flex items-center gap-3 rounded-lg border border-line px-3.5 py-2.5">
-                  <span className="material-symbols-outlined text-[18px] text-neutral-300" aria-hidden="true">drag_indicator</span>
-                  <span className="flex-1 text-sm font-medium">{label}</span>
-                  <Toggle label={s.enabled ? 'Visible' : 'Hidden'} checked={s.enabled}
-                    onChange={(v) => setSections((prev) => prev.map((r, i) => i === idx ? { ...r, enabled: v } : r))} />
-                  <button type="button" className="rounded-lg p-1.5 text-neutral-500 hover:bg-neutral-100" aria-label={`Move ${label} up`} onClick={() => setSections((prev) => move(prev, idx, -1))}><span className="material-symbols-outlined text-[18px]">arrow_upward</span></button>
-                  <button type="button" className="rounded-lg p-1.5 text-neutral-500 hover:bg-neutral-100" aria-label={`Move ${label} down`} onClick={() => setSections((prev) => move(prev, idx, 1))}><span className="material-symbols-outlined text-[18px]">arrow_downward</span></button>
+                <div key={s.key} className="flex flex-wrap items-center gap-x-2 gap-y-2 rounded-lg border border-line px-3 py-2.5 sm:gap-x-3 sm:px-3.5">
+                  <span className="material-symbols-outlined hidden text-[18px] text-neutral-300 sm:inline" aria-hidden="true">drag_indicator</span>
+                  <span className="min-w-[84px] flex-1 truncate text-sm font-medium" title={label}>{label}</span>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Toggle label={s.enabled ? 'Visible' : 'Hidden'} checked={s.enabled}
+                      onChange={(v) => setSections((prev) => prev.map((r, i) => i === idx ? { ...r, enabled: v } : r))} />
+                    <button type="button" className="rounded-lg p-1.5 text-neutral-500 hover:bg-neutral-100" aria-label={`Move ${label} up`} onClick={() => setSections((prev) => move(prev, idx, -1))}><span className="material-symbols-outlined text-[18px]">arrow_upward</span></button>
+                    <button type="button" className="rounded-lg p-1.5 text-neutral-500 hover:bg-neutral-100" aria-label={`Move ${label} down`} onClick={() => setSections((prev) => move(prev, idx, 1))}><span className="material-symbols-outlined text-[18px]">arrow_downward</span></button>
+                  </div>
                 </div>
               );
             })}

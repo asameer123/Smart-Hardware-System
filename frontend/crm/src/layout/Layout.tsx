@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, hasRole, displayRoleLabel } from '../auth';
@@ -37,6 +37,7 @@ export default function Layout() {
   const [notifications, setNotifications] = useState<any[]>([]);
   const [unread, setUnread] = useState(0);
   const notifRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   const loadNotifications = useCallback(async () => {
     try {
@@ -56,6 +57,19 @@ export default function Layout() {
     document.addEventListener('mousedown', onDoc);
     return () => document.removeEventListener('mousedown', onDoc);
   }, []);
+
+  // Escape closes the mobile navigation drawer and returns focus to the trigger.
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSidebarOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [sidebarOpen]);
 
   const onSearch = (e: FormEvent) => {
     e.preventDefault();
@@ -110,6 +124,9 @@ export default function Layout() {
             <p className="truncate text-sm font-medium text-white">{user?.name || user?.email}</p>
             <p className="truncate text-xs text-neutral-400">{displayRoleLabel(user)}</p>
           </div>
+          <a href="../" target="_blank" rel="noopener" className="rounded-lg p-1.5 text-neutral-400 hover:bg-white/10 hover:text-white" aria-label="Open storefront" title="Open storefront">
+            <span className="material-symbols-outlined text-[20px]">storefront</span>
+          </a>
           <button type="button" onClick={() => void logout().then(() => navigate('/login'))}
             className="rounded-lg p-1.5 text-neutral-400 hover:bg-white/10 hover:text-white" aria-label="Sign out" title="Sign out">
             <span className="material-symbols-outlined text-[20px]">logout</span>
@@ -121,6 +138,7 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen bg-surface lg:flex">
+      <a href="#main-content" className="skip-link">Skip to main content</a>
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 bg-charcoal lg:block">{sidebarContent}</aside>
 
@@ -134,7 +152,7 @@ export default function Layout() {
 
       <div className="min-w-0 flex-1">
         <header className="sticky top-0 z-40 flex items-center gap-3 border-b border-line bg-white/95 px-4 py-3 backdrop-blur sm:px-6">
-          <button type="button" className="rounded-lg p-1.5 hover:bg-neutral-100 lg:hidden" onClick={() => setSidebarOpen(true)} aria-label="Open menu">
+          <button ref={menuButtonRef} type="button" className="rounded-lg p-1.5 hover:bg-neutral-100 lg:hidden" onClick={() => setSidebarOpen(true)} aria-label="Open menu">
             <span className="material-symbols-outlined">menu</span>
           </button>
           <p className="hidden font-display text-base font-bold text-ink sm:block">{activeItem?.label ?? 'CRM'}</p>
@@ -157,7 +175,7 @@ export default function Layout() {
               ) : null}
             </button>
             {notifOpen ? (
-              <div className="absolute right-0 top-full z-50 mt-2 w-[min(90vw,360px)] overflow-hidden rounded-2xl border border-line bg-white shadow-xl" role="menu" aria-label="Notifications">
+              <div className="absolute right-0 top-full z-50 mt-2 w-[min(90vw,360px)] overflow-hidden rounded-2xl border border-line bg-white shadow-xl" role="region" aria-label="Notifications">
                 <div className="flex items-center justify-between border-b border-line px-4 py-3">
                   <p className="font-display text-sm font-bold">Notifications</p>
                   <button type="button" className="text-xs font-medium text-brand hover:underline" onClick={() => void loadNotifications()}>Refresh</button>
@@ -195,8 +213,17 @@ export default function Layout() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6">
-          <Outlet />
+        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1400px] px-4 py-6 outline-none sm:px-6">
+          <Suspense
+            fallback={(
+              <div className="flex min-h-[50vh] items-center justify-center" role="status" aria-live="polite">
+                <span className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-brand" aria-hidden="true" />
+                <span className="sr-only">Loading…</span>
+              </div>
+            )}
+          >
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

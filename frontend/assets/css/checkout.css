@@ -130,14 +130,14 @@
 /* ---------- Layout ---------- */
 .checkout-layout {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-8);
     align-items: start;
 }
 
 @media (min-width: 1024px) {
     .checkout-layout {
-        grid-template-columns: 8fr 4fr;
+        grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
     }
 }
 
@@ -145,6 +145,7 @@
 .checkout-forms {
     display: flex;
     flex-direction: column;
+    min-width: 0;
     gap: var(--space-8);
 }
 
@@ -158,14 +159,14 @@
 /* ---------- Saved Addresses ---------- */
 .saved-addresses {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
     margin-bottom: var(--space-6);
 }
 
 @media (min-width: 768px) {
     .saved-addresses {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
@@ -243,13 +244,13 @@
 
 .form-grid {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
 }
 
 @media (min-width: 768px) {
     .form-grid {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 

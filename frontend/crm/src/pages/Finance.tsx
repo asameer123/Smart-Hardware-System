@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import api, { formatCurrency, formatDate, formatDateTime } from '../lib/api';
-import { Badge, Btn, Card, EmptyState, ErrorState, Field, Modal, PageHeader, Pagination, ResourcePage, SkeletonRows, StatusBadge, confirmAction, inputCls, toast, useResourceList } from '../components/ui';
+import { Badge, Btn, Card, EmptyState, ErrorState, Field, KpiCard, Modal, PageHeader, Pagination, ResourcePage, SkeletonRows, StatusBadge, confirmAction, inputCls, selectCls, toast, useResourceList } from '../components/ui';
 import { ApiError } from '../lib/api';
 import type { ColumnDef, FieldDef } from '../components/ui';
 
@@ -58,21 +58,8 @@ function OverviewTab() {
           {reconciling ? 'Reconciling…' : 'Reconcile pending payments'}
         </Btn>
       </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {kpis.map((k) => (
-          <Card key={k.label} className="p-5">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-neutral-400">{k.label}</p>
-                <p className="mt-1.5 font-display text-[24px] font-extrabold leading-none">{k.value}</p>
-                {k.hint ? <p className="mt-2 text-xs text-neutral-400">{k.hint}</p> : null}
-              </div>
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-brand">
-                <span className="material-symbols-outlined text-[22px]" aria-hidden="true">{k.icon}</span>
-              </span>
-            </div>
-          </Card>
-        ))}
+      <div className="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2 xl:grid-cols-3">
+        {kpis.map((k) => <KpiCard key={k.label} {...k} />)}
       </div>
 
       <Card className="mt-4 overflow-hidden">
@@ -175,11 +162,11 @@ function PaymentsTab() {
           <input className={`${inputCls} pl-10`} placeholder="Order #, reference, email…" value={list.search}
             onChange={(e) => { list.setSearch(e.target.value); list.setPage(1); }} aria-label="Search payments" />
         </div>
-        <select className={`${inputCls} w-auto`} value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); list.setPage(1); }} aria-label="Filter by status">
+        <select className={selectCls} value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); list.setPage(1); }} aria-label="Filter by status">
           <option value="">All statuses</option>
           {['initiated', 'pending', 'success', 'failed', 'cancelled', 'refunded'].map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
-        <select className={`${inputCls} w-auto`} value={methodFilter} onChange={(e) => { setMethodFilter(e.target.value); list.setPage(1); }} aria-label="Filter by method">
+        <select className={selectCls} value={methodFilter} onChange={(e) => { setMethodFilter(e.target.value); list.setPage(1); }} aria-label="Filter by method">
           <option value="">All methods</option>
           {Object.entries(METHOD_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
@@ -378,7 +365,7 @@ function RefundsTab() {
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <select className={`${inputCls} w-auto`} value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); list.setPage(1); }} aria-label="Filter refunds by status">
+        <select className={selectCls} value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); list.setPage(1); }} aria-label="Filter refunds by status">
           <option value="">All statuses</option>
           {['pending', 'success', 'failed'].map((s) => <option key={s} value={s}>{s}</option>)}
         </select>

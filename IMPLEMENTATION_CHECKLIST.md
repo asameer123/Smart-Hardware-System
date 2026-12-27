@@ -1,6 +1,6 @@
 # Smart Hardware System — Implementation Checklist
 
-**Last updated:** 2026-12-17 (Phase 6 QA/security/accessibility/E2E completed; Phase 3 live sandbox E2E still blocked on credentials; Phase 7 next)
+**Last updated:** 2026-12-27 (post-delivery hardening completed: OpenAPI schema, CRM code-splitting, Node unit tests, keyboard + expanded axe audits, PostgreSQL 16 concurrency + full suite; live Khalti/eSewa sandbox E2E still BLOCKED on credentials)
 **Legend:** `[x]` DONE · `[~]` PARTIAL · `[ ]` TODO · `[!]` BLOCKED
 A `[x]` is only set when implementation **and** its test/verification actually executed and passed.
 Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** later.
@@ -22,25 +22,25 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 
 ### Configuration / infrastructure
 - [~] **P0** Settings split by environment: env-driven single `settings.py` with `DEBUG` defaulting to `False` when unset; separate base/dev/prod modules **not** created
-- [x] **P0** `DATABASE_URL` supports SQLite (fallback) and PostgreSQL (env-driven); parser unit-tested, fresh SQLite migrate + seed verified; live PostgreSQL connection **not executed** (no server available)
+- [x] **P0** `DATABASE_URL` supports SQLite (fallback) and PostgreSQL (env-driven); parser unit-tested, fresh SQLite migrate + seed verified; **live PostgreSQL 16.15 full suite (286/286) + 3 real concurrency tests executed 2026-12-27**
 - [~] **P0** Logging: console LOGGING config for root / `django.request` / `store`; no bodies or tokens logged; JSON structured logging not implemented
 - [x] **P0** Error envelope `{error:{code,message,fields?}}` for DRF + service errors; executed tests cover 400/401/404/405/429
 - [x] **P0** Throttling via `ScopedRateThrottle` (`auth`, `public`, `payment` scopes); login 429 test executed
 - [x] **P1** Media storage upload validation (type/size/dimensions) — **completed in Phase 2** via `services/uploads.py` + product/category/brand/banner endpoints; invalid-type/size tests executed
 - [x] **P1** `AuditLog` model + logging config; **completed in Phase 2** — `AuditMixin` on CRM mutation viewsets/actions + explicit audit entries in stock/refund/staff/CMS/card flows; field names only, no values (not global middleware — applied per CRM mutation)
-- [ ] **P2** Backup/restore command documented
+- [x] **P2** Backup/restore documented — README production checklist + `docs/operations-runbook.md` §3 (SQLite `.backup`, PostgreSQL `pg_dump`/`pg_restore`, media backup + restore verification guidance)
 
 ### Auth & RBAC
 - [x] **P0** `/auth/me/` requires auth (401 envelope for anonymous, no 500); `PATCH /auth/me/` updates profile (phone validated)
-- [x] **P0** Register contract: `name` accepted, Google-email + Nepali-phone parity server-side, `AUTH_PASSWORD_VALIDATORS` applied, `CustomerProfile` + activity created
+- [x] **P0** Register contract: `name` accepted, Google-email + phone parity server-side (phone rule relaxed 2026-12-27 from Nepali-only to 7–15 digits with optional `+`, separators stripped; migration `0007_alter_user_phone`), `AUTH_PASSWORD_VALIDATORS` applied, `CustomerProfile` + activity created
 - [x] **P0** Login response includes `user` (with `role`) + tokens
 - [x] **P0** Logout blacklists refresh token (205); refresh rotation + blacklist-after-rotation enabled and tested
 - [x] **P0** Staff roles on `User.role` (customer + 8 staff roles) and permission classes `IsCRMStaff`, `HasCRMRole`, `IsOwnerOrReadOnly`; permission-class tests executed. Django `Group` sync not implemented (role field is the source of truth)
 - [x] **P0** Permission-protected CRM endpoints — **completed in Phase 2**; `HasCRMRole` enforced on every `/api/v1/crm/` route; 36-endpoint × 7-role matrix executed in `test_crm_access.py`
 - [x] **P1** Staff management endpoints (create, deactivate, assign role) — **completed in Phase 2** (`/crm/staff/`, Owner/Store Admin only, owner-guard rules tested)
-- [ ] **P1** Password reset flow
-- [~] **P1** Profile update endpoint `PATCH /auth/me/` tested; `CustomerAddress` model exists, address CRUD endpoints not yet
-- [ ] **P2** Email verification / notification templates sending (CRUD for templates **done in Phase 2**; actual email delivery not implemented)
+- [x] **P1** Password reset flow — completed Phase 4: `POST /auth/password/reset/`, `POST /auth/password/reset/confirm/` (single-use uid/token), `POST /auth/password/change/`; forgot/reset pages wired on storefront; backend tests + axe scans pass
+- [x] **P1** Profile update endpoint `PATCH /auth/me/` tested; saved-address CRUD `/addresses/` + `/addresses/{id}/` completed in Phase 4 (owner-scoped, max 20, default promotion) with backend tests + browser verification
+- [~] **P2** Email verification / notification templates sending — CRUD for templates done in Phase 2; password-reset email delivery is implemented via `EMAIL_BACKEND` (console by default, SMTP when configured), but there is no email-verification flow or automatic notification dispatch
 
 ### Data model & migrations (clean migrate from empty DB)
 - [x] **P0** `ProductImage` (multiple, ordering, primary)
@@ -60,12 +60,12 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 - [x] **P0** `StorefrontSettings` (singleton: identity, colours, tax, free-shipping threshold, payment/notification/CMS JSON blocks)
 - [x] **P1** `ProductReview`, `WishlistItem`
 - [x] **P1** `NotificationTemplate`, `AuditLog`
-- [x] **P1** Migrations `0004_...` (Phase 1) and `0005_orderitem_unit_cost_expense` (Phase 2: `OrderItem.unit_cost` snapshot + `Expense`); `makemigrations --check` clean; fresh empty-DB `migrate` + `seed` verified
+- [x] **P1** Migrations `0004_...` (Phase 1), `0005_orderitem_unit_cost_expense` (Phase 2), `0006_payment_provider_choices` (Phase 3, applied to dev DB), `0007_alter_user_phone` (2026-12-27 phone-rule alignment); `makemigrations --check` clean; fresh empty-DB `migrate` + `seed` verified; full migrate + 286-test suite verified on PostgreSQL 16.15
 
 ### Service layer
 - [x] **P0** `services/pricing.py` — subtotal/discount/coupon/tax/total (Decimal, server-authoritative)
 - [x] **P0** Shipping zone/weight/free-above engine (`store/shipping.py`, used by orders service), tests executed
-- [x] **P0** `services/inventory.py` — adjust, reserve, release, commit, expiry + ledger with `select_for_update` inside atomic blocks; **transfers (`complete_transfer`, `cancel_transfer`) completed in Phase 2**. Locking tested sequentially on SQLite; multi-thread/PostgreSQL lock test not run
+- [x] **P0** `services/inventory.py` — adjust, reserve, release, commit, expiry + ledger with `select_for_update` inside atomic blocks; **transfers (`complete_transfer`, `cancel_transfer`) completed in Phase 2**. Locking tested sequentially on SQLite **and** with 3 real multi-thread PostgreSQL 16 concurrency tests (2026-12-27)
 - [x] **P0** `services/orders.py` — create from cart in transaction, item snapshots incl. `unit_cost`, state machine transitions, cancel with stock restore/release, reservations + expiry, coupons, `quote_order`
 - [x] **P0** `services/cart.py` — merged/validated cart, strict quantity parsing, active/available-stock checks, price from DB
 - [~] **P1** `services/catalog.py`, `services/customers.py` not created as separate modules (catalog/public logic lives in `views.py`/`serializers.py`; customer CRM logic lives in `crm_views.py`); `services/reports.py` (real aggregates), `services/audit.py`, `services/uploads.py` **completed in Phase 2**
@@ -74,10 +74,10 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 ### Backend tests (Phase 1)
 - [x] **P0** Old vacuous `test_stock_decrement` removed; replaced by real reservation/commit/ledger tests
 - [x] **P0** Smoke tests create every new model and verify key relations/snapshots; property/validator/permission/card-config/settings tests
-- [~] **P0** Auth tests: register (Google email + Nepali phone parity), login shape, `me`, refresh rotation, logout, throttle — all executed; password-reset tests impossible (feature not built)
+- [x] **P0** Auth tests: register (Google email + 7–15 digit phone parity; initially Nepali-only, relaxed 2026-12-27), login shape, `me`, refresh rotation, logout, throttle, password reset/change — all executed
 - [x] **P0** Permission-class tests per role executed; **endpoint-level CRM matrix executed in Phase 2**
 - [x] **P0** Pricing/coupon/shipping/tax calculation tests executed
-- [x] **P0** Inventory reservation/expiry/commit/release/restore tests executed (sequential SQLite; no true concurrency test)
+- [x] **P0** Inventory reservation/expiry/commit/release/restore tests executed (sequential SQLite + true PostgreSQL concurrency: last-unit oversell, direct reservations, concurrent duplicate webhooks)
 - [x] **P0** Order creation/snapshot/transitions/cancel/coupon/rollback/notifications tests executed
 - [x] **P1** Query-count (N+1) tests — **executed in Phase 2** using `CaptureQueriesContext` for CRM product list, CRM inventory list, CRM orders/customers lists, public product detail and category tree (query count constant when rows are added)
 - [x] **P0** Target ≥ 40 meaningful tests: **128/128 executed and passing** in Phase 1 (see `QA_REPORT.md` §2.5)
@@ -116,7 +116,7 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 - [x] **P0** Settings: business identity, logo, colors, currency, contact, tax, delivery zones/charges/free threshold, payment method toggles, env-based credential **presence** booleans (values never exposed), notification templates CRUD, email settings block
 - [x] **P0** Product Card Designer: whitelisted schema (image ratio/fit, visibility flags for title, SKU, description, price, original price, discount/new/bestseller/featured badges, stock indicator, rating, reviews, wishlist, quick view, add-to-cart, button text/style, colors, border, radius, typography, spacing, grid/list) + global presets with atomic default switching + per-product preset/override + publish/unpublish + effective-config resolution on public product detail; no arbitrary HTML/JS
 - [x] **P0** Staff & roles management; audit log listing (field names only); owner-protection and self-modification guards
-- [~] **P1** OpenAPI schema/docs: `docs/api-spec.md` rewritten to match implementation; machine-readable OpenAPI schema **not** generated
+- [x] **P1** OpenAPI schema/docs: `docs/api-spec.md` rewritten to match implementation; machine-readable OpenAPI **generated 2026-12-27** (`docs/openapi.yaml` via `drf-spectacular`, 143 paths / 248 ops / 192 schemas, validated with `openapi-spec-validator`; live staff-only `GET /api/schema/`; 5 schema tests in `store/tests/test_openapi_schema.py`)
 - [x] **P0** Backend tests for endpoints + role matrix: **81 new Phase 2 tests** (public Phase 2 13, CRM access matrix 11, products 16, inventory/purchasing 10, orders/customers 12, finance/marketing/CMS/dashboard 19); total **209/209 passing**
 
 **Phase 2 bugs found by executed tests and fixed:** duplicate staff email validation, brand slug auto-generation, blank barcode/image duplicate product crash, N+1 in CRM product list and public category tree, full-return refund order status transitions, multipart uploads dropping default `is_active=true` for banners/categories/brands, full-refund double-counting in finance `net_cash`, card override storing full defaults instead of minimal keys.
@@ -148,7 +148,7 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 
 - [x] **P0** Remove `USE_MOCK` from production paths; delete mock usage from runtime modules — `mock-data.js` deleted; grep confirms no `mock-data`/`USE_MOCK`/`sh_orders`/`sh_cart`/`sh_wishlist` references in storefront pages or shared JS
 - [x] **P0** `api.js`: trailing-slash-consistent endpoints, token refresh retry, error normalization, no hard redirect without `?next=` — real-only client, single-flight 401 refresh+retry, `ApiError` envelope parsing, `redirectToLogin()` keeps safe same-site `next`
-- [x] **P0** Auth pages call backend for login/register; store user + role; logout calls backend — Chrome CDP: UI registration created a real session (JWT + user persisted, header shows account); Gmail-only registration + Nepali phone validation client- and server-side; staff `admin@smarthardware.com.np` login verified live
+- [x] **P0** Auth pages call backend for login/register; store user + role; logout calls backend — Chrome CDP: UI registration created a real session (JWT + user persisted, header shows account); Gmail-only registration + phone validation client- and server-side (relaxed 2026-12-27 to 7–15 digits with optional `+`); staff `admin@smarthardware.com.np` login verified live
 - [x] **P0** Header: real categories in search, real notifications (API), real user menu; footer/CMS driven — notifications endpoint probed live (paginated `{count,next,previous,results}`); header/footer render CMS navigation/footer/settings in browser probes
 - [x] **P0** Home: CMS hero, featured, best sellers, new arrivals, promos, categories; remove hardcoded stats/`href="#"` CTAs — browser-verified: 12 product cards (8 popular + 4 newest), featured correctly shows its empty state (0 featured in dev DB), CMS section ordering/default order applied; found+fixed a settled-result bug (`status !== 'fulfilled'`) that hid all product sections
 - [x] **P0** Listing: real products, category/price/brand/stock/rating filters, search, sort, pagination, grid/list, responsive filters — browser-verified 8 cards + 19 filter controls; multi-brand `?brand=1,2` filter test-covered
@@ -162,7 +162,7 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 - [ ] **P1** Guest-cart merge on login (if desired) — not implemented; cart is server-backed for authenticated users only (login-gated buying per requirements)
 - [x] **P0** Remove duplicate validators (`utils.js` vs `auth-guard.js` requireAuth), unify — `auth-guard.js` is the sole gate with safe same-site `next`
 - [x] **P0** Fix `buyNow()` null-return path; no success toast when redirected to login — detail add/buy-now use the auth guard and only toast after a successful server cart mutation
-- [~] **P0** Storefront tests (component/API client/form validation/cart/product card config) — backend: `store/tests/test_storefront_phase4.py` 16 tests PASS (addresses, password flows, callback browser redirects, test simulate, card_config, multi-brand + order-status filters); browser: ad-hoc Chrome CDP probes 16/16 PASS executed this session but not yet committed as a Playwright suite (Phase 6)
+- [x] **P0** Storefront tests (component/API client/form validation/cart/product card config) — backend: `store/tests/test_storefront_phase4.py` 16 tests PASS; committed Playwright E2E suite (32 tests, includes matrix 1–25) PASS; Node unit tests `frontend/tests/*.test.mjs` 16/16 PASS (validators incl. 7–15 digit phone, escaping, API client single-flight refresh)
 
 ---
 
@@ -179,36 +179,52 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 - [x] **P1** F. Suppliers & Purchasing — supplier CRUD, purchase orders with line builder, goods-receipt receiving (per-line remaining quantities, over-receive rejected server-side), cancel/delete rules surfaced, supplier payments
 - [x] **P0** G. Order Management (timeline, status, invoice, notes, cancel/return/refund) — status pipeline transitions with notes, internal notes, invoice download, cancel; Returns tab (approve/reject/receive-restock/refund)
 - [x] **P1** H. Customer CRM — segments, lifetime spend, detail with profile edit (segment/discount/contractor/notes), saved addresses, order history deep links, notes + activity logging, CSV export
-- [x] **P1** I. Marketing (coupons, promotions, banners) — coupon/promotion CRUD with scheduling; banner text/link/placement/scheduling (artwork upload remains a multipart media-endpoint operation, noted in UI)
+- [x] **P1** I. Marketing (coupons, promotions, banners) — coupon/promotion CRUD with scheduling; banner text/link/placement/scheduling plus **artwork upload from CRM Marketing → Banners** (multipart `PATCH /crm/banners/{id}/`, JPG/PNG/WEBP ≤5 MB, validated client + server; E2E "marketing banner artwork upload" PASS)
 - [x] **P0** J. Finance & Payments — summary KPIs, payments list with attempt-log detail, bank manual verification, per-payment + bulk reconciliation, refunds (create/execute/complete/fail), expenses CRUD
 - [x] **P0** K. Website CMS — business/brand, structured hero, navigation editor, homepage section order/visibility, footer columns, category order, extra-pages JSON; saves apply on the storefront immediately
 - [x] **P0** L. System Settings + audit history — payment-method toggles with credential status (booleans only), tax/currency/free-delivery threshold, shipping zones, notification templates, staff accounts (create/deactivate), audit log viewer
 - [x] **P0** Reusable UI states: loading skeletons, empty states, toasts, error/success states — shared `ui.tsx` primitives (`ResourcePage`, `Modal`, `Badge`, `Pagination`, `ToastHost`, skeleton/empty/error states) used across modules
-- [~] **P0** Component tests + responsive checks 320–1440 — not yet automated; responsive behaviour implemented (drawer nav, wrapping tables) and desktop browser-verified at 1440px via CDP probe; formal matrix is Phase 6
-- [~] **P0** Playwright CRM tests (admin login, product CRUD, image upload, card designer publish → storefront reflects) — ad-hoc Chrome CDP probes executed 16/16 PASS (login, all 12 module routes render without page errors, product modal opens, logout) but not yet committed as a Playwright suite (Phase 6)
+- [~] **P0** Component tests + responsive checks 320–1440 — responsive matrix automated in E2E #25 (320/375/768/1024/1440, no horizontal overflow) PASS; storefront/API logic covered by 16 Node unit tests + 32 Playwright tests; no React component test runner (Vitest/Jest) is configured
+- [x] **P0** Playwright CRM tests (admin login, product CRUD, image upload, card designer publish → storefront reflects) — committed `frontend/crm/e2e/{storefront,crm,payments,responsive,accessibility}.spec.ts`; **32/32 PASS** (2026-12-27) including banner artwork upload and keyboard/accessibility tests
 
 ---
 
 ## Phase 6 — QA, security, performance
 
-- [x] **P0** Playwright E2E suite — tests 1–25 from brief (see `QA_REPORT.md` matrix) — `frontend/crm/e2e/*.spec.ts`; `npm run test:e2e` → **27 passed** (matrix 1–25 + security + a11y). Tests 9/10/24 use the signed test-mode provider; live Khalti/eSewa sandbox remains BLOCKED on credentials.
+- [x] **P0** Playwright E2E suite — tests 1–25 from brief (see `QA_REPORT.md` matrix) — `frontend/crm/e2e/*.spec.ts`; `npm run test:e2e` → **32/32 passed** (2026-12-27; matrix 1–25 + security + responsive + keyboard + expanded axe + banner upload; originally 27 at Phase 6). Tests 9/10/24 use the signed test-mode provider; live Khalti/eSewa sandbox remains BLOCKED on credentials.
 - [x] **P0** Dedicated test DB + payment test-mode provider; no live keys/accounts — Playwright `webServer` boots an isolated backend on :8001 with a fresh seeded SQLite DB and `PAYMENTS_TEST_MODE=True`; the dev server/data on :8000 is untouched.
-- [x] **P0** Security review: IDOR, XSS, CSRF, SQLi, upload validation, rate limits, headers, CORS, secrets scan — executed targeted checks: public API no `cost_price`/supplier, customer CRM 403, duplicate signed webhook idempotent + stock once, stored-XSS name escaped (no execution), no real provider secrets tracked; `check --deploy` has only the 2 intentionally opt-in HSTS warnings. IDOR/CSRF/upload/throttle are covered by the 277-test backend suite. No external pentest.
-- [~] **P0** Performance: `select_related`/`prefetch_related`, indexes, pagination everywhere, image lazy-load/optimization — audited/timed: key endpoints 4–17 ms locally, 51 select_related/prefetch usages, DRF pagination on list endpoints, list images lazy-loaded. CRM ships as one ~915 kB chunk (250 kB gzip) and image optimisation/CDN work remains Phase 7.
+- [x] **P0** Security review: IDOR, XSS, CSRF, SQLi, upload validation, rate limits, headers, CORS, secrets scan — executed targeted checks: public API no `cost_price`/supplier, customer CRM 403, duplicate signed webhook idempotent + stock once, stored-XSS name escaped (no execution), no real provider secrets tracked; `check --deploy` has only the 2 intentionally opt-in HSTS warnings. IDOR/CSRF/upload/throttle are covered by the 286-test backend suite. No external pentest.
+- [~] **P0** Performance: `select_related`/`prefetch_related`, indexes, pagination everywhere, image lazy-load/optimization — audited/timed: key endpoints 4–17 ms locally, 51 select_related/prefetch usages, DRF pagination on list endpoints, list images lazy-loaded. CRM bundle code-split 2026-12-27: initial entry ~91 kB gzip (was ~915 kB / 250 kB gzip single chunk), Dashboard + Recharts lazy (~127 kB gzip); image optimisation/CDN remains an optional Phase 8 follow-up
 - [x] **P0** Responsive matrix screenshots/checks at 320/375/768/1024/1280/1440+ — Playwright #25 at 320/375/768/1024/1440 (1440 covers 1280+), no horizontal overflow; fixed hero-grid min-content, header search, CRM icon font and a long-alert wrap bug. Automated screenshots on failure only.
-- [~] **P0** Accessibility: keyboard nav, focus indicators, contrast, semantic HTML — axe-core WCAG 2 A/AA: zero serious/critical on storefront home/products/login and CRM login/dashboard/products (full module ad-hoc scan clean); contrast fixes applied, `:focus-visible` outline added, semantic landmarks/labels in place. Manual keyboard-only and screen-reader passes were not executed.
+- [~] **P0** Accessibility: keyboard nav, focus indicators, contrast, semantic HTML — automated pass 2026-12-27: skip links on storefront + CRM (`<main id="main-content" tabindex="-1">`), Escape closes storefront mobile menu / product filter drawer / CRM mobile drawer with focus restored to trigger, visible `:focus-visible` rings, axe WCAG 2 A/AA zero serious/critical across every storefront flow + all 12 CRM modules; contrast/ARIA bugs fixed (star rating role, order filter chips, orange-on-light text). Manual screen-reader (VoiceOver/NVDA) pass was not executed
 - [x] **P0** Production build succeeds (CRM build + Django collectstatic/check --deploy) — CRM `npm run build` clean → `frontend/admin/`; Django check clean; 161 static files collected; `check --deploy` passes except the 2 documented HSTS opt-ins.
-- [x] **P0** Full test run recorded in `QA_REPORT.md` with honest PASS/FAIL/BLOCKED — backend `Ran 277 tests — OK` (225.5s); E2E 27/27; Phase 6 table + matrix statuses updated.
+- [x] **P0** Full test run recorded in `QA_REPORT.md` with honest PASS/FAIL/BLOCKED — SQLite backend **283 pass + 3 skipped**; PostgreSQL 16.15 backend **286/286 pass**; E2E **32/32 pass**; Node unit tests **16/16 pass**; OpenAPI tests **5/5 pass** (2026-12-27). Phase 6 table + post-delivery section + matrix statuses updated.
 
 ---
 
 ## Phase 7 — Documentation & deliverables
 
 - [x] **P1** Update README (structure, run, credentials, env, API docs link) — rewritten for the final system: highlights, stack, structure, quick start, seeded credentials, CRM dev/build, configuration table, testing, roles, production checklist, honest limitations.
-- [~] **P0** Update `docs/api-spec.md` to implemented contract (**Phase 1–2 contract done in Phase 2**); OpenAPI schema still TODO — contract includes Phase 3–5 endpoints; no machine-readable OpenAPI schema generated.
+- [x] **P0** Update `docs/api-spec.md` to implemented contract — contract includes Phase 1–7 endpoints; **machine-readable OpenAPI schema generated 2026-12-27** (`docs/openapi.yaml`, 143 paths / 248 ops / 192 schemas; `manage.py generate_api_schema`; staff-only `/api/schema/`; 5 schema tests)
 - [x] **P0** Environment configuration guide; migration/backup/runbook — `backend/.env.example` + README table; `docs/operations-runbook.md` (deploy, SQLite/PostgreSQL backup/restore, expire payments, reconciliation, monitoring, incidents, rollback).
 - [x] **P0** Production deployment checklist (DEBUG off, secrets, Postgres, static/media, HTTPS, allowed hosts, CORS, logging, backups) — README checklist + runbook; production settings enable SSL redirect/secure cookies/HSTS when `ENVIRONMENT=production`; `check --deploy` clean except the 2 opt-in HSTS warnings; `collectstatic` 161 files.
 - [x] **P0** Final architecture overview, test results, security findings, blockers in `QA_REPORT.md` — Phase 4/5/6 verification tables, E2E matrix PASS, security findings, and a final status summary (section 9).
+
+---
+
+## Phase 8 — Post-delivery hardening (2026-12-27)
+
+- [x] **P0** OpenAPI 3 schema via `drf-spectacular` 0.30.0: `docs/openapi.yaml` (143 paths, 248 operations, 192 schemas, JWT security scheme; validated with `openapi-spec-validator`), `GET /api/schema/` staff-only, `manage.py generate_api_schema`, 5 tests in `test_openapi_schema.py`. Non-fatal warnings / generic `object` responses documented.
+- [x] **P0** CRM route-level code splitting (`React.lazy` + `Suspense` for Login, Layout, 12 modules): initial entry ~91 kB gzip (was ~915 kB / 250 kB gzip single bundle); Dashboard + Recharts lazy ~127 kB gzip; `frontend/admin/` rebuilt.
+- [x] **P0** Frontend unit tests: `frontend/package.json` + `frontend/tests/{utils,api}.test.mjs`, Node built-in test runner, **16/16 PASS** (escaping, safe URLs, product helpers, email/phone/password validators, error envelope, session, single-flight 401 refresh).
+- [x] **P0** Keyboard accessibility: storefront + CRM skip links (visually hidden until focused, focusable `<main id="main-content">`), `:focus-visible` ring, Escape closes storefront mobile menu, products filter drawer and CRM mobile drawer with focus return; E2E keyboard tests PASS.
+- [x] **P0** Expanded axe WCAG A/AA audit: zero serious/critical across all storefront flows + all 12 CRM modules; fixed star-rating `role="img"`, my-orders `role="group"`/`aria-pressed`, orange-on-light contrast in product detail, order confirmation and cart/checkout.
+- [x] **P0** PostgreSQL 16.15 validation: 3 real concurrency tests (last-unit order oversell, direct reservations, concurrent duplicate signed webhooks) PASS; full suite **286/286 PASS** (247.2s). Found + fixed production-only `FOR UPDATE` on nullable outer join in `expire_order_payment` (locks payment then order, deadlock-safe).
+- [x] **P0** Phone validation aligned: backend + storefront accept **7–15 digits with optional `+`** (separators stripped), migration `0007_alter_user_phone`, tests updated (intentional relaxation from Nepali-only; customer email remains Google-only, staff unrestricted).
+- [x] **P0** CRM Marketing banner artwork upload UI (multipart PATCH, JPG/PNG/WEBP ≤5 MB) with E2E test; responsive CSS polish (cart/checkout/confirmation/product detail/auth/products/profile); CRM KPI cards; products filter drawer Escape close; rebuilt `frontend/admin/`.
+- [x] **P0** Docs updated: README, QA_REPORT (post-delivery section + §8/§9), IMPLEMENTATION_CHECKLIST, DEVELOPMENT_PLAN, docs/api-spec.md, docs/operations-runbook.md.
+- [!] Live Khalti/eSewa sandbox E2E — **BLOCKED** (no merchant credentials; sandbox hosts unreachable from this network; test-mode provider E2E PASS).
+- [ ] Manual screen-reader (VoiceOver/NVDA) audit and external penetration test — not executed (automated keyboard/axe + targeted security checks pass).
 
 ---
 
@@ -216,22 +232,17 @@ Priorities: **P0** blocker · **P1** core scope · **P2** should-have · **P3** 
 
 | Item | Status |
 |---|---|
-| Phase 0 audit + docs | DONE |
-| Checkout syntax blocker | DONE (fixed & verified) |
-| Cart page auth gate | DONE (fixed & verified) |
-| Phase 1 backend foundation + models + services | DONE (partial items listed above) |
-| Phase 1 backend tests | 128/128 PASS |
-| Live API probes (Phase 1) | 14/14 PASS |
-| Phase 2 backend APIs (public + CRM) | DONE — all modules implemented & tested; OpenAPI schema not generated |
-| Phase 2 backend tests | 209/209 PASS (81 new) |
-| Live CRM/public read probes (Phase 2) | 40/40 PASS (39 checks + `/categories/` verified plain-list shape) |
-| Phase 3 payment providers & verification (Khalti, eSewa, COD, bank, test mode) | DONE — provider HTTP calls tested with mocked HTTP |
-| Phase 3 backend tests | **260/260 PASS** (51 reported Phase 3 tests; 39 test methods incl. subtest iterations) |
-| Live payment-route probes (Phase 3) | 10/10 PASS + `expire_payments --dry-run` (0 overdue) |
-| Phases 4–7 | NOT STARTED |
-| Storefront wired to real API | NOT STARTED (still `USE_MOCK`/localStorage) |
-| React CRM frontend | NOT STARTED |
-| Frontend unit tests | 0 executed (no runner installed) |
-| Playwright E2E (1–25) | BLOCKED (not installed; storefront/CRM UI not built) |
-| Payment sandbox E2E (real Khalti/eSewa keys) | BLOCKED (no credentials; mocked-HTTP tests only) |
-| Live PostgreSQL / true concurrency test | BLOCKED (no server available; SQLite only) |
+| Phases 0–7 | DONE |
+| Storefront wired to real API | DONE — 32 Playwright tests pass |
+| React CRM frontend (12 modules, code-split) | DONE — initial entry ~91 kB gzip |
+| Backend APIs + payments + CRM | DONE — PostgreSQL 16.15 **286/286 PASS**; SQLite **283 pass + 3 skipped** (PG-only concurrency tests) |
+| OpenAPI schema | DONE — `docs/openapi.yaml` 143 paths / 248 ops / 192 schemas + staff-only `/api/schema/` |
+| Frontend unit tests | **16/16 PASS** (Node built-in runner) |
+| Playwright E2E (matrix 1–25 + security + a11y + banner upload) | **32/32 PASS** |
+| Responsive matrix 320–1440 | PASS |
+| Keyboard + axe WCAG A/AA | PASS automated (manual screen-reader not run) |
+| PostgreSQL concurrency tests | **3/3 PASS** + full suite 286/286 |
+| Phone validation | 7–15 digits, optional `+` (migration `0007`); email Google-only for customers |
+| Payment sandbox E2E (real Khalti/eSewa keys) | **BLOCKED** (no credentials; test-mode E2E PASS) |
+| External pentest / manual screen reader | NOT RUN |
+| React component test runner / image CDN | Optional — not set up |

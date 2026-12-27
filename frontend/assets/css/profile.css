@@ -51,6 +51,7 @@
 .profile-grid {
     display: grid;
     grid-template-columns: 1fr;
+    align-items: start;
     gap: var(--space-4);
 }
 

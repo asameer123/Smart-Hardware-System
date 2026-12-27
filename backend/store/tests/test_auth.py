@@ -37,7 +37,14 @@ class RegisterTests(BaseAPITestCase):
         self.assertEqual(res.status_code, 201, res.data)
         user = User.objects.get()
         self.assertEqual(user.email, 'aarav.sharma@gmail.com')
-        self.assertEqual(user.phone, '9812345678')
+        self.assertEqual(user.phone, '+9779812345678')
+
+    def test_register_accepts_numbers_without_98_prefix(self):
+        for index, phone in enumerate(['5551234567', '01-4412345', '+1 (415) 555-2671', '9912345678']):
+            res = self.client.post('/api/v1/auth/register/', self.payload(
+                email=f'number{index}@gmail.com', phone=phone,
+            ), format='json')
+            self.assertEqual(res.status_code, 201, (phone, res.data))
 
     def test_register_rejects_non_google_email(self):
         res = self.client.post('/api/v1/auth/register/', self.payload(email='aarav@yahoo.com'), format='json')
@@ -47,7 +54,7 @@ class RegisterTests(BaseAPITestCase):
         self.assertFalse(User.objects.exists())
 
     def test_register_rejects_invalid_phone(self):
-        for phone in ['9912345678', '12345', '981234567']:
+        for phone in ['12345', '123456', '1234567890123456', 'abc1234567']:
             res = self.client.post('/api/v1/auth/register/', self.payload(phone=phone), format='json')
             self.assertEqual(res.status_code, 400, phone)
             self.assertIn('phone', res.data['error']['fields'])
@@ -125,7 +132,7 @@ class LoginAndSessionTests(BaseAPITestCase):
         )
         self.assertEqual(good.status_code, 200, good.data)
         self.assertEqual(good.data['name'], 'Aarav Sharma')
-        self.assertEqual(good.data['phone'], '9841234567')
+        self.assertEqual(good.data['phone'], '+9779841234567')
         self.assertEqual(good.data['city'], 'Lalitpur')
 
     def test_refresh_rotates_and_blacklists_old_token(self):

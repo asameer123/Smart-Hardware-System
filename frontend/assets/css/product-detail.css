@@ -136,6 +136,17 @@
     transform: scale(1.05);
 }
 
+/* Touch devices can't hover — hide the zoom hint and keep the image still. */
+@media (hover: none) {
+    .gallery-zoom-hint {
+        display: none;
+    }
+
+    .gallery-main:hover img {
+        transform: none;
+    }
+}
+
 .gallery-micro-pills {
     width: 100%;
     display: flex;

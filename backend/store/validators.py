@@ -3,8 +3,9 @@
 Mirrors the storefront rules in frontend/assets/js/utils.js:
 - Email must be a Google account (gmail.com / googlemail.com, or Google Workspace
   subdomains of google.com / googlemail.com).
-- Phone must be a Nepali mobile (97/98XXXXXXXX) or landline (0 + area code + number).
-  +977 is accepted and normalised.
+- Phone must be 7-15 digits, optionally preceded by + (country code). Any
+  prefix/number is accepted; spaces, dashes, dots, slashes and brackets are
+  ignored and formatting is stripped before storing.
 - Passwords go through Django's configured AUTH_PASSWORD_VALIDATORS.
 """
 import re
@@ -18,8 +19,8 @@ GOOGLE_DOMAINS = frozenset({'gmail.com', 'googlemail.com'})
 LOCAL_PART_RE = re.compile(r'^[A-Za-z0-9](?:[A-Za-z0-9._%+-]{0,62}[A-Za-z0-9_%+-])?$')
 DOMAIN_LABEL_RE = re.compile(r'^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$')
 
-NEPALI_MOBILE_RE = re.compile(r'^9[78]\d{8}$')
-NEPALI_LANDLINE_RE = re.compile(r'^0\d{1,2}\d{5,7}$')
+PHONE_RE = re.compile(r'^\+?\d{7,15}$')
+PHONE_FORMAT_RE = re.compile(r'[\s\-().\[\]/]')
 
 
 # --- Email ------------------------------------------------------------------
@@ -70,38 +71,22 @@ def validate_google_email(value: str) -> None:
 # --- Phone ------------------------------------------------------------------
 
 def normalize_phone(phone) -> str:
-    """Strip formatting and normalise +977 / trunk-0 differences."""
-    s = str(phone or '').strip()
-    s = re.sub(r'[\s\-().]', '', s)
-    if s.startswith('+'):
-        s = s[1:]
-    if s.startswith('977'):
-        s = s[3:]
-        # International landlines lose the leading 0; restore the trunk 0.
-        if re.match(r'^[1-9]', s) and not re.match(r'^9[78]', s):
-            s = '0' + s
-    return s
+    """Strip common formatting while keeping an optional leading +."""
+    return PHONE_FORMAT_RE.sub('', str(phone or '').strip())
 
 
-def is_valid_nepali_phone(phone) -> bool:
-    s = normalize_phone(phone)
-    return bool(NEPALI_MOBILE_RE.match(s) or NEPALI_LANDLINE_RE.match(s))
+def is_valid_phone(phone) -> bool:
+    return bool(PHONE_RE.match(normalize_phone(phone)))
 
 
-def validate_nepali_phone(phone) -> str:
-    """Validate and return the normalised number."""
+def validate_phone_number(phone) -> str:
+    """Accept any 7-15 digit number with an optional leading + and return it normalised."""
     s = normalize_phone(phone)
     if not s:
         raise ValidationError('Phone number is required.')
-    if NEPALI_MOBILE_RE.match(s) or NEPALI_LANDLINE_RE.match(s):
-        return s
-    if s.startswith('9'):
-        if re.match(r'^9[78]', s):
-            raise ValidationError('Nepali mobile numbers are 10 digits, e.g. 9812345678.')
-        raise ValidationError('Nepali mobile numbers start with 97 or 98.')
-    if s.startswith('0'):
-        raise ValidationError('Enter a Nepali landline, e.g. 01-4412345 or 061-461234.')
-    raise ValidationError('Enter a Nepali mobile (98XXXXXXXX) or landline (01-XXXXXXX) number.')
+    if not PHONE_RE.match(s):
+        raise ValidationError('Enter a valid phone number (7-15 digits, optional + country code).')
+    return s
 
 
 # --- Password ---------------------------------------------------------------

@@ -1,0 +1,9 @@
+{
+  "name": "smart-hardware-storefront",
+  "private": true,
+  "type": "module",
+  "description": "Static storefront for Smart Hardware. Unit tests run with Node's built-in test runner (no install needed).",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}

@@ -27,6 +27,8 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 
 from . import crm_serializers as cs
 from .invoices import render_invoice_html
@@ -830,6 +832,22 @@ def _inventory_row(product):
     }
 
 
+@extend_schema_view(
+    list=extend_schema(
+        parameters=[
+            OpenApiParameter('status', str, OpenApiParameter.QUERY, enum=['in_stock', 'low_stock', 'out_of_stock']),
+            OpenApiParameter('search', str, OpenApiParameter.QUERY),
+            OpenApiParameter('category', int, OpenApiParameter.QUERY),
+            OpenApiParameter('ordering', str, OpenApiParameter.QUERY),
+        ],
+        responses={200: OpenApiTypes.OBJECT},
+    ),
+    retrieve=extend_schema(responses={200: OpenApiTypes.OBJECT}),
+    low_stock=extend_schema(responses={200: OpenApiTypes.OBJECT}),
+    valuation=extend_schema(responses={200: OpenApiTypes.OBJECT}),
+    history=extend_schema(responses={200: OpenApiTypes.OBJECT}),
+    adjust=extend_schema(request=cs.StockAdjustSerializer, responses={200: OpenApiTypes.OBJECT}),
+)
 class InventoryViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     permission_classes = [IsAuthenticated, IsCRMStaff, HasCRMRole]
     allowed_roles = INVENTORY_ROLES
@@ -1913,11 +1931,20 @@ class CRMProductReviewViewSet(CRMBaseViewSet):
 # CMS & site settings
 # ---------------------------------------------------------------------------
 
+@extend_schema_view(
+    get=extend_schema(responses=cs.CMSSerializer),
+    patch=extend_schema(request=cs.CMSSerializer, responses=cs.CMSSerializer),
+    put=extend_schema(request=cs.CMSSerializer, responses=cs.CMSSerializer),
+)
 class CMSView(APIView):
     permission_classes = [IsAuthenticated, IsCRMStaff, HasCRMRole]
     allowed_roles = CMS_ROLES
     write_roles = CMS_WRITE
 
+    @extend_schema(
+        parameters=[OpenApiParameter('category_order', [int], OpenApiParameter.QUERY, required=False)],
+        responses=cs.CMSSerializer,
+    )
     def get(self, request):
         site = StorefrontSettings.load()
         return Response(cs.CMSSerializer(site).data)
@@ -1948,6 +1975,11 @@ class CMSView(APIView):
         return self.patch(request)
 
 
+@extend_schema_view(
+    get=extend_schema(responses=cs.StorefrontSettingsSerializer),
+    patch=extend_schema(request=cs.StorefrontSettingsSerializer, responses=cs.StorefrontSettingsSerializer),
+    put=extend_schema(request=cs.StorefrontSettingsSerializer, responses=cs.StorefrontSettingsSerializer),
+)
 class SiteSettingsView(APIView):
     permission_classes = [IsAuthenticated, IsCRMStaff, HasCRMRole]
     allowed_roles = SETTINGS_ROLES
@@ -1977,6 +2009,7 @@ class DashboardView(APIView):
     permission_classes = [IsAuthenticated, IsCRMStaff, HasCRMRole]
     allowed_roles = DASHBOARD_ROLES
 
+    @extend_schema(responses={200: OpenApiTypes.OBJECT}, summary='Dashboard KPIs, charts, alerts and recent orders')
     def get(self, request):
         return Response(reports_service.dashboard_summary())
 
@@ -1985,6 +2018,7 @@ class AnalyticsSummaryView(APIView):
     permission_classes = [IsAuthenticated, IsCRMStaff, HasCRMRole]
     allowed_roles = DASHBOARD_ROLES
 
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request):
         data = reports_service.dashboard_summary()
         return Response({'summary': data['summary'], 'alerts': data['alerts']})
@@ -1994,6 +2028,14 @@ class SalesAnalyticsView(APIView):
     permission_classes = [IsAuthenticated, IsCRMStaff, HasCRMRole]
     allowed_roles = DASHBOARD_ROLES
 
+    @extend_schema(
+        parameters=[
+            OpenApiParameter('from', str, OpenApiParameter.QUERY, description='YYYY-MM-DD'),
+            OpenApiParameter('to', str, OpenApiParameter.QUERY, description='YYYY-MM-DD'),
+            OpenApiParameter('interval', str, OpenApiParameter.QUERY, enum=['daily', 'weekly', 'monthly']),
+        ],
+        responses={200: OpenApiTypes.OBJECT},
+    )
     def get(self, request):
         params = request.query_params
         results = reports_service.sales_series(
@@ -2013,6 +2055,14 @@ class TopProductsView(APIView):
     permission_classes = [IsAuthenticated, IsCRMStaff, HasCRMRole]
     allowed_roles = DASHBOARD_ROLES
 
+    @extend_schema(
+        parameters=[
+            OpenApiParameter('limit', int, OpenApiParameter.QUERY),
+            OpenApiParameter('from', str, OpenApiParameter.QUERY, description='YYYY-MM-DD'),
+            OpenApiParameter('to', str, OpenApiParameter.QUERY, description='YYYY-MM-DD'),
+        ],
+        responses={200: OpenApiTypes.OBJECT},
+    )
     def get(self, request):
         params = request.query_params
         try:
@@ -2030,6 +2080,7 @@ class InventoryHealthView(APIView):
     permission_classes = [IsAuthenticated, IsCRMStaff, HasCRMRole]
     allowed_roles = INVENTORY_HEALTH_ROLES
 
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request):
         return Response(reports_service.inventory_health())
 
@@ -2038,5 +2089,6 @@ class FinanceSummaryView(APIView):
     permission_classes = [IsAuthenticated, IsCRMStaff, HasCRMRole]
     allowed_roles = FINANCE_ROLES
 
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request):
         return Response(reports_service.finance_summary())

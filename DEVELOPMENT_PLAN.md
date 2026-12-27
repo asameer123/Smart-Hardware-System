@@ -1,8 +1,8 @@
 # Smart Hardware System — Development Plan
 
 **Document owner:** Engineering
-**Date:** 2026-12-17
-**Status:** Phases 0–6 complete (Phase 6 Playwright E2E 27/27, responsive + axe accessibility verified 2026-12-17); Phase 7 (documentation & production readiness) next. Phase 3 live sandbox E2E remains BLOCKED on merchant credentials
+**Date:** 2026-12-27
+**Status:** Phases 0–7 complete plus post-delivery hardening (Phase 8, 2026-12-27): 286 backend tests pass on PostgreSQL 16.15 (283 pass + 3 skipped on SQLite), 32 Playwright E2E pass, 16 Node unit tests pass, OpenAPI schema generated and validated. Live Khalti/eSewa sandbox E2E remains BLOCKED on merchant credentials/network.
 **Companion docs:** [IMPLEMENTATION_CHECKLIST.md](IMPLEMENTATION_CHECKLIST.md) · [QA_REPORT.md](QA_REPORT.md) · [README.md](README.md) · [docs/api-spec.md](docs/api-spec.md)
 
 ---
@@ -167,7 +167,7 @@ integration), **S3** minor (quality/consistency).
 **Preserve (do not rewrite):**
 - Django/DRF/SimpleJWT stack, existing app layout, custom `User` model, seed command.
 - Storefront visual system (safety-orange/charcoal tokens in `tokens.css` — matches brief), shared header/footer/product-card modules.
-- Validators in `utils.js` (Nepali phone, Google email) — they are correct and tested; reuse the rules server-side.
+- Validators in `utils.js` (originally Nepali phone + Google email) — the Google-email rule was reused server-side; phone rules were aligned client/server in Phase 1 and intentionally relaxed to 7–15 digits with optional `+` on 2026-12-27 (see Phase 8).
 - Existing working pages and UX flows (browsing open, buying gated, safe `?next=`).
 - 11 existing backend tests (extend, don't delete).
 - `start.sh` / `stop.sh` workflow.
@@ -325,9 +325,9 @@ A phase is complete only when its exit criteria have **executed and passed** (re
 > honestly in `IMPLEMENTATION_CHECKLIST.md` (settings not split into modules, audit middleware,
 > transfer service, upload validation, password reset, N+1 tests, live Postgres/concurrency test).
 - Settings split/env (PostgreSQL via `DATABASE_URL`, SQLite fallback), logging, error envelope.
-- Fix S1-05 (`auth/me` permission), register contract (accept `name`, Google-email + Nepali
-  phone parity, password validators), login response includes user/role, logout/blacklist,
-  refresh rotation, throttling, CORS.
+- Fix S1-05 (`auth/me` permission), register contract (accept `name`, Google-email + phone
+  parity — phone later relaxed to 7–15 digits, see Phase 8 — password validators), login
+  response includes user/role, logout/blacklist, refresh rotation, throttling, CORS.
 - Remove `cost_price`/supplier contact from public serializers.
 - Add models + migrations for: brand, product images/variants/reviews, warehouse/stock
   movements/reservations, purchase orders, customer profiles/addresses, order item snapshots,
@@ -429,11 +429,40 @@ bundle not code-split. Details: `QA_REPORT.md` Phase 6 table + section 3.
 ### Phase 7 — Documentation & production readiness
 **Status: COMPLETE (documentation deliverable).** README rewritten, `docs/operations-runbook.md`
 added (deploy, backup/restore, payment ops, monitoring, incidents), production checklist and
-security hardening documented, QA final summary added. OpenAPI schema remains the one
-undelivered documentation item (documented as a limitation), and live Khalti/eSewa sandbox E2E
-remains blocked on credentials.
+security hardening documented, QA final summary added. The OpenAPI schema was delivered in
+Phase 8 (2026-12-27); live Khalti/eSewa sandbox E2E remains blocked on credentials.
 - Final README, API docs, env guide, migration/backup/runbook, Docker/prod checklist.
 - Exit: documented deploy steps; production build succeeds; no critical security findings.
+
+### Phase 8 — Post-delivery hardening (COMPLETE — 2026-12-27)
+**Status: COMPLETE** for all items achievable in this environment.
+- **OpenAPI 3.0.3** via `drf-spectacular` 0.30.0: `docs/openapi.yaml` (143 paths, 248 operations,
+  192 schemas, JWT scheme; valid per `openapi-spec-validator`), staff-only `GET /api/schema/`,
+  `manage.py generate_api_schema`, 5 tests PASS; non-fatal warnings/generic `object` responses
+  documented honestly.
+- **CRM code splitting:** route-level `React.lazy` + `Suspense`; entry chunk ~91 kB gzip (was
+  ~915 kB / 250 kB gzip single bundle); Dashboard + Recharts loads lazily (~127 kB gzip).
+- **Frontend unit tests:** Node built-in runner, `cd frontend && npm test` → 16/16 PASS
+  (`tests/utils.test.mjs`, `tests/api.test.mjs`).
+- **Keyboard + accessibility:** skip links (storefront + CRM), focusable `<main>`, Escape closes
+  mobile menu / product filter drawer / CRM mobile drawer with focus restore; axe WCAG A/AA
+  expanded to every storefront flow and all 12 CRM modules with zero serious/critical violations
+  (fixed star-rating ARIA, order filter chips, orange-on-light contrast on product detail, order
+  confirmation and cart/checkout).
+- **PostgreSQL 16.15:** 3 real concurrency tests PASS (concurrent last-unit orders, concurrent
+  direct reservations, concurrent duplicate signed webhooks) and full suite **286/286 PASS**.
+  Found + fixed a production-only bug: `FOR UPDATE` on nullable outer join in
+  `expire_order_payment` (now locks payment then order, deadlock-safe).
+- **Phone validation alignment:** backend + storefront accept 7–15 digits with optional `+`
+  (separators stripped), migration `0007_alter_user_phone`, tests/docs updated (intentional
+  relaxation from Nepali-only; customer registration remains Google-email-only, staff emails
+  unrestricted).
+- **CRM/storefront polish + E2E:** banner artwork upload UI (`Marketing → Banners`) with E2E
+  test; responsive CSS polish; CRM KPI cards; product filter drawer Escape close; rebuilt
+  `frontend/admin/`. Full Playwright suite **32/32 PASS**.
+- **Remaining / blocked:** live Khalti/eSewa sandbox E2E **BLOCKED** (no credentials; sandbox
+  hosts unreachable from build network); manual screen-reader audit and external penetration
+  test not executed; optional React component test runner and image optimisation/CDN not set up.
 
 ---
 
@@ -447,7 +476,7 @@ remains blocked on credentials.
 | No Node/npm project yet; Playwright not installed | E2E blocked initially | Add `frontend/crm` package + root E2E package in Phase 5/6 |
 | Scope size vs single iteration | Risk of shallow implementation | Strict phase gates; no feature marked PASS without executed tests |
 | Storefront static JS duplication | Maintenance cost | Keep shared modules; move complex logic to CRM/API; add tests |
-| PostgreSQL not installed/used locally | Prod parity risk | DATABASE_URL switch + CI migration test |
+| PostgreSQL not installed/used locally (resolved 2026-12-27) | Prod parity risk | PostgreSQL 16.15 installed; full 286-test suite + 3 row-lock concurrency tests pass; keep a CI Postgres job |
 
 ---
 
@@ -468,10 +497,11 @@ The brief's 19 acceptance criteria map to phases as follows:
 | Responsive pages; automated tests pass; prod build succeeds | 5, 6, 7 |
 | No critical security issues | 1, 2, 6 |
 
-Honest current status: Phases 0–3 are complete on the backend (260/260 backend tests pass;
-`docs/api-spec.md` matches the implemented Phase 1–3 API; payment providers are implemented
-and tested with mocked HTTP + test-mode provider, while live Khalti/eSewa sandbox E2E is
-BLOCKED without credentials). **None of the end-to-end acceptance criteria are PASS yet**
-because the storefront is still mock-backed, the React CRM UI and Playwright E2E suite do not
-exist, and live payment sandbox flows have not been executed. See `IMPLEMENTATION_CHECKLIST.md`
-and `QA_REPORT.md` for executed evidence and blockers.
+Honest current status: Phases 0–8 are complete and executed — **286 backend tests pass on
+PostgreSQL 16.15** (283 pass + 3 PostgreSQL-only skipped on SQLite), **32 Playwright E2E tests
+pass**, **16 Node unit tests pass**, the **OpenAPI 3 schema is generated and validated**, and
+storefront/CRM acceptance flows are verified end to end. Live Khalti/eSewa sandbox E2E remains
+**BLOCKED** on merchant credentials/network access (mocked-HTTP tests + signed test-mode
+provider cover the integration), and manual screen-reader/external-pentest audits were not
+executed. See `IMPLEMENTATION_CHECKLIST.md` Phase 8 and `QA_REPORT.md` §9 for executed evidence
+and remaining limits.

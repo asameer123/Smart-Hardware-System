@@ -1,12 +1,10 @@
 # Smart Hardware System — API Specification (v1)
 
-**Last updated:** 2026-12-17 (after Phase 3 — Payment providers & verification)
+**Last updated:** 2026-12-27 (post-delivery hardening: phone rule relaxed to 7–15 digits, OpenAPI schema added, PostgreSQL verified)
 **Implementation:** Django 4.2 · Django REST Framework 3.16 · SimpleJWT
 **Base URL:** `/api/v1`
-**Status:** This document describes the contract **as implemented and tested** (260 backend
-tests passing after Phase 3). Live sandbox E2E against real Khalti/eSewa merchant keys has
-**not** been executed (no credentials available); provider HTTP calls are verified with
-mocked HTTP in automated tests. See §6 for what is not routed on the server yet.
+**Machine-readable schema:** [`docs/openapi.yaml`](openapi.yaml) — OpenAPI 3.0.3, 143 paths, 248 operations, 192 schemas; live YAML at `GET /api/schema/` (staff-only).
+**Status:** This document describes the contract **as implemented and tested**: 286 backend tests (all pass on PostgreSQL 16; 283 pass + 3 PG-only skipped on SQLite), 32 Playwright E2E tests and 16 Node unit tests. Live sandbox E2E against real Khalti/eSewa merchant keys has **not** been executed (no credentials available); provider HTTP calls are verified with mocked HTTP in automated tests. See §8 for remaining limits.
 
 ---
 
@@ -38,12 +36,12 @@ mocked HTTP in automated tests. See §6 for what is not routed on the server yet
 
 | Method | Path | Auth | Body / Notes |
 |---|---|---|---|
-| POST | `/api/v1/auth/register/` | Public | `{name, email, phone, password, [password_confirm], [address], [city]}`. Customer registration requires a Gmail/Google address (`@gmail.com` / `@googlemail.com`) and a Nepali mobile number (`98xxxxxxxx` or `+97798xxxxxxxx`, normalized). Creates `CustomerProfile` + activity. Staff emails are created by the Owner via CRM and are not restricted. Returns `201 {user, access, refresh}`. |
+| POST | `/api/v1/auth/register/` | Public | `{name, email, phone, password, [password_confirm], [address], [city]}`. Customer registration requires a Gmail/Google address (`@gmail.com` / `@googlemail.com`); staff emails are unrestricted. Phone accepts 7–15 digits with an optional leading `+` country code; spaces, brackets, slashes, dashes, parentheses and dots are stripped before validation (`9812345678`, `+977 98-1234-5678`, `+1 (415) 555-2671`). Creates `CustomerProfile` + activity. Returns `201 {user, access, refresh}`. |
 | POST | `/api/v1/auth/login/` | Public | `{email, password}` → `200 {access, refresh, user}`. |
 | POST | `/api/v1/auth/refresh/` | Public | `{refresh}` → rotated `{access, refresh}`; old refresh blacklisted. |
 | POST | `/api/v1/auth/logout/` | Bearer | `{refresh}` → `205`; blacklists refresh token. |
 | GET | `/api/v1/auth/me/` | Bearer | Current user profile incl. `role`, `name`, `phone`, addresses. Anonymous → `401`. |
-| PATCH | `/api/v1/auth/me/` | Bearer | Update own profile (`name`, `phone`, `address`, `city`, etc.). Phone validated as Nepali. |
+| PATCH | `/api/v1/auth/me/` | Bearer | Update own profile (`name`, `phone`, `address`, `city`, etc.). Phone validated as 7–15 digits with optional `+` country code (separators stripped). |
 
 ---
 
@@ -199,7 +197,7 @@ CSV product export/import requires product write roles. `audit-logs` exposes mut
 
 | Method | Path | Notes |
 |---|---|---|
-| GET/POST | `/crm/staff/` | List (staff accounts only; includes owner) / create staff. Body: `{first_name, [last_name], email, role, password, [phone]}`. Password validated by Django validators; email unique (case-insensitive, non-Gmail allowed for staff); phone Nepali. |
+| GET/POST | `/crm/staff/` | List (staff accounts only; includes owner) / create staff. Body: `{first_name, [last_name], email, role, password, [phone]}`. Password validated by Django validators; email unique (case-insensitive, non-Gmail allowed for staff); phone validated as 7–15 digits with optional `+`. |
 | GET/PATCH/PUT/DELETE | `/crm/staff/{id}/` | Update / deactivate (soft). Guards above apply. |
 | GET | `/crm/audit-logs/` | Read-only. Filters: `action`, `model_name`, `user` (id), `search`. Ordered newest first. |
 
@@ -277,7 +275,7 @@ subquery (no N+1).
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/crm/customers/` | Annotated stats: `orders_count` and `total_spent` over billable orders (excludes `cancelled`/`refunded`), `last_order_at`, profile `segment`, `discount_percent`, `is_contractor`. Filters: `search`, `segment`, `is_contractor`, `city`. Customers only (`role=customer`). |
-| GET/PATCH/PUT | `/crm/customers/{id}/` | Detail includes profile, notes, addresses. PATCH accepts `name` (split into first/last), `phone` (Nepali), `city`, `address`, `is_contractor`, `segment`, `discount_percent` (0–100), `notes`; writes audit log. |
+| GET/PATCH/PUT | `/crm/customers/{id}/` | Detail includes profile, notes, addresses. PATCH accepts `name` (split into first/last), `phone` (7–15 digits, optional `+`), `city`, `address`, `is_contractor`, `segment`, `discount_percent` (0–100), `notes`; writes audit log. |
 | GET | `/crm/customers/{id}/orders/` | Paginated order history incl. cancelled orders. |
 | GET/POST | `/crm/customers/{id}/notes/` | CRM-only notes (`{body}`). |
 | GET/POST | `/crm/customers/{id}/activity/` | Timeline. POST `{activity_type?, description, metadata?}`; server records `metadata.created_by_id`. |
@@ -289,7 +287,7 @@ subquery (no N+1).
 |---|---|---|
 | GET/POST | `/crm/coupons/` | CRUD. Code normalized upper-case and unique (case-insensitive); `discount_value>0`; percent ≤100; `expires_at > starts_at`; `used_count` read-only. Filters `is_active`, `discount_type`, `search`. |
 | GET/POST | `/crm/promotions/` | CRUD. Targets `products:[ids]`, `categories:[ids]`; same value/percent/date validations; `priority`; filters `is_active`, `search`. |
-| GET/POST | `/crm/banners/` | CRUD; image upload validated (multipart omission of `is_active` keeps default `true`); `expires_at > starts_at`; filters `placement`, `is_active`, `search`; active/in-window banners also appear in `/storefront/`. |
+| GET/POST | `/crm/banners/` | CRUD; image is a multipart `image` field validated on create/update (JPG/PNG/WEBP ≤5 MB; omission of `is_active` keeps default `true`); `expires_at > starts_at`; filters `placement`, `is_active`, `search`; active/in-window banners also appear in `/storefront/`. CRM Marketing → Banners has a per-row artwork upload action (PATCH multipart). |
 | PATCH product | `/crm/products/{id}/` | `is_featured` / `is_bestseller` flags are the merchandising selectors consumed by public product filters. |
 
 ### 5.10 Finance
@@ -351,7 +349,7 @@ subquery (no N+1).
 - **Saved addresses:** `GET/POST /addresses/`, `GET/PATCH/DELETE /addresses/{id}/` (auth,
   owner-scoped, max 20 → `ADDRESS_LIMIT`, first address auto-default, default promoted on
   delete). Fields: `id,label,full_name,phone,address,city,landmark,is_default,created_at`;
-  phone validated as a Nepali number.
+  phone validated as 7–15 digits with optional `+` country code (separators stripped).
 - **Password flows:** `POST /auth/password/change/` (auth; `current_password`, `new_password`,
   `confirm_password`), `POST /auth/password/reset/` (public; always generic 200 response;
   emails a link to `{FRONTEND_URL}/storefront/reset-password.html?uid=&token=` when the account
@@ -373,18 +371,60 @@ subquery (no N+1).
 - **Profile:** `GET /auth/me/` also returns `is_superuser` (Phase 5) so the CRM can mirror the
   backend owner/superuser role bypass for seeded superusers whose `role` is `customer`.
 
-## 7. Not yet built / routed (future phases)
+## 7. Machine-readable OpenAPI schema
 
-- React + TypeScript CRM frontend (Phase 5) covering the 12 modules.
-- Playwright E2E tests 1–25, responsive/accessibility QA and hardening (Phases 6–7).
-- OpenAPI schema generation — not yet built.
-- Live payment sandbox E2E with real Khalti/eSewa merchant keys — **BLOCKED** (no credentials; provider calls are tested with mocked HTTP).
+- **`docs/openapi.yaml`** — OpenAPI 3.0.3 generated from the DRF views/serializers with
+  `drf-spectacular` 0.30.0: **143 paths, 248 operations, 192 schemas**, JWT bearer security
+  scheme (`jwtAuth`), validated with `openapi-spec-validator` (valid OpenAPI 3).
+- **Regenerate:** `cd backend && ./venv/bin/python manage.py generate_api_schema` (writes
+  `docs/openapi.yaml`). Settings: `DEFAULT_SCHEMA_CLASS = drf_spectacular.openapi.AutoSchema`,
+  `SERVE_INCLUDE_SCHEMA=False`, `COMPONENT_SPLIT_REQUEST=True`.
+- **Live endpoint:** `GET /api/schema/` returns YAML and requires `IsCRMStaff` (staff roles or
+  owner/superuser); anonymous → 401, customer → 403.
+- **Tests:** `store/tests/test_openapi_schema.py` (5 tests) assert schema coverage of all API
+  paths, typed request/response bodies (no untyped `200`/`201` except documented body-less
+  writes), register/JWT scheme presence, and `/api/schema/` permissions.
+- **Honest caveats:** generation prints non-fatal `drf-spectacular` warnings (e.g.
+  `SerializerMethodField` type hints defaulting to string, an unsupported CMS parameter), and
+  some response fields fall back to generic `object` schemas. Three `operationId` collisions
+  (`inventory` list/retrieve, `payments.reconcile` collection/detail, notification mark-all-read
+  alias) are resolved with numeral suffixes. Every endpoint is present and request bodies are
+  typed.
 
 ---
 
-## 8. Verification snapshot (Phase 4, executed)
+## 8. Remaining limits / not built
 
-- `manage.py check` → clean; `makemigrations --check --dry-run` → no changes (still migrations `0001`–`0006`).
-- `manage.py test store.tests.test_storefront_phase4` → **16 tests, all passing**; full `manage.py test store` → **276 tests, all passing** (2026-12-17).
-- Browser verification (Chrome headless/CDP against the live dev servers, fresh profile): 16/16 checks PASS — home/product listing/detail, UI registration, wishlist, server cart, profile + saved-address create, COD checkout to confirmation, my-orders.
-- Honest gaps: live Khalti/eSewa sandbox E2E still **BLOCKED** on credentials; no live PostgreSQL/concurrency run; Playwright E2E 1–25 not yet scaffolded (Phase 6); password-reset email delivery needs production SMTP env (console backend by default locally).
+- **Live Khalti/eSewa sandbox E2E — BLOCKED:** no merchant credentials; the eSewa sandbox hosts
+  (`rc-epay.esewa.com.np`, `uat.esewa.com.np`) timed out and `dev.khalti.com` was unreachable
+  from the build network. Provider HTTP shapes are tested with mocked HTTP; the signed test-mode
+  provider covers the full callback/webhook flow in E2E.
+- No external penetration test and no manual screen-reader (VoiceOver/NVDA) audit recorded.
+  Automated keyboard/focus/ARIA checks and axe WCAG A/AA scans pass across storefront flows and
+  all 12 CRM modules (see `QA_REPORT.md`).
+- No React component test runner (storefront/API utilities are covered by 16 Node unit tests;
+  UI flows by 32 Playwright tests). Image optimisation/CDN delivery is an optional follow-up.
+- Optional/product decisions not implemented: guest-cart merge on login (buying is login-gated
+  by requirement); real email delivery requires production SMTP configuration (reset links
+  print to the console backend by default); recently-viewed history is localStorage-only and
+  not browser-asserted with seeded history.
+
+---
+
+## 9. Verification snapshot (executed 2026-12-27)
+
+- `manage.py check` → clean; `makemigrations --check --dry-run` → no changes (migrations
+  `0001`–`0007`; `0007_alter_user_phone` aligns the DB validator with the 7–15 digit rule).
+- Backend on SQLite: `manage.py test store` → **283 passed, 3 skipped** (PostgreSQL-only
+  concurrency tests). Backend on PostgreSQL 16.15 (`DATABASE_URL=postgres://...`):
+  **286/286 passed**, including 3 real row-lock concurrency tests in
+  `store/tests/test_concurrency.py` (last-unit oversell, direct reservations, duplicate
+  signed webhooks finalizing exactly once).
+- OpenAPI tests: **5/5 passed**; `docs/openapi.yaml` regenerated and validated.
+- Frontend unit tests: `cd frontend && npm test` → **16/16 passed** (Node built-in runner).
+- Playwright E2E: `cd frontend/crm && npm run test:e2e` → **32/32 passed** (matrix 1–25,
+  security, responsive, keyboard, expanded axe, banner artwork upload).
+- CRM production build: code-split via route-level `React.lazy` + `Suspense`; initial entry
+  chunk ~91 kB gzip (was ~250 kB in a single 915 kB bundle); Dashboard (with Recharts) loads
+  as a separate ~127 kB gzip chunk after login.
+- Honest gaps: see §8.

@@ -120,6 +120,29 @@ input, select, textarea {
     border-width: 0;
 }
 
+/* Skip link: hidden until focused; first tab stop on every storefront page. */
+.skip-link {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: 3000;
+    padding: 10px 16px;
+    border-radius: var(--radius-md);
+    background: #111827;
+    color: #ffffff;
+    font-weight: 600;
+    text-decoration: none;
+    transform: translateY(-200%);
+    transition: transform 0.15s ease;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+    transform: translateY(0);
+    color: #ffffff;
+    box-shadow: 0 0 0 3px #ffffff, 0 0 0 5px var(--color-primary);
+}
+
 .truncate {
     overflow: hidden;
     text-overflow: ellipsis;

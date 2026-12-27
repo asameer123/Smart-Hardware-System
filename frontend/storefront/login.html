@@ -106,8 +106,8 @@
 
                     <div class="input-group">
                         <label class="input-label" for="reg-phone">Phone</label>
-                        <input type="tel" inputmode="numeric" class="input-field" id="reg-phone" placeholder="98XXXXXXXX or 01-XXXXXXX" autocomplete="tel-national" required>
-                        <p class="input-hint">Nepali mobile (97/98) or landline number</p>
+                        <input type="tel" inputmode="numeric" class="input-field" id="reg-phone" placeholder="e.g. 9812345678 or 01-4412345" autocomplete="tel-national" required>
+                        <p class="input-hint">7–15 digits — spaces, dashes and + country code are fine.</p>
                         <span class="field-error" id="reg-phone-error"></span>
                     </div>
 
@@ -165,7 +165,7 @@
         import { redirectIfLoggedIn, getRedirectAfterLogin } from '../assets/js/auth-guard.js';
         import { loadStorefrontSettings, businessName } from '../assets/js/storefront.js';
         import {
-            emailErrorMessage, phoneErrorMessage, isValidPhone,
+            emailErrorMessage, phoneErrorMessage,
             isValidPassword, getPasswordStrength,
         } from '../assets/js/utils.js';
 
@@ -336,7 +336,7 @@
             setButtonLoading(submit, true, 'Creating account…');
             try {
                 const data = await api.register({
-                    name, email, phone: isValidPhone(phone) ? phone : phone, password, confirm_password: confirm,
+                    name, email, phone, password, confirm_password: confirm,
                 });
                 setSession(data);
                 window.location.replace(getRedirectAfterLogin());

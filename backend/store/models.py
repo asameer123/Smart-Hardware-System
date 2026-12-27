@@ -13,7 +13,7 @@ def generate_order_number():
     return f'SH-{uuid.uuid4().hex[:8].upper()}'
 
 
-NEPALI_PHONE_REGEX = r'^(?:9[78]\d{8}|0\d{1,2}\d{5,7})$'
+PHONE_REGEX = r'^\+?\d{7,15}$'
 
 
 # ---------------------------------------------------------------------------
@@ -25,8 +25,8 @@ class User(AbstractUser):
     phone = models.CharField(
         max_length=20,
         validators=[RegexValidator(
-            regex=NEPALI_PHONE_REGEX,
-            message='Enter a valid Nepali mobile (97/98XXXXXXXX) or landline number.',
+            regex=PHONE_REGEX,
+            message='Enter a valid phone number (7-15 digits, optional + country code).',
         )],
         blank=True,
     )

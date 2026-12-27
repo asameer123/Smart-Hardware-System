@@ -1172,11 +1172,14 @@ def expire_order_payment(order, now=None):
     """Cancel a pending order whose payment reservation has expired."""
     with transaction.atomic():
         order_pk = getattr(order, 'pk', order)
-        order = Order.objects.select_for_update().select_related('payment', 'user').get(pk=order_pk)
-        if order.status != Order.Status.PENDING:
-            return False
-        payment = getattr(order, 'payment', None)
+        # Lock payment first, then order (same order as apply_verification) to
+        # avoid deadlocks. Locking the reverse OneToOne with select_related()
+        # would also be invalid on PostgreSQL (`FOR UPDATE` on nullable outer join).
+        payment = Payment.objects.select_for_update().filter(order_id=order_pk).first()
         if payment is None or payment.status not in (Payment.Status.PENDING, Payment.Status.INITIATED):
+            return False
+        order = Order.objects.select_for_update().select_related('user').get(pk=order_pk)
+        if order.status != Order.Status.PENDING:
             return False
         order = order_service.transition_order(
             order, Order.Status.CANCELLED, user=None,

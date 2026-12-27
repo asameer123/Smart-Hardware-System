@@ -47,6 +47,29 @@ body {
   outline-offset: 2px;
 }
 
+/* Skip link: hidden until focused; first tab stop in the CRM. */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 200;
+  padding: 10px 16px;
+  border-radius: 0.5rem;
+  background: #111827;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-200%);
+  transition: transform 0.15s ease;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: translateY(0);
+  color: #fff;
+  box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--color-brand);
+}
+
 input[type="color"] {
   padding: 2px;
   height: 2.5rem;

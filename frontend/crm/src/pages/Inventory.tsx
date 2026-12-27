@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import api, { apiFetch, extractResults, formatCurrency, formatDateTime } from '../lib/api';
-import { Badge, Btn, Card, EmptyState, ErrorState, Field, Modal, PageHeader, Pagination, ResourcePage, SkeletonRows, StatusBadge, confirmAction, inputCls, toast, useResourceList } from '../components/ui';
+import { Badge, Btn, Card, EmptyState, ErrorState, Field, Modal, PageHeader, Pagination, ResourcePage, SkeletonRows, StatusBadge, confirmAction, inputCls, selectCls, toast, useResourceList } from '../components/ui';
 import { ApiError } from '../lib/api';
 import type { ColumnDef, FieldDef } from '../components/ui';
 
@@ -421,7 +421,7 @@ function MovementsTab() {
           <input className={`${inputCls} pl-10`} placeholder="Search product, reference…" value={active.search}
             onChange={(e) => { active.setSearch(e.target.value); active.setPage(1); }} aria-label="Search movements" />
         </div>
-        <select className={`${inputCls} w-auto`} value={typeFilter} onChange={(e) => { setTypeFilter(e.target.value); }} aria-label="Filter by movement type">
+        <select className={selectCls} value={typeFilter} onChange={(e) => { setTypeFilter(e.target.value); }} aria-label="Filter by movement type">
           {typeOptions.map((t) => <option key={t || 'all'} value={t}>{t ? t.replace(/_/g, ' ') : 'All types'}</option>)}
         </select>
         <span className="text-sm capitalize text-neutral-400">{active.count} movements</span>

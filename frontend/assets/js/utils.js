@@ -284,38 +284,26 @@ export function emailErrorMessage(email) {
 }
 
 // ---------------------------------------------------------------------------
-// Nepali phone validation
+// Phone validation — any 7-15 digit number, optional + country code.
+// Spaces, dashes, dots, slashes, brackets and parentheses are ignored, so
+// there is no prefix requirement (98, 01, +977, +1, ... are all accepted).
 // ---------------------------------------------------------------------------
 
-const NEPALI_MOBILE = /^9[78]\d{8}$/;
-const NEPALI_LANDLINE = /^0\d{1,2}\d{5,7}$/;
+const PHONE_RE = /^\+?\d{7,15}$/;
 
 export function normalizePhone(phone) {
-    let s = String(phone ?? '').trim().replace(/[\s\-().]/g, '');
-    if (s.startsWith('+')) s = s.slice(1);
-    if (s.startsWith('977')) {
-        s = s.slice(3);
-        if (/^[1-9]/.test(s) && !/^9[78]/.test(s)) s = `0${s}`;
-    }
-    return s;
+    return String(phone ?? '').trim().replace(/[\s\-().\[\]\/]/g, '');
 }
 
 export function isValidPhone(phone) {
-    const s = normalizePhone(phone);
-    return NEPALI_MOBILE.test(s) || NEPALI_LANDLINE.test(s);
+    return PHONE_RE.test(normalizePhone(phone));
 }
 
 export function phoneErrorMessage(phone) {
     const s = normalizePhone(phone);
     if (!s) return 'Phone number is required';
-    if (NEPALI_MOBILE.test(s) || NEPALI_LANDLINE.test(s)) return '';
-    if (/^9/.test(s)) {
-        return /^9[78]/.test(s)
-            ? 'Nepali mobile numbers are 10 digits, e.g. 9812345678'
-            : 'Nepali mobile numbers start with 97 or 98';
-    }
-    if (/^0/.test(s)) return 'Enter a Nepali landline, e.g. 01-4412345 or 061-461234';
-    return 'Enter a Nepali mobile (98XXXXXXXX) or landline (01-XXXXXXX) number';
+    if (!PHONE_RE.test(s)) return 'Enter a valid phone number (7–15 digits, optional + country code)';
+    return '';
 }
 
 // ---------------------------------------------------------------------------

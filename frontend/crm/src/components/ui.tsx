@@ -67,6 +67,9 @@ export function Btn({ variant = 'primary', className = '', ...props }: any) {
 export const inputCls =
   'w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-neutral-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-orange-100';
 
+/** Compact auto-width sibling of inputCls for inline filter selects (inputCls' w-full would win the cascade). */
+export const selectCls = 'max-w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-orange-100';
+
 export function Field({ label, error, hint, children }: { label: string; error?: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block">
@@ -123,6 +126,21 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <section className={`rounded-2xl border border-line bg-white shadow-sm ${className}`}>{children}</section>;
+}
+
+export function KpiCard({ label, value, icon, hint, testId }: { label: string; value: string; icon: string; hint?: string; testId?: string }) {
+  return (
+    <Card className="p-4 sm:p-5">
+      <div className="flex items-center justify-between gap-2">
+        <p className="min-w-0 text-[11px] font-semibold uppercase leading-tight tracking-wide text-neutral-400 sm:text-xs" title={label}>{label}</p>
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-brand sm:h-10 sm:w-10 sm:rounded-xl">
+          <span className="material-symbols-outlined text-[20px] sm:text-[22px]" aria-hidden="true">{icon}</span>
+        </span>
+      </div>
+      <p className="mt-2 font-display text-base font-extrabold leading-tight text-ink min-[400px]:text-lg sm:text-2xl xl:text-[26px]" data-testid={testId}>{value}</p>
+      {hint ? <p className="mt-1.5 text-[11px] leading-snug text-neutral-400 sm:text-xs">{hint}</p> : null}
+    </Card>
+  );
 }
 
 export function SkeletonRows({ rows = 5 }: { rows?: number }) {
