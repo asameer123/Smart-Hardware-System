@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import api, { ApiError, apiFetch, formatDateTime } from '../lib/api';
+import { ApiError, apiFetch, formatDateTime } from '../lib/api';
 import { Badge, PageHeader, ResourcePage, toast } from '../components/ui';
 import type { ColumnDef, FieldDef } from '../components/ui';
 

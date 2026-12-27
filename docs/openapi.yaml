@@ -936,6 +936,31 @@ paths:
                 $ref: '#/components/schemas/StorefrontSettings'
           description: ''
   /api/v1/crm/staff/:
+    post:
+      operationId: v1_crm_staff_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StaffRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StaffRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Staff'
+          description: ''
     get:
       operationId: v1_crm_staff_list
       parameters:
@@ -974,48 +999,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedStaffList'
           description: ''
-    post:
-      operationId: v1_crm_staff_create
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/StaffRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StaffRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/StaffRequest'
-        required: true
-      security:
-      - jwtAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Staff'
-          description: ''
   /api/v1/crm/staff/{id}/:
-    delete:
-      operationId: v1_crm_staff_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: A unique integer value identifying this user.
-        required: true
-      tags:
-      - v1
-      security:
-      - jwtAuth: []
-      responses:
-        '204':
-          description: No response body
     put:
       operationId: v1_crm_staff_update
       parameters:
@@ -1099,6 +1083,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/Staff'
           description: ''
+    delete:
+      operationId: v1_crm_staff_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this user.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/crm/audit-logs/:
     get:
       operationId: v1_crm_audit_logs_list
@@ -1160,6 +1160,31 @@ paths:
                 $ref: '#/components/schemas/AuditLog'
           description: ''
   /api/v1/crm/products/:
+    post:
+      operationId: v1_crm_products_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CRMProductRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CRMProductRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CRMProductRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CRMProduct'
+          description: ''
     get:
       operationId: v1_crm_products_list
       parameters:
@@ -1222,31 +1247,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedCRMProductList'
           description: ''
-    post:
-      operationId: v1_crm_products_create
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CRMProductRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CRMProductRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CRMProductRequest'
-        required: true
-      security:
-      - jwtAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CRMProduct'
-          description: ''
   /api/v1/crm/products/export/:
     get:
       operationId: v1_crm_products_export_retrieve
@@ -1288,22 +1288,6 @@ paths:
                 $ref: '#/components/schemas/CRMProduct'
           description: ''
   /api/v1/crm/products/{id}/:
-    delete:
-      operationId: v1_crm_products_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: A unique integer value identifying this product.
-        required: true
-      tags:
-      - v1
-      security:
-      - jwtAuth: []
-      responses:
-        '204':
-          description: No response body
     put:
       operationId: v1_crm_products_update
       parameters:
@@ -1387,6 +1371,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/CRMProduct'
           description: ''
+    delete:
+      operationId: v1_crm_products_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this product.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/crm/products/{id}/images/:
     post:
       operationId: v1_crm_products_images_create
@@ -1632,6 +1632,31 @@ paths:
                 $ref: '#/components/schemas/CRMProduct'
           description: ''
   /api/v1/crm/product-variants/:
+    post:
+      operationId: v1_crm_product_variants_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CRMProductVariantRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CRMProductVariantRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CRMProductVariantRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CRMProductVariant'
+          description: ''
     get:
       operationId: v1_crm_product_variants_list
       parameters:
@@ -1670,48 +1695,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedCRMProductVariantList'
           description: ''
-    post:
-      operationId: v1_crm_product_variants_create
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CRMProductVariantRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CRMProductVariantRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CRMProductVariantRequest'
-        required: true
-      security:
-      - jwtAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CRMProductVariant'
-          description: ''
   /api/v1/crm/product-variants/{id}/:
-    delete:
-      operationId: v1_crm_product_variants_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: A unique integer value identifying this product variant.
-        required: true
-      tags:
-      - v1
-      security:
-      - jwtAuth: []
-      responses:
-        '204':
-          description: No response body
     put:
       operationId: v1_crm_product_variants_update
       parameters:
@@ -1795,7 +1779,48 @@ paths:
               schema:
                 $ref: '#/components/schemas/CRMProductVariant'
           description: ''
+    delete:
+      operationId: v1_crm_product_variants_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this product variant.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/crm/categories/:
+    post:
+      operationId: v1_crm_categories_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CRMCategoryRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CRMCategoryRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CRMCategoryRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CRMCategory'
+          description: ''
     get:
       operationId: v1_crm_categories_list
       parameters:
@@ -1834,48 +1859,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedCRMCategoryList'
           description: ''
-    post:
-      operationId: v1_crm_categories_create
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CRMCategoryRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CRMCategoryRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CRMCategoryRequest'
-        required: true
-      security:
-      - jwtAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CRMCategory'
-          description: ''
   /api/v1/crm/categories/{id}/:
-    delete:
-      operationId: v1_crm_categories_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: A unique integer value identifying this category.
-        required: true
-      tags:
-      - v1
-      security:
-      - jwtAuth: []
-      responses:
-        '204':
-          description: No response body
     put:
       operationId: v1_crm_categories_update
       parameters:
@@ -1959,7 +1943,48 @@ paths:
               schema:
                 $ref: '#/components/schemas/CRMCategory'
           description: ''
+    delete:
+      operationId: v1_crm_categories_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this category.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/crm/brands/:
+    post:
+      operationId: v1_crm_brands_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CRMBrandRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CRMBrandRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CRMBrandRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CRMBrand'
+          description: ''
     get:
       operationId: v1_crm_brands_list
       parameters:
@@ -1998,48 +2023,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedCRMBrandList'
           description: ''
-    post:
-      operationId: v1_crm_brands_create
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CRMBrandRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CRMBrandRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CRMBrandRequest'
-        required: true
-      security:
-      - jwtAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CRMBrand'
-          description: ''
   /api/v1/crm/brands/{id}/:
-    delete:
-      operationId: v1_crm_brands_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: A unique integer value identifying this brand.
-        required: true
-      tags:
-      - v1
-      security:
-      - jwtAuth: []
-      responses:
-        '204':
-          description: No response body
     put:
       operationId: v1_crm_brands_update
       parameters:
@@ -2123,7 +2107,48 @@ paths:
               schema:
                 $ref: '#/components/schemas/CRMBrand'
           description: ''
+    delete:
+      operationId: v1_crm_brands_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this brand.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/crm/suppliers/:
+    post:
+      operationId: v1_crm_suppliers_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CRMSupplierRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CRMSupplierRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CRMSupplierRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CRMSupplier'
+          description: ''
     get:
       operationId: v1_crm_suppliers_list
       parameters:
@@ -2162,48 +2187,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedCRMSupplierList'
           description: ''
-    post:
-      operationId: v1_crm_suppliers_create
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CRMSupplierRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CRMSupplierRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CRMSupplierRequest'
-        required: true
-      security:
-      - jwtAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CRMSupplier'
-          description: ''
   /api/v1/crm/suppliers/{id}/:
-    delete:
-      operationId: v1_crm_suppliers_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: A unique integer value identifying this supplier.
-        required: true
-      tags:
-      - v1
-      security:
-      - jwtAuth: []
-      responses:
-        '204':
-          description: No response body
     put:
       operationId: v1_crm_suppliers_update
       parameters:
@@ -2287,6 +2271,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/CRMSupplier'
           description: ''
+    delete:
+      operationId: v1_crm_suppliers_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this supplier.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/crm/inventory/:
     get:
       operationId: v1_crm_inventory_retrieve
@@ -2492,6 +2492,31 @@ paths:
                 $ref: '#/components/schemas/StockMovement'
           description: ''
   /api/v1/crm/warehouses/:
+    post:
+      operationId: v1_crm_warehouses_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WarehouseRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WarehouseRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WarehouseRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Warehouse'
+          description: ''
     get:
       operationId: v1_crm_warehouses_list
       parameters:
@@ -2530,48 +2555,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedWarehouseList'
           description: ''
-    post:
-      operationId: v1_crm_warehouses_create
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/WarehouseRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/WarehouseRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/WarehouseRequest'
-        required: true
-      security:
-      - jwtAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Warehouse'
-          description: ''
   /api/v1/crm/warehouses/{id}/:
-    delete:
-      operationId: v1_crm_warehouses_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: A unique integer value identifying this warehouse.
-        required: true
-      tags:
-      - v1
-      security:
-      - jwtAuth: []
-      responses:
-        '204':
-          description: No response body
     put:
       operationId: v1_crm_warehouses_update
       parameters:
@@ -2655,7 +2639,48 @@ paths:
               schema:
                 $ref: '#/components/schemas/Warehouse'
           description: ''
+    delete:
+      operationId: v1_crm_warehouses_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this warehouse.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/crm/stock-transfers/:
+    post:
+      operationId: v1_crm_stock_transfers_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockTransferRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StockTransferRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StockTransferRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockTransfer'
+          description: ''
     get:
       operationId: v1_crm_stock_transfers_list
       parameters:
@@ -2694,48 +2719,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedStockTransferList'
           description: ''
-    post:
-      operationId: v1_crm_stock_transfers_create
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/StockTransferRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StockTransferRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/StockTransferRequest'
-        required: true
-      security:
-      - jwtAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/StockTransfer'
-          description: ''
   /api/v1/crm/stock-transfers/{id}/:
-    delete:
-      operationId: v1_crm_stock_transfers_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: A unique integer value identifying this stock transfer.
-        required: true
-      tags:
-      - v1
-      security:
-      - jwtAuth: []
-      responses:
-        '204':
-          description: No response body
     put:
       operationId: v1_crm_stock_transfers_update
       parameters:
@@ -2819,6 +2803,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/StockTransfer'
           description: ''
+    delete:
+      operationId: v1_crm_stock_transfers_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this stock transfer.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/crm/stock-transfers/{id}/cancel/:
     post:
       operationId: v1_crm_stock_transfers_cancel_create
@@ -2886,6 +2886,31 @@ paths:
                 $ref: '#/components/schemas/StockTransfer'
           description: ''
   /api/v1/crm/purchase-orders/:
+    post:
+      operationId: v1_crm_purchase_orders_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchaseOrderRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PurchaseOrderRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PurchaseOrderRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrder'
+          description: ''
     get:
       operationId: v1_crm_purchase_orders_list
       parameters:
@@ -2924,48 +2949,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedPurchaseOrderList'
           description: ''
-    post:
-      operationId: v1_crm_purchase_orders_create
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PurchaseOrderRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PurchaseOrderRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PurchaseOrderRequest'
-        required: true
-      security:
-      - jwtAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PurchaseOrder'
-          description: ''
   /api/v1/crm/purchase-orders/{id}/:
-    delete:
-      operationId: v1_crm_purchase_orders_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: A unique integer value identifying this purchase order.
-        required: true
-      tags:
-      - v1
-      security:
-      - jwtAuth: []
-      responses:
-        '204':
-          description: No response body
     put:
       operationId: v1_crm_purchase_orders_update
       parameters:
@@ -3049,6 +3033,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/PurchaseOrder'
           description: ''
+    delete:
+      operationId: v1_crm_purchase_orders_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this purchase order.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/crm/purchase-orders/{id}/cancel/:
     post:
       operationId: v1_crm_purchase_orders_cancel_create
@@ -3116,6 +3116,31 @@ paths:
                 $ref: '#/components/schemas/PurchaseOrder'
           description: ''
   /api/v1/crm/supplier-payments/:
+    post:
+      operationId: v1_crm_supplier_payments_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierPaymentRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SupplierPaymentRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SupplierPaymentRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierPayment'
+          description: ''
     get:
       operationId: v1_crm_supplier_payments_list
       parameters:
@@ -3154,48 +3179,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedSupplierPaymentList'
           description: ''
-    post:
-      operationId: v1_crm_supplier_payments_create
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SupplierPaymentRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/SupplierPaymentRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/SupplierPaymentRequest'
-        required: true
-      security:
-      - jwtAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SupplierPayment'
-          description: ''
   /api/v1/crm/supplier-payments/{id}/:
-    delete:
-      operationId: v1_crm_supplier_payments_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: A unique integer value identifying this supplier payment.
-        required: true
-      tags:
-      - v1
-      security:
-      - jwtAuth: []
-      responses:
-        '204':
-          description: No response body
     put:
       operationId: v1_crm_supplier_payments_update
       parameters:
@@ -3279,6 +3263,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/SupplierPayment'
           description: ''
+    delete:
+      operationId: v1_crm_supplier_payments_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this supplier payment.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/crm/orders/:
     get:
       operationId: v1_crm_orders_list
@@ -3388,26 +3388,6 @@ paths:
                 $ref: '#/components/schemas/CRMOrderDetail'
           description: ''
   /api/v1/crm/orders/{id}/notes/:
-    get:
-      operationId: v1_crm_orders_notes_retrieve
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: A unique integer value identifying this order.
-        required: true
-      tags:
-      - v1
-      security:
-      - jwtAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CRMOrderDetail'
-          description: ''
     post:
       operationId: v1_crm_orders_notes_create
       parameters:
@@ -3431,6 +3411,26 @@ paths:
             schema:
               $ref: '#/components/schemas/CRMOrderDetailRequest'
         required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CRMOrderDetail'
+          description: ''
+    get:
+      operationId: v1_crm_orders_notes_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this order.
+        required: true
+      tags:
+      - v1
       security:
       - jwtAuth: []
       responses:
@@ -3505,6 +3505,31 @@ paths:
                 $ref: '#/components/schemas/CRMOrderDetail'
           description: ''
   /api/v1/crm/returns/:
+    post:
+      operationId: v1_crm_returns_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReturnRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReturnRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReturnRequest'
+          description: ''
     get:
       operationId: v1_crm_returns_list
       parameters:
@@ -3543,48 +3568,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedReturnRequestList'
           description: ''
-    post:
-      operationId: v1_crm_returns_create
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ReturnRequestRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ReturnRequestRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ReturnRequestRequest'
-        required: true
-      security:
-      - jwtAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ReturnRequest'
-          description: ''
   /api/v1/crm/returns/{id}/:
-    delete:
-      operationId: v1_crm_returns_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: A unique integer value identifying this return request.
-        required: true
-      tags:
-      - v1
-      security:
-      - jwtAuth: []
-      responses:
-        '204':
-          description: No response body
     put:
       operationId: v1_crm_returns_update
       parameters:
@@ -3668,6 +3652,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/ReturnRequest'
           description: ''
+    delete:
+      operationId: v1_crm_returns_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this return request.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/crm/returns/{id}/approve/:
     post:
       operationId: v1_crm_returns_approve_create
@@ -3854,26 +3854,6 @@ paths:
                 $ref: '#/components/schemas/CRMCustomerDetail'
           description: ''
   /api/v1/crm/customers/{id}/:
-    get:
-      operationId: v1_crm_customers_retrieve
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: A unique integer value identifying this user.
-        required: true
-      tags:
-      - v1
-      security:
-      - jwtAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CRMCustomerDetail'
-          description: ''
     put:
       operationId: v1_crm_customers_update
       parameters:
@@ -3904,6 +3884,26 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CustomerUpdate'
+          description: ''
+    get:
+      operationId: v1_crm_customers_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this user.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CRMCustomerDetail'
           description: ''
     patch:
       operationId: v1_crm_customers_partial_update
@@ -3937,26 +3937,6 @@ paths:
                 $ref: '#/components/schemas/CustomerUpdate'
           description: ''
   /api/v1/crm/customers/{id}/activity/:
-    get:
-      operationId: v1_crm_customers_activity_retrieve
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: A unique integer value identifying this user.
-        required: true
-      tags:
-      - v1
-      security:
-      - jwtAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CRMCustomerDetail'
-          description: ''
     post:
       operationId: v1_crm_customers_activity_create
       parameters:
@@ -3989,9 +3969,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/CRMCustomerDetail'
           description: ''
-  /api/v1/crm/customers/{id}/notes/:
     get:
-      operationId: v1_crm_customers_notes_retrieve
+      operationId: v1_crm_customers_activity_retrieve
       parameters:
       - in: path
         name: id
@@ -4010,6 +3989,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/CRMCustomerDetail'
           description: ''
+  /api/v1/crm/customers/{id}/notes/:
     post:
       operationId: v1_crm_customers_notes_create
       parameters:
@@ -4042,6 +4022,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/CRMCustomerDetail'
           description: ''
+    get:
+      operationId: v1_crm_customers_notes_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this user.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CRMCustomerDetail'
+          description: ''
   /api/v1/crm/customers/{id}/orders/:
     get:
       operationId: v1_crm_customers_orders_retrieve
@@ -4064,6 +4064,31 @@ paths:
                 $ref: '#/components/schemas/CRMCustomerDetail'
           description: ''
   /api/v1/crm/coupons/:
+    post:
+      operationId: v1_crm_coupons_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CouponRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CouponRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CouponRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Coupon'
+          description: ''
     get:
       operationId: v1_crm_coupons_list
       parameters:
@@ -4102,48 +4127,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedCouponList'
           description: ''
-    post:
-      operationId: v1_crm_coupons_create
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CouponRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CouponRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CouponRequest'
-        required: true
-      security:
-      - jwtAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Coupon'
-          description: ''
   /api/v1/crm/coupons/{id}/:
-    delete:
-      operationId: v1_crm_coupons_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: A unique integer value identifying this coupon.
-        required: true
-      tags:
-      - v1
-      security:
-      - jwtAuth: []
-      responses:
-        '204':
-          description: No response body
     put:
       operationId: v1_crm_coupons_update
       parameters:
@@ -4227,7 +4211,48 @@ paths:
               schema:
                 $ref: '#/components/schemas/Coupon'
           description: ''
+    delete:
+      operationId: v1_crm_coupons_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this coupon.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/crm/promotions/:
+    post:
+      operationId: v1_crm_promotions_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromotionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PromotionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PromotionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Promotion'
+          description: ''
     get:
       operationId: v1_crm_promotions_list
       parameters:
@@ -4266,48 +4291,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedPromotionList'
           description: ''
-    post:
-      operationId: v1_crm_promotions_create
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PromotionRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PromotionRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PromotionRequest'
-        required: true
-      security:
-      - jwtAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Promotion'
-          description: ''
   /api/v1/crm/promotions/{id}/:
-    delete:
-      operationId: v1_crm_promotions_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: A unique integer value identifying this promotion.
-        required: true
-      tags:
-      - v1
-      security:
-      - jwtAuth: []
-      responses:
-        '204':
-          description: No response body
     put:
       operationId: v1_crm_promotions_update
       parameters:
@@ -4391,7 +4375,48 @@ paths:
               schema:
                 $ref: '#/components/schemas/Promotion'
           description: ''
+    delete:
+      operationId: v1_crm_promotions_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this promotion.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/crm/banners/:
+    post:
+      operationId: v1_crm_banners_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BannerRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BannerRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BannerRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Banner'
+          description: ''
     get:
       operationId: v1_crm_banners_list
       parameters:
@@ -4430,48 +4455,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedBannerList'
           description: ''
-    post:
-      operationId: v1_crm_banners_create
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/BannerRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BannerRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/BannerRequest'
-        required: true
-      security:
-      - jwtAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Banner'
-          description: ''
   /api/v1/crm/banners/{id}/:
-    delete:
-      operationId: v1_crm_banners_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: A unique integer value identifying this banner.
-        required: true
-      tags:
-      - v1
-      security:
-      - jwtAuth: []
-      responses:
-        '204':
-          description: No response body
     put:
       operationId: v1_crm_banners_update
       parameters:
@@ -4555,6 +4539,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/Banner'
           description: ''
+    delete:
+      operationId: v1_crm_banners_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this banner.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/crm/payments/:
     get:
       operationId: v1_crm_payments_list
@@ -4677,8 +4677,8 @@ paths:
   /api/v1/crm/payments/{id}/verify/:
     post:
       operationId: v1_crm_payments_verify_create
-      description: Manually verify an offline bank-transfer payment (finance write
-        roles).
+      description: Manually verify an offline bank-transfer or eSewa QR payment (finance
+        write roles).
       parameters:
       - in: path
         name: id
@@ -4710,6 +4710,31 @@ paths:
                 $ref: '#/components/schemas/CRMPayment'
           description: ''
   /api/v1/crm/refunds/:
+    post:
+      operationId: v1_crm_refunds_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CRMRefundRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CRMRefundRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CRMRefundRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CRMRefund'
+          description: ''
     get:
       operationId: v1_crm_refunds_list
       parameters:
@@ -4748,48 +4773,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedCRMRefundList'
           description: ''
-    post:
-      operationId: v1_crm_refunds_create
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CRMRefundRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CRMRefundRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CRMRefundRequest'
-        required: true
-      security:
-      - jwtAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CRMRefund'
-          description: ''
   /api/v1/crm/refunds/{id}/:
-    delete:
-      operationId: v1_crm_refunds_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: A unique integer value identifying this refund.
-        required: true
-      tags:
-      - v1
-      security:
-      - jwtAuth: []
-      responses:
-        '204':
-          description: No response body
     put:
       operationId: v1_crm_refunds_update
       parameters:
@@ -4873,6 +4857,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/CRMRefund'
           description: ''
+    delete:
+      operationId: v1_crm_refunds_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this refund.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/crm/refunds/{id}/complete/:
     post:
       operationId: v1_crm_refunds_complete_create
@@ -4976,6 +4976,31 @@ paths:
                 $ref: '#/components/schemas/CRMRefund'
           description: ''
   /api/v1/crm/expenses/:
+    post:
+      operationId: v1_crm_expenses_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExpenseRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ExpenseRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ExpenseRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expense'
+          description: ''
     get:
       operationId: v1_crm_expenses_list
       parameters:
@@ -5014,48 +5039,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedExpenseList'
           description: ''
-    post:
-      operationId: v1_crm_expenses_create
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ExpenseRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ExpenseRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ExpenseRequest'
-        required: true
-      security:
-      - jwtAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Expense'
-          description: ''
   /api/v1/crm/expenses/{id}/:
-    delete:
-      operationId: v1_crm_expenses_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: A unique integer value identifying this expense.
-        required: true
-      tags:
-      - v1
-      security:
-      - jwtAuth: []
-      responses:
-        '204':
-          description: No response body
     put:
       operationId: v1_crm_expenses_update
       parameters:
@@ -5139,7 +5123,48 @@ paths:
               schema:
                 $ref: '#/components/schemas/Expense'
           description: ''
+    delete:
+      operationId: v1_crm_expenses_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this expense.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/crm/shipping-zones/:
+    post:
+      operationId: v1_crm_shipping_zones_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CRMShippingZoneRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CRMShippingZoneRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CRMShippingZoneRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CRMShippingZone'
+          description: ''
     get:
       operationId: v1_crm_shipping_zones_list
       parameters:
@@ -5178,48 +5203,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedCRMShippingZoneList'
           description: ''
-    post:
-      operationId: v1_crm_shipping_zones_create
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CRMShippingZoneRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CRMShippingZoneRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CRMShippingZoneRequest'
-        required: true
-      security:
-      - jwtAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CRMShippingZone'
-          description: ''
   /api/v1/crm/shipping-zones/{id}/:
-    delete:
-      operationId: v1_crm_shipping_zones_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: A unique integer value identifying this shipping zone.
-        required: true
-      tags:
-      - v1
-      security:
-      - jwtAuth: []
-      responses:
-        '204':
-          description: No response body
     put:
       operationId: v1_crm_shipping_zones_update
       parameters:
@@ -5303,7 +5287,48 @@ paths:
               schema:
                 $ref: '#/components/schemas/CRMShippingZone'
           description: ''
+    delete:
+      operationId: v1_crm_shipping_zones_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this shipping zone.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/crm/notification-templates/:
+    post:
+      operationId: v1_crm_notification_templates_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationTemplateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/NotificationTemplateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NotificationTemplateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationTemplate'
+          description: ''
     get:
       operationId: v1_crm_notification_templates_list
       parameters:
@@ -5342,48 +5367,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedNotificationTemplateList'
           description: ''
-    post:
-      operationId: v1_crm_notification_templates_create
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/NotificationTemplateRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/NotificationTemplateRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/NotificationTemplateRequest'
-        required: true
-      security:
-      - jwtAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/NotificationTemplate'
-          description: ''
   /api/v1/crm/notification-templates/{id}/:
-    delete:
-      operationId: v1_crm_notification_templates_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: A unique integer value identifying this notification template.
-        required: true
-      tags:
-      - v1
-      security:
-      - jwtAuth: []
-      responses:
-        '204':
-          description: No response body
     put:
       operationId: v1_crm_notification_templates_update
       parameters:
@@ -5467,7 +5451,47 @@ paths:
               schema:
                 $ref: '#/components/schemas/NotificationTemplate'
           description: ''
+    delete:
+      operationId: v1_crm_notification_templates_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this notification template.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/crm/card-settings/:
+    post:
+      operationId: v1_crm_card_settings_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductCardSettingsRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProductCardSettingsRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProductCardSettingsRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductCardSettings'
+          description: ''
     get:
       operationId: v1_crm_card_settings_list
       parameters:
@@ -5506,47 +5530,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedProductCardSettingsList'
           description: ''
-    post:
-      operationId: v1_crm_card_settings_create
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ProductCardSettingsRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ProductCardSettingsRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ProductCardSettingsRequest'
-      security:
-      - jwtAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProductCardSettings'
-          description: ''
   /api/v1/crm/card-settings/{id}/:
-    delete:
-      operationId: v1_crm_card_settings_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: A unique integer value identifying this product card settings.
-        required: true
-      tags:
-      - v1
-      security:
-      - jwtAuth: []
-      responses:
-        '204':
-          description: No response body
     put:
       operationId: v1_crm_card_settings_update
       parameters:
@@ -5629,6 +5613,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProductCardSettings'
           description: ''
+    delete:
+      operationId: v1_crm_card_settings_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this product card settings.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/crm/card-settings/{id}/publish/:
     post:
       operationId: v1_crm_card_settings_publish_create
@@ -5694,6 +5694,30 @@ paths:
                 $ref: '#/components/schemas/ProductCardSettings'
           description: ''
   /api/v1/crm/reviews/:
+    post:
+      operationId: v1_crm_reviews_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CRMProductReviewRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CRMProductReviewRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CRMProductReviewRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CRMProductReview'
+          description: ''
     get:
       operationId: v1_crm_reviews_list
       parameters:
@@ -5732,47 +5756,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedCRMProductReviewList'
           description: ''
-    post:
-      operationId: v1_crm_reviews_create
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CRMProductReviewRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CRMProductReviewRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CRMProductReviewRequest'
-      security:
-      - jwtAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CRMProductReview'
-          description: ''
   /api/v1/crm/reviews/{id}/:
-    delete:
-      operationId: v1_crm_reviews_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: A unique integer value identifying this product review.
-        required: true
-      tags:
-      - v1
-      security:
-      - jwtAuth: []
-      responses:
-        '204':
-          description: No response body
     put:
       operationId: v1_crm_reviews_update
       parameters:
@@ -5855,6 +5839,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/CRMProductReview'
           description: ''
+    delete:
+      operationId: v1_crm_reviews_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this product review.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/crm/reviews/{id}/approve/:
     post:
       operationId: v1_crm_reviews_approve_create
@@ -6094,6 +6094,37 @@ paths:
                 $ref: '#/components/schemas/Brand'
           description: ''
   /api/v1/wishlist/:
+    post:
+      operationId: v1_wishlist_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WishlistCreateRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WishlistCreateRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WishlistCreateRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WishlistItem'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WishlistItem'
+          description: ''
     get:
       operationId: v1_wishlist_list
       parameters:
@@ -6132,37 +6163,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedWishlistItemList'
           description: ''
-    post:
-      operationId: v1_wishlist_create
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/WishlistCreateRequestRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/WishlistCreateRequestRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/WishlistCreateRequestRequest'
-        required: true
-      security:
-      - jwtAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/WishlistItem'
-          description: ''
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/WishlistItem'
-          description: ''
   /api/v1/wishlist/item/{product_id}/:
     delete:
       operationId: v1_wishlist_item_destroy
@@ -6181,6 +6181,32 @@ paths:
         '204':
           description: No response body
   /api/v1/addresses/:
+    post:
+      operationId: v1_addresses_create
+      description: Customer-owned saved addresses (server-backed address book).
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerAddressRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CustomerAddressRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CustomerAddressRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerAddress'
+          description: ''
     get:
       operationId: v1_addresses_list
       description: Customer-owned saved addresses (server-backed address book).
@@ -6210,50 +6236,7 @@ paths:
                 items:
                   $ref: '#/components/schemas/CustomerAddress'
           description: ''
-    post:
-      operationId: v1_addresses_create
-      description: Customer-owned saved addresses (server-backed address book).
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CustomerAddressRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CustomerAddressRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CustomerAddressRequest'
-        required: true
-      security:
-      - jwtAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CustomerAddress'
-          description: ''
   /api/v1/addresses/{id}/:
-    delete:
-      operationId: v1_addresses_destroy
-      description: Customer-owned saved addresses (server-backed address book).
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: A unique integer value identifying this customer address.
-        required: true
-      tags:
-      - v1
-      security:
-      - jwtAuth: []
-      responses:
-        '204':
-          description: No response body
     put:
       operationId: v1_addresses_update
       description: Customer-owned saved addresses (server-backed address book).
@@ -6340,6 +6323,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/CustomerAddress'
           description: ''
+    delete:
+      operationId: v1_addresses_destroy
+      description: Customer-owned saved addresses (server-backed address book).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this customer address.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/cart/:
     get:
       operationId: v1_cart_list
@@ -6384,8 +6384,8 @@ paths:
                 $ref: '#/components/schemas/Cart'
           description: ''
   /api/v1/cart/clear/:
-    delete:
-      operationId: v1_cart_clear_destroy
+    post:
+      operationId: v1_cart_clear_create
       tags:
       - v1
       security:
@@ -6397,8 +6397,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Cart'
           description: ''
-    post:
-      operationId: v1_cart_clear_create
+    delete:
+      operationId: v1_cart_clear_destroy
       tags:
       - v1
       security:
@@ -6463,6 +6463,32 @@ paths:
                 $ref: '#/components/schemas/Cart'
           description: ''
   /api/v1/orders/:
+    post:
+      operationId: v1_orders_create
+      description: Create an order from the cart using server-side pricing and stock.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OrderCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OrderCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+          description: ''
     get:
       operationId: v1_orders_list
       parameters:
@@ -6500,32 +6526,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedOrderList'
-          description: ''
-    post:
-      operationId: v1_orders_create
-      description: Create an order from the cart using server-side pricing and stock.
-      tags:
-      - v1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/OrderCreateRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/OrderCreateRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/OrderCreateRequest'
-        required: true
-      security:
-      - jwtAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Order'
           description: ''
   /api/v1/orders/quote/:
     post:
@@ -7706,12 +7706,16 @@ components:
           type: string
           format: date-time
           readOnly: true
+        manual_verifiable:
+          type: string
+          readOnly: true
       required:
       - amount
       - created_at
       - customer_email
       - customer_name
       - id
+      - manual_verifiable
       - method
       - order
       - order_number
@@ -7792,6 +7796,9 @@ components:
           type: string
           format: date-time
           readOnly: true
+        manual_verifiable:
+          type: string
+          readOnly: true
         attempts:
           type: array
           items:
@@ -7809,6 +7816,7 @@ components:
       - customer_email
       - customer_name
       - id
+      - manual_verifiable
       - method
       - order
       - order_number

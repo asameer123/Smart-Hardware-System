@@ -124,7 +124,8 @@ function PaymentsTab() {
         provider_reference: verifyForm.provider_reference.trim(),
         note: verifyForm.note.trim(),
       });
-      toast('Bank payment verified — order confirmed.', 'success');
+      const label = verifyFor.method === 'esewa' ? 'eSewa QR' : 'Bank';
+      toast(`${label} payment verified — order confirmed.`, 'success');
       setVerifyFor(null);
       await list.reload();
     } catch (err) {
@@ -211,10 +212,12 @@ function PaymentsTab() {
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-1">
                         <Btn variant="outline" className="!px-2.5 !py-1.5 text-xs" onClick={() => void openDetail(p)}>Details</Btn>
-                        {p.method === 'bank' && ['pending', 'initiated'].includes(p.status) ? (
-                          <Btn className="!px-2.5 !py-1.5 text-xs" onClick={() => { setVerifyFor(p); setVerifyForm({ provider_reference: '', note: '' }); }}>Verify bank</Btn>
+                        {p.manual_verifiable && ['pending', 'initiated'].includes(p.status) ? (
+                          <Btn className="!px-2.5 !py-1.5 text-xs" onClick={() => { setVerifyFor(p); setVerifyForm({ provider_reference: '', note: '' }); }}>
+                            {p.method === 'esewa' ? 'Verify eSewa QR' : 'Verify bank'}
+                          </Btn>
                         ) : null}
-                        {['khalti', 'esewa', 'test'].includes(p.method) && ['pending', 'initiated'].includes(p.status) ? (
+                        {['khalti', 'esewa', 'test'].includes(p.method) && !p.manual_verifiable && ['pending', 'initiated'].includes(p.status) ? (
                           <Btn variant="secondary" className="!px-2.5 !py-1.5 text-xs" disabled={busy} onClick={() => void onReconcileOne(p)}>Reconcile</Btn>
                         ) : null}
                       </div>
@@ -232,14 +235,14 @@ function PaymentsTab() {
         <Pagination page={list.page} totalPages={list.totalPages} onChange={(p) => { list.setPage(p); void list.reload(p); }} />
       </div>
 
-      <Modal open={!!verifyFor} onClose={() => setVerifyFor(null)} title={verifyFor ? `Verify bank payment — ${formatCurrency(verifyFor.amount)}` : 'Verify bank payment'}>
+      <Modal open={!!verifyFor} onClose={() => setVerifyFor(null)} title={verifyFor ? `Verify ${verifyFor.method === 'esewa' ? 'eSewa QR' : 'bank'} payment — ${formatCurrency(verifyFor.amount)}` : 'Verify payment'}>
         <form onSubmit={onVerify} noValidate>
           <p className="mb-4 text-sm text-neutral-500">
-            Confirm that the transfer for order <strong className="text-ink">{verifyFor?.order_number}</strong> has arrived in the store bank account.
+            Confirm that the {verifyFor?.method === 'esewa' ? 'eSewa QR payment' : 'transfer'} for order <strong className="text-ink">{verifyFor?.order_number}</strong> has arrived in the store {verifyFor?.method === 'esewa' ? 'eSewa account' : 'bank account'}.
             The order will be confirmed and stock committed. This action is audited and idempotent.
           </p>
           <div className="grid grid-cols-1 gap-4">
-            <Field label="Bank reference / UTR"><input className={inputCls} value={verifyForm.provider_reference} onChange={(e) => setVerifyForm((f) => ({ ...f, provider_reference: e.target.value }))} placeholder="e.g. TXN123456789" /></Field>
+            <Field label={verifyFor?.method === 'esewa' ? 'eSewa transaction ID / reference' : 'Bank reference / UTR'}><input className={inputCls} value={verifyForm.provider_reference} onChange={(e) => setVerifyForm((f) => ({ ...f, provider_reference: e.target.value }))} placeholder={verifyFor?.method === 'esewa' ? 'e.g. ESEWA-QR-123456' : 'e.g. TXN123456789'} /></Field>
             <Field label="Note"><input className={inputCls} value={verifyForm.note} onChange={(e) => setVerifyForm((f) => ({ ...f, note: e.target.value }))} /></Field>
           </div>
           <div className="mt-5 flex justify-end gap-2">
@@ -483,7 +486,7 @@ export default function FinancePage() {
   ];
   return (
     <div>
-      <PageHeader title="Finance & Payments" subtitle="Collections, bank verification, reconciliation, refunds and expenses — server-verified, never browser-trusted." />
+      <PageHeader title="Finance & Payments" subtitle="Collections, bank / eSewa QR verification, reconciliation, refunds and expenses — server-verified, never browser-trusted." />
       <div className="mb-5 flex flex-wrap gap-2">
         {tabs.map(([key, label, icon]) => (
           <button key={key} type="button" onClick={() => setTab(key)} aria-pressed={tab === key}

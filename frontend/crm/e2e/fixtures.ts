@@ -9,11 +9,11 @@ export const STRONG_PASSWORD = 'StrongPass!234';
 
 export const test = base.extend({
   // Every page gets the runtime API override before any script runs.
-  page: async ({ page }, use) => {
+  page: async ({ page }, next) => {
     await page.addInitScript((apiBase) => {
       (window as any).SMART_HARDWARE_API_BASE = apiBase;
     }, API_BASE);
-    await use(page);
+    await next(page);
   },
 });
 

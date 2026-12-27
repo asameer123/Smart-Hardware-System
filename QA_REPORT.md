@@ -1,7 +1,7 @@
 # Smart Hardware System — QA Report
 
-**Report date:** 2026-12-27 (post-delivery hardening appended; baseline through Phase 6 dated 2026-12-17)
-**Scope:** Baseline (Phase 0) through Phase 7 verification, plus post-delivery hardening (OpenAPI, code-splitting, frontend unit tests, keyboard/expanded axe, PostgreSQL 16 full suite + concurrency)
+**Report date:** 2026-12-27 (post-delivery hardening + eSewa QR integration appended; baseline through Phase 6 dated 2026-12-17)
+**Scope:** Baseline (Phase 0) through Phase 7 verification, post-delivery hardening (OpenAPI, code-splitting, frontend unit tests, keyboard/expanded axe, PostgreSQL 16 full suite + concurrency), and eSewa QR payment fallback integration
 **Status legend:** PASS = executed and succeeded · FAIL = executed and failed · BLOCKED = could not execute (dependency/feature missing) · NOT RUN = not yet attempted
 
 > Only executed checks are marked PASS/FAIL. Planned E2E and payment tests are listed as
@@ -364,18 +364,41 @@ All commands below were executed against the repository as committed in this pas
 
 ---
 
+### eSewa QR payment integration — executed 2026-12-27
+
+Supplied eSewa personal QR (`Sameer Ahmad` · `9805927375`) integrated as a manual-verification
+fallback when ePay v2 gateway credentials (`ESEWA_PRODUCT_CODE` + `ESEWA_SECRET_KEY`) are absent.
+Asset copied to `frontend/assets/img/payments/esewa-qr.jpeg` (SHA-256 matches source). When
+gateway credentials exist, the signed ePay flow takes precedence automatically.
+
+| # | Check | Command / evidence | Result | Status |
+|---|---|---|---|---|
+| P9-1 | QR asset + env config | `frontend/assets/img/payments/esewa-qr.jpeg`; `settings.py`; `.env.example` | Supplied 911×1416 JPEG committed (same SHA-256); `ESEWA_QR_ENABLED` (default true), `ESEWA_QR_IMAGE_URL`, `ESEWA_QR_ACCOUNT_NAME`, `ESEWA_QR_PHONE`. `esewa_config()` keeps gateway `configured` separate from QR availability; gateway takes precedence | **PASS** |
+| P9-2 | Backend QR provider + manual verification | `manage.py test store.tests.test_payments_phase3` (60 tests) | 7 new QR tests: methods expose mode `qr` + public QR details without secrets; gateway precedence; QR initiate returns `instructions` with amount/order number/account/image, `redirect_url`/`fields` null, payment stays `pending`, attempt `instructions_issued`, no HTTP call; customer `/payments/verify/` → `400 PAYMENT_NOT_VERIFIABLE`; Finance manual verify role-restricted (accountant/owner only), idempotent, duplicate reference rejected, default ref `ESEWA-QR-<order>`, order confirmed/stock committed once/attempt success/audit logged; gateway eSewa and QR orders without issued instructions → `400 MANUAL_VERIFY_NOT_ALLOWED`; reconcile skips QR; expiry cancels + releases reservation; QR disabled without gateway → `400 PAYMENT_PROVIDER_UNAVAILABLE`; QR payment initiated before a gateway config switch remains manually verifiable while genuine gateway eSewa remains forbidden | **PASS** |
+| P9-3 | Storefront QR display | Playwright `e2e/esewa-qr.spec.ts` | Checkout eSewa selection shows QR preview (image loaded, `naturalWidth > 0`, `Sameer Ahmad`); review explains QR step; placing order lands on `order-confirmation.html?...&payment=esewa_qr`; confirmation shows QR image, exact `NPR` total, order number, "Payment pending" status, instruction banner, Refresh status button; paid state shows "Paid with eSewa", payment reference, and no QR | **PASS** |
+| P9-4 | CRM Finance + Settings | Playwright `e2e/esewa-qr.spec.ts`; rebuilt `frontend/admin/` | `CRMPaymentSerializer.manual_verifiable` drives "Verify eSewa QR" action/modal (reference field, audited confirmation) in Finance; Reconcile only shown for gateway/online methods. Settings exposes gateway + QR availability chips/credential hints without leaking secrets | **PASS** |
+| P9-5 | Full regression after QR integration | SQLite + PostgreSQL 16.15 backend suites; Node unit tests; OpenAPI validator; full Playwright | SQLite backend **292 pass + 3 PG-only skipped** (295 tests, 247.6s); PostgreSQL 16.15 **295/295 pass** (250.0s); Node **16/16**; `docs/openapi.yaml` valid (143 paths / 248 operations / 192 schemas; 5/5 schema tests); Playwright **33/33 pass** (1.3m); `manage.py check` clean; `makemigrations --check` no changes; CRM build clean; lint warnings only | **PASS** |
+
+**Honest limits for this feature:** QR payments are confirmed by a finance staff member in the
+CRM after checking the eSewa account — they are not automatically reconciled by eSewa (that
+requires ePay v2 gateway credentials). Replacing the QR image or recipient details is done via
+env + the static asset. Live Khalti/eSewa gateway sandbox E2E remains **BLOCKED** (see above).
+
+---
+
 ## 3. End-to-end test matrix (brief §11, tests 1–25)
 
 **Overall status: PASS for tests 1–25 (Playwright, 2026-12-17; re-run 2026-12-27).** The
 committed suite is `frontend/crm/e2e/*.spec.ts` (run with `cd frontend/crm && npm run test:e2e`):
-**32 tests, all passing** against an isolated freshly-seeded SQLite backend on `:8001` with the
+**33 tests, all passing** against an isolated freshly-seeded SQLite backend on `:8001` with the
 **test-mode** payment provider enabled (no live keys) and the static frontend on `:8080`.
 Tests 9, 10 and the payment parts of 24 use the signed test-mode provider/webhook, not live
 Khalti/eSewa sandbox credentials, so the live-provider variants remain **BLOCKED** (see Phase
 3/6 notes). The registration/login, catalogue, cart, checkout, CRM, inventory and responsive
-flows are the real UI against the real API. The 32 tests are the 27 tests covering matrix 1–25
+flows are the real UI against the real API. The 33 tests are the 27 tests covering matrix 1–25
 plus security/accessibility, the 4 keyboard/expanded-axe tests in
-`e2e/accessibility.spec.ts`, and 1 marketing banner-artwork upload test.
+`e2e/accessibility.spec.ts`, 1 marketing banner-artwork upload test, and 1 eSewa QR fallback
+test in `e2e/esewa-qr.spec.ts` (storefront QR display + Finance manual confirmation).
 
 | # | E2E Test | Phase required | Status |
 |---|---|---|---|
@@ -427,7 +450,7 @@ in the CRM, and long dashboard alert text wraps instead of pushing a "Stock" lin
 |---|---|---|
 | Storefront unit tests (Node built-in runner) | **PASS** | **16/16** via `cd frontend && npm test`: `frontend/tests/{utils,api}.test.mjs` cover HTML/URL escaping, product display helpers, Google-only email, 7–15 digit phone validation, password policy, API error envelope, session storage and single-flight JWT refresh on concurrent 401s |
 | React component tests | NOT RUN | No React component test runner (Vitest/Jest) is set up; Playwright E2E covers every CRM module and flow, and API client logic has Node unit tests |
-| API client / E2E flows | **PASS** | **32** Playwright tests: `frontend/crm/e2e/{storefront,crm,payments,responsive,accessibility}.spec.ts` (re-run 2026-12-27) |
+| API client / E2E flows | **PASS** | **33** Playwright tests: `frontend/crm/e2e/{storefront,crm,payments,responsive,accessibility,esewa-qr}.spec.ts` (re-run 2026-12-27) |
 | Form validation tests | **PASS** (unit) | Gmail-only customer registration and 7–15 digit phone validation (optional `+` country code) are enforced client- and server-side; Node unit tests cover the valid/invalid branches; backend `test_validators`/`test_auth` cover the server |
 | Cart interaction tests | **PASS** | E2E #5–#7 (add, quantity change, remove) against the server cart |
 | Product card config tests | **PASS** | E2E #17–#19 (CRM customize/save → storefront renders) + backend `card_config` tests |
@@ -483,11 +506,13 @@ Completed and executed (details in the post-delivery section above):
    5 schema tests passing.
 3. Frontend unit tests added (Node built-in runner, 16 passing).
 4. CRM bundle code-split then rebuilt (`frontend/admin/`); entry chunk ~91 kB gzip.
-5. Live PostgreSQL 16.15 full suite run (286/286 passing) and concurrency tests added
-   (last-unit oversell, direct reservations, concurrent duplicate webhooks).
+5. Live PostgreSQL 16.15 full suite run (now **295/295 passing** after QR tests) and concurrency
+   tests added (last-unit oversell, direct reservations, concurrent duplicate webhooks).
 6. Keyboard accessibility + Escape/focus-return implemented and E2E-tested; axe WCAG A/AA scans
    expanded to every storefront flow and all 12 CRM modules; banner artwork upload E2E added.
-7. `QA_REPORT.md` QA snapshot updated; E2E suite 32/32 passing.
+7. `QA_REPORT.md` QA snapshot updated; E2E suite **33/33** passing.
+8. eSewa QR fallback integrated end-to-end (storefront preview/confirmation + Finance manual
+   verification + Settings credential status + 7 backend tests + 1 E2E flow).
 
 Remaining open items:
 1. **BLOCKED:** obtain Khalti/eSewa merchant sandbox credentials (and network access to the
@@ -503,11 +528,12 @@ Remaining open items:
 
 | Area | Result |
 |---|---|
-| Backend test suite (SQLite) | **283 pass + 3 skipped** (`manage.py test store`; skips are PostgreSQL-only concurrency tests) |
-| Backend test suite (PostgreSQL 16.15) | **286/286 PASS** in 247.2s (includes 3 real concurrency tests) |
-| Playwright E2E (matrix 1–25 + security + a11y) | **32/32 PASS** (`frontend/crm`, isolated test-mode backend) |
+| Backend test suite (SQLite) | **292 pass + 3 skipped** (295 tests; skips are PostgreSQL-only concurrency tests) |
+| Backend test suite (PostgreSQL 16.15) | **295/295 PASS** in 250.0s (includes 3 real concurrency tests) |
+| Playwright E2E (matrix 1–25 + security + a11y + eSewa QR) | **33/33 PASS** (`frontend/crm`, isolated test-mode backend) |
 | Frontend unit tests (Node) | **16/16 PASS** (`cd frontend && npm test`) |
 | OpenAPI schema | **PASS** — `docs/openapi.yaml` 143 paths / 248 ops / 192 schemas, validated; 5/5 schema tests |
+| eSewa QR fallback payment | **PASS** — QR preview at checkout, order-confirmation instructions, Finance manual verification (role-restricted/audited/idempotent); gateway takes precedence when configured |
 | Responsive matrix 320–1440 | **PASS** (storefront + CRM) |
 | Accessibility (axe WCAG A/AA + keyboard E2E) | **PASS** on all storefront flows + all 12 CRM modules (zero serious/critical); no manual screen-reader audit |
 | CRM production build | Clean; route-level code splitting (entry ~91 kB gzip); `frontend/admin/` committed |
@@ -518,7 +544,8 @@ Remaining open items:
 
 **Remaining blockers / honest limits**
 - Live Khalti/eSewa sandbox E2E: **BLOCKED** on merchant credentials (and sandbox hosts were
-  unreachable from this network); test-mode E2E is PASS.
+  unreachable from this network); test-mode E2E is PASS. The eSewa QR fallback works without
+  gateway credentials but relies on finance staff confirming receipt manually.
 - No external penetration test or manual screen-reader (VoiceOver/NVDA) audit recorded.
 - `drf-spectacular` non-fatal warnings / some generic `object` response schemas.
 - No automated React component test runner; optional image optimisation/CDN remains a

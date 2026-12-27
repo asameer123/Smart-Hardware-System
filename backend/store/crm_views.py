@@ -1675,11 +1675,11 @@ class CRMPaymentViewSet(CRMReadOnlyViewSet):
 
     @action(detail=True, methods=['post'])
     def verify(self, request, pk=None):
-        """Manually verify an offline bank-transfer payment (finance write roles)."""
+        """Manually verify an offline bank-transfer or eSewa QR payment (finance write roles)."""
         serializer = cs.PaymentVerifyActionSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         payment = self.get_object()
-        result = payments_service.manual_verify_bank_payment(
+        result = payments_service.manual_verify_offline_payment(
             payment, user=request.user,
             provider_reference=serializer.validated_data.get('provider_reference', ''),
             note=serializer.validated_data.get('note', ''),
